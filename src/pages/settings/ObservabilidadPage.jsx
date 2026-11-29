@@ -11,6 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { httpClient } from '../../api/httpClient';
 import { hasPermission } from '../../services/permissionsService';
 import { getStaffAuditHistoryApi } from '../../api/staffApi';
+import { hasTelemetryConsent } from '../../services/browserConsent';
 import { triggerSentryTestVerification } from '../../config/sentry';
 import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
@@ -51,6 +52,10 @@ export default function ObservabilidadPage() {
   }, [loadTelemetry]);
 
   const handleTestSentry = () => {
+    if (!hasTelemetryConsent()) {
+      setSentryNotice('La telemetría opcional está desactivada. Puedes revisar tu elección en Privacidad y permisos.');
+      return;
+    }
     try {
       const evt = triggerSentryTestVerification('Observabilidad GYM VIP');
       setSentryNotice(`Evento de verificación emitido al SDK de Sentry: "${evt?.message || 'Test OK'}".`);

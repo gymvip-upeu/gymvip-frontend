@@ -12,10 +12,14 @@ import { Button } from '../../components/common/Button';
 import { Icon } from '../../components/common/Icons';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState';
 import PlanModal from '../../components/modals/PlanModal';
+import { hasPermission, isSuperAdminAccount } from '../../services/permissionsService';
 
-export default function PlansPage() {
-  const { token, isBusinessExecutive } = useAuth();
-  const isExecutive = isBusinessExecutive();
+export default function PlansPage({ scope, onNavigate }) {
+  const { token, user } = useAuth();
+  const platform = isSuperAdminAccount(user);
+  const organizationId = scope?.organizationId || (platform ? '' : user?.organizationId);
+  const contextReady = !platform || Boolean(organizationId);
+  const isExecutive = contextReady && hasPermission(user, 'plans.manage');
   const {
     plans,
     filterStatus,
@@ -27,7 +31,7 @@ export default function PlansPage() {
     updatingStatus,
     loadPlans,
     changePlanStatus,
-  } = usePlans(token);
+  } = usePlans(token, organizationId, contextReady);
 
   const [query, setQuery] = useState('');
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
@@ -79,6 +83,13 @@ export default function PlansPage() {
       default: return `${days || '—'} días`;
     }
   };
+
+  if (!contextReady) return (
+    <div>
+      <EmptyState title="Selecciona una empresa" description="El catálogo y sus tarifas pertenecen a la empresa elegida en la consola de plataforma." />
+      <Button onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>
+    </div>
+  );
 
   return (
     <div className="plans-page" style={{ maxWidth: '1240px', margin: '0 auto' }}>
@@ -336,6 +347,7 @@ export default function PlansPage() {
       {/* Modal Crear / Editar */}
       {isModalOpen && (
         <PlanModal
+          organizationId={organizationId}
           plan={editingPlan}
           token={token}
           onClose={() => setIsModalOpen(false)}

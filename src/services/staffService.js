@@ -2,11 +2,11 @@
 // GYM VIP — Servicio de Gestión de Personal y Roles (HU-04)
 // ==============================================================================
 
-import { listAccountsApi, createAccountApi, updateAccountRoleApi, updateStaffProfileApi, inactivateAccountApi } from '../api/staffApi';
-import { validateStaffCreation } from '../validators/staffValidator';
+import { listAccountsApi, createAccountApi, updateAccountRoleApi, updateStaffProfileApi, inactivateAccountApi } from '../api/staffApi.js';
+import { validateStaffCreation } from '../validators/staffValidator.js';
 
-export async function fetchStaffAccounts(token = null) {
-  return await listAccountsApi(token);
+export async function fetchStaffAccounts(token = null, scope = {}) {
+  return await listAccountsApi(token, scope);
 }
 
 export async function createStaffAccount(accountData, token = null) {
@@ -16,6 +16,8 @@ export async function createStaffAccount(accountData, token = null) {
   }
 
   const payload = {
+    organizationId: accountData.organizationId || undefined,
+    branchId: accountData.branchId || null,
     email: accountData.email.trim(),
     password: accountData.password,
     role: accountData.role,

@@ -59,10 +59,13 @@ function buildSchedule(value) {
 
 const lines = (value) => value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-export default function CommercialProfilePage() {
+export default function CommercialProfilePage({ scope = {}, onNavigate }) {
   const { token, user } = useAuth();
+  const isPlatform = user?.roles?.some(role => String(role).replace(/^ROLE_/, '').toUpperCase() === 'SUPER_ADMIN');
+  const organizationId = scope.organizationId || (isPlatform ? '' : user?.organizationId) || '';
+  const contextReady = !isPlatform || Boolean(organizationId);
   const [form, setForm] = useState({
-    organizationId: user?.organizationId || '',
+    organizationId,
     slug: '',
     headline: '',
     tagline: '',
@@ -88,15 +91,16 @@ export default function CommercialProfilePage() {
   const [notice, setNotice] = useState('');
 
   const loadProfileAndReviews = useCallback(async () => {
-    if (!token) return;
+    if (!token || !contextReady) { setLoading(false); return; }
     setLoading(true);
     setLoaded(false);
     setError('');
     setReviewError('');
     try {
-      const profile = await getCommercialProfileApi(token, user?.organizationId || '');
+      const profile = await getCommercialProfileApi(token, organizationId);
+      if (organizationId && profile.organizationId !== organizationId) throw new Error('La respuesta no corresponde a la empresa seleccionada.');
       setForm({
-        organizationId: profile.organizationId || user?.organizationId || '',
+        organizationId: profile.organizationId || organizationId,
         slug: profile.slug || '',
         headline: profile.headline || '',
         tagline: profile.tagline || '',
@@ -125,27 +129,27 @@ export default function CommercialProfilePage() {
     } finally {
       setLoading(false);
     }
-  }, [token, user?.organizationId]);
+  }, [token, organizationId, contextReady]);
 
   useEffect(() => {
     loadProfileAndReviews();
   }, [loadProfileAndReviews]);
 
   const handleSave = async (publishStatus) => {
-    if (!loaded || saving) return;
+    if (!loaded || saving || !contextReady) return;
     setSaving(true);
     setError('');
     setNotice('');
     try {
-      const { services, gallery, hours, organizationId, hasPublishedVersion, ...data } = form;
+      const { services, gallery, hours, organizationId: loadedOrganizationId, hasPublishedVersion, ...data } = form;
       const saved = await saveCommercialProfileApi(token, {
         ...data,
-        organizationId: organizationId || undefined,
+        organizationId: organizationId || loadedOrganizationId || undefined,
         publishStatus,
         amenitiesJson: JSON.stringify(lines(services)),
         galleryUrlsJson: JSON.stringify(lines(gallery)),
         scheduleJson: JSON.stringify(Object.fromEntries(Object.entries(hours).filter(([, value]) => value.trim()))),
-      });
+      }, organizationId);
       setForm((current) => ({ ...current, slug: saved.slug, publishStatus: saved.publishStatus, hasPublishedVersion: Boolean(saved.hasPublishedVersion) }));
       setNotice(publishStatus === 'PUBLICADO' ? 'Ficha publicada.' : hasPublishedVersion ? 'Borrador guardado. La ficha publicada sigue visible.' : 'Ficha guardada como borrador.');
     } catch (err) {
@@ -157,7 +161,7 @@ export default function CommercialProfilePage() {
 
   const handleReplyReview = async (reviewId) => {
     const text = (replyDrafts[reviewId] || '').trim();
-    if (!text) return;
+    if (!text || !loaded || !contextReady) return;
     setError('');
     try {
       await replyGymReviewApi(token, form.organizationId, reviewId, text);
@@ -167,6 +171,8 @@ export default function CommercialProfilePage() {
       setError(err.message || 'No se pudo responder a la reseña.');
     }
   };
+
+  if (!contextReady) return <Alert severity="info" action={<Button onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>}>Selecciona una empresa para consultar y editar su ficha pública.</Alert>;
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 3 } }}>

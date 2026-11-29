@@ -2,10 +2,11 @@
 // GYM VIP — Hook de Gestión de Catálogo de Planes (HU-06)
 // ==============================================================================
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchPlans, togglePlanStatus } from '../services/planService';
 
-export function usePlans(token) {
+export function usePlans(token, organizationId, enabled = true) {
+  const sequence = useRef(0);
   const [plans, setPlans] = useState([]);
   const [filterStatus, setFilterStatus] = useState('ACTIVO');
   const [loading, setLoading] = useState(true);
@@ -14,27 +15,32 @@ export function usePlans(token) {
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const loadPlans = useCallback(async (status = filterStatus) => {
+    const request = ++sequence.current;
+    if (!enabled) { setPlans([]); setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchPlans(status, token);
-      setPlans(data);
+      const data = await fetchPlans(status, token, organizationId);
+      if (request === sequence.current) setPlans(data);
     } catch (err) {
-      setError(err.message);
+      if (request === sequence.current) setError(err.message);
     } finally {
-      setLoading(false);
+      if (request === sequence.current) setLoading(false);
     }
-  }, [filterStatus, token]);
+  }, [filterStatus, token, organizationId, enabled]);
 
   useEffect(() => {
+    setPlans([]);
+    setSuccessToast(null);
     loadPlans(filterStatus);
-  }, [filterStatus, token]);
+    return () => { sequence.current += 1; };
+  }, [filterStatus, loadPlans]);
 
   const changePlanStatus = async (plan) => {
     if (!plan) return;
     setUpdatingStatus(true);
     try {
-      await togglePlanStatus(plan.id, plan.status, token);
+      await togglePlanStatus(plan.id, plan.status, token, organizationId);
       const nextStatus = plan.status === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
       setSuccessToast(`Plan "${plan.name}" ahora está ${nextStatus}.`);
       loadPlans(filterStatus);

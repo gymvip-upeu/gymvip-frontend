@@ -28,8 +28,8 @@ test('ModuleCatalog: auto-ingresa cuando el usuario tiene exactamente 1 módulo 
   const plan = resolveModuleNavigationPlan(supportUser);
   assert.equal(plan.autoEnter, true);
   assert.equal(plan.modules.length, 1);
-  assert.equal(plan.singleModule.id, 'platform');
-  assert.equal(plan.singleModule.targetView, 'integrations');
+  assert.equal(plan.singleModule.id, 'supportAccount');
+  assert.equal(plan.singleModule.targetView, 'support');
 
   const clientUser = {
     email: 'socio@gymvip.pe',
@@ -128,6 +128,21 @@ test('BellFeed: entrenador sin permisos de recepción mantiene activa su fuente 
   assert.match(formatLimaDateTime('2026-11-28T15:00:00Z'), /2026.*10:00 · Lima$/);
 });
 
+test('BellFeed: soporte autorizado tiene aviso nuevo al cambiar última actividad y no consulta para socio', async () => {
+  let updatedAt = '2026-11-29T12:00:00Z';
+  let calls = 0;
+  const adapters = { listSupportTickets: async () => { calls++; return [{ id: 'ticket-1', subject: 'Consulta', status: 'OPEN', updatedAt }]; } };
+  const load = role => fetchBellNotificationFeed({ token: 'session', user: { roles: [role] }, adapters, sourcesToLoad: ['support'] });
+  const first = await load('SOPORTE_PLATAFORMA');
+  assert.equal(first.items[0].targetView, 'support');
+  updatedAt = '2026-11-29T13:00:00Z';
+  const next = await load('SOPORTE_PLATAFORMA');
+  assert.notEqual(first.items[0].id, next.items[0].id);
+  assert.match(next.items[0].detail, /Lima$/);
+  assert.equal((await load('CLIENTE')).items.length, 0);
+  assert.equal(calls, 2);
+});
+
 test('BellFeed: SUPER_ADMIN sin empresa seleccionada omite consultas globales y pide seleccionar empresa', async () => {
   let called = false;
   const superAdmin = { email: 'root@gymvip.pe', roles: ['SUPER_ADMIN'] };
@@ -144,4 +159,22 @@ test('BellFeed: SUPER_ADMIN sin empresa seleccionada omite consultas globales y 
   assert.equal(called, false);
   assert.equal(result.requiresCompanySelection, true);
   assert.equal(result.items.length, 0);
+});
+
+
+test('BellFeed: avisos comerciales de plataforma se consultan sin empresa y sobreviven fallos operativos', async () => {
+  let operationCalled = false;
+  const result = await fetchBellNotificationFeed({
+    token: 'qa-token', user: { roles: ['SUPER_ADMIN'] }, scope: {},
+    adapters: {
+      listCommercialNotices: async () => [{ id: 'notice-1', title: 'Consulta de reajuste', message: 'La empresa envió una consulta.', createdAt: '2026-11-29T12:00:00Z' }],
+      listClassNoticesApi: async () => { operationCalled = true; return []; },
+      listCoverage: async () => { operationCalled = true; return { content: [] }; },
+      listAdminOrdersApi: async () => { operationCalled = true; return []; },
+    },
+  });
+  assert.equal(operationCalled, false);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].targetView, 'commercialChanges');
+  assert.equal(result.requiresCompanySelection, true);
 });

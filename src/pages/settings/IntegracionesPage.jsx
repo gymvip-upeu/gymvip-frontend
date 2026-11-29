@@ -17,6 +17,7 @@ import { Icon } from '../../components/common/Icons';
 import ChannelStatusPanel from '../../components/common/ChannelStatusPanel';
 
 const stateLabel = {
+  PREPARED: 'Pendiente de despliegue',
   UNVERIFIED: 'Sin verificar',
   UNCONFIGURED: 'Sin configurar',
   CONFIGURED_REAL: 'Configurado · pendiente de verificar',
@@ -32,7 +33,7 @@ const stateLabel = {
 const badgeFor = (status) => {
   const norm = String(status || '').toUpperCase();
   if (['UP', 'HEALTHY', 'AVAILABLE', 'ACTIVE', 'ENABLED', 'VERIFIED'].includes(norm)) return 'success';
-  if (['SIMULATION', 'DEGRADED', 'UNVERIFIED', 'TEST', 'CONFIGURED_REAL'].includes(norm)) return 'warning';
+  if (['PREPARED', 'SIMULATION', 'DEGRADED', 'UNVERIFIED', 'TEST', 'CONFIGURED_REAL'].includes(norm)) return 'warning';
   return 'danger';
 };
 
@@ -131,8 +132,8 @@ export default function IntegracionesPage() {
     {
       name: 'Azure Container Apps',
       category: 'Infraestructura Cloud',
-      status: systemStatus?.runtime?.platform === 'AZURE_CONTAINER_APPS' && systemStatus?.status === 'HEALTHY' ? 'UP' : 'UNVERIFIED',
-      detail: 'Entorno informado por el backend: ' + (systemStatus?.runtime?.platform || 'sin verificar'),
+      status: systemStatus?.runtime?.platform === 'AZURE_CONTAINER_APPS' && systemStatus?.status === 'HEALTHY' ? 'UP' : 'PREPARED',
+      detail: systemStatus?.runtime?.platform === 'AZURE_CONTAINER_APPS' ? 'Entorno Azure informado por el backend; la salud se consulta en esta sesión.' : 'Infraestructura preparada. Azure todavía no está desplegado ni genera confirmación de servicio operativo.',
     },
   ];
 
@@ -145,12 +146,12 @@ export default function IntegracionesPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           {lastChecked && (
             <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-              Última verificación: {lastChecked} (Lima)
+              Última consulta: {lastChecked} (Lima)
             </span>
           )}
           <Button variant="primary" onClick={loadAll} disabled={loading}>
             <Icon name="refresh" size={15} />
-            <span>{loading ? 'Comprobando…' : 'Probar Conexiones'}</span>
+            <span>{loading ? 'Comprobando…' : 'Actualizar diagnóstico'}</span>
           </Button>
         </div>
       </div>

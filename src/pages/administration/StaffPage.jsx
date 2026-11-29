@@ -8,7 +8,7 @@ import { changePrivilegedStaffRoleApi } from '../../api/staffApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStaff } from '../../hooks/useStaff';
 import { STAFF_ROLES, RETIRED_STAFF_ROLES } from '../../validators/staffValidator';
-import { hasPermission, resolveEffectivePermissions } from '../../services/permissionsService';
+import { hasPermission, resolveEffectivePermissions, isSuperAdminAccount } from '../../services/permissionsService';
 import { formatDate } from '../../utils/formatters';
 import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
@@ -22,8 +22,10 @@ import StaffModal from '../../components/modals/StaffModal';
 const PAGE_SIZE = 6;
 const PRIVILEGED_ROLES = ['SUPER_ADMIN', 'SOPORTE_PLATAFORMA', 'ADMIN_EMPRESA'];
 
-export default function StaffPage() {
+export default function StaffPage({ scope, onNavigate }) {
   const { token, isAdmin, isGerente, user } = useAuth();
+  const platform = isSuperAdminAccount(user);
+  const contextReady = !platform || Boolean(scope?.organizationId);
   const canViewStaff = hasPermission(user, 'employees.read') || isAdmin() || (isGerente && isGerente());
   const canManageRoles = hasPermission(user, 'employees.assign_role');
   const canManagePrivilegedRoles = user?.roles?.includes('SUPER_ADMIN') && !user?.mfaEnrollmentRequired;
@@ -34,6 +36,7 @@ export default function StaffPage() {
     rolesCatalog,
     permissionsCatalog,
     auditEvents,
+    auditError,
     loading,
     error,
     setError,
@@ -43,7 +46,7 @@ export default function StaffPage() {
     loadAccounts,
     updateProfile,
     inactivateAccount,
-  } = useStaff(token, canViewStaff);
+  } = useStaff(token, canViewStaff && contextReady, scope);
 
   const [privilegedTarget, setPrivilegedTarget] = useState(null);
   const [privilegedSubmitting, setPrivilegedSubmitting] = useState(false);
@@ -74,6 +77,11 @@ export default function StaffPage() {
   const totalPages = Math.max(1, Math.ceil(filteredAccounts.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedAccounts = filteredAccounts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  if (!contextReady) return <div className="card" style={{ padding: 24 }}>
+    <Alert variant="info" message="Selecciona una empresa desde la consola para consultar o crear su personal." />
+    <Button onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>
+  </div>;
 
   if (!canViewStaff) {
     return null;
@@ -157,9 +165,9 @@ export default function StaffPage() {
       <div style={{ marginBottom: '20px' }}>
         <VipTabBar
           tabs={[
-            { id: 'directory', label: `Nómina de Personal (${filteredAccounts.length})`, icon: 'users' },
+            { id: 'directory', label: `Nómina de Personal (${loading ? '…' : error ? 'no disponible' : filteredAccounts.length})`, icon: 'users' },
             { id: 'rbac', label: 'Roles y Permisos RBAC', icon: 'shield-check', badge: String(rolesCatalog.length || STAFF_ROLES.length) },
-            { id: 'audit', label: `Historial de Cambios (${auditEvents.length})`, icon: 'activity' },
+            { id: 'audit', label: `Historial de Cambios (${auditError ? 'no disponible' : auditEvents.length})`, icon: 'activity' },
           ]}
           activeTab={sectionTab}
           onChange={setSectionTab}
@@ -167,6 +175,7 @@ export default function StaffPage() {
         />
       </div>
 
+      {sectionTab === 'audit' && auditError && <Alert variant="danger" message={auditError} />}
       {successToast && <Alert variant="success" message={successToast} onClose={() => setSuccessToast(null)} />}
       {error && <Alert variant="danger" message={error} onClose={() => setError(null)} />}
 
@@ -485,7 +494,7 @@ export default function StaffPage() {
       </Dialog>
 
       {isCreateOpen && (
-        <StaffModal token={token} assignableRoles={assignableRoles} onClose={() => setIsCreateOpen(false)} onSuccess={handleCreateSuccess} />
+        <StaffModal scope={scope} token={token} assignableRoles={assignableRoles} onClose={() => setIsCreateOpen(false)} onSuccess={handleCreateSuccess} />
       )}
 
       {/* Editar Usuario + Cambiar Rol integrado */}

@@ -51,7 +51,7 @@ export function AdminLayout({
   }, [isMobileOpen]);
 
   // Elementos directos en la raíz de navegación (COR-01: Inicio y Portal de Módulos)
-  const directItems = isPlatformSupportOnly(user) ? [] : [
+  const directItems = isPlatformSupportOnly(user) ? [{ id: 'support', label: 'Soporte', iconName: 'message-circle', title: 'Solicitudes de soporte' }] : [
     ...(modulesCount > 1 ? [{ id: 'modules', label: 'Módulos', iconName: 'grid', title: 'Portal selector de módulos autorizados' }] : []),
     { id: 'home', label: 'Inicio', iconName: 'home', title: 'Inicio y Resumen Operativo' },
   ];
@@ -114,6 +114,7 @@ export function AdminLayout({
       label: 'ANÁLISIS Y PLATAFORMA',
       iconName: 'settings',
       items: [
+        { id: 'support', label: 'Ayuda y soporte', iconName: 'message-circle', title: 'Problemas del servicio GYM VIP' },
         ...(hasPermission(user, 'reports.read') ? [{ id: 'reports', label: 'Reportes', iconName: 'bar-chart', title: 'Constructor de Reportes y Exportación' }] : []),
         ...(hasPermission(user, 'employees.read') && !auditorOnly ? [
           { id: 'staff', label: 'Personal y Roles', iconName: 'shield-check', title: 'Equipo, Turnos y Matriz RBAC' },
@@ -123,6 +124,7 @@ export function AdminLayout({
           { id: 'branches', label: 'Empresas y Sedes', iconName: 'monitor', title: 'Organizaciones y Sucursales' },
           ...(isExecutive ? [{ id: 'commercialProfile', label: 'Perfil Comercial Público', iconName: 'globe', title: 'Vitrina Pública y Reseñas Verificadas' }] : []),
         ] : []),
+        ...((isSuperAdmin || user?.roles?.some(role => ['ADMIN_EMPRESA', 'ADMIN'].includes(String(role).toUpperCase().replace(/^ROLE_/, '')))) ? [{ id: 'commercialChanges', label: 'Condiciones comerciales', iconName: 'file-text', title: 'Propuestas y aceptación de reajustes' }] : []),
         ...(isSuperAdmin ? [
           { id: 'platformDashboard', label: 'SaaS · Consola Global', iconName: 'shield-check', title: 'Dashboard SaaS Exclusivo SUPER_ADMIN' },
           { id: 'platformRequests', label: 'SaaS · Solicitudes B2B', iconName: 'users', title: 'Afiliación de Gimnasios' },
@@ -130,8 +132,8 @@ export function AdminLayout({
           { id: 'platformSimulator', label: 'SaaS · Simulador Financiero', iconName: 'bar-chart', title: 'Punto de Equilibrio y Sostenibilidad' },
         ] : []),
         ...(hasPermission(user, 'members.import') ? [{ id: 'dataImport', label: 'Importación Masiva', iconName: 'file-text', title: 'Centro de Migración Excel Multientidad' }] : []),
-        ...(hasPermission(user, 'integrations.read') ? [{ id: 'integrations', label: 'Integraciones y APIs', iconName: 'send', title: 'Conectividad Meta, Resend, Culqi y Firebase' }] : []),
-        ...(hasPermission(user, 'platform.manage') || hasPermission(user, 'integrations.read') ? [{ id: 'monitoring', label: 'Observabilidad', iconName: 'bar-chart', title: 'Salud JVM, PostgreSQL y Auditoría' }] : []),
+        ...(isSuperAdmin ? [{ id: 'integrations', label: 'Integraciones y APIs', iconName: 'send', title: 'Conectividad Meta, Resend, Culqi y Firebase' }] : []),
+        ...(isSuperAdmin ? [{ id: 'monitoring', label: 'Observabilidad', iconName: 'bar-chart', title: 'Salud JVM, PostgreSQL y Auditoría' }] : []),
         ...(hasAnyPermission(user, ['communications.configure', 'orders.dispatch']) ? [{ id: 'settings', label: 'Configuración General', iconName: 'settings', title: 'Parámetros Operativos del Sistema' }] : []),
       ],
     },
@@ -175,6 +177,8 @@ export function AdminLayout({
     platformLicenses: 'Licencias SaaS y Comisiones',
     platformSimulator: 'Simulador Financiero B2B2C',
     commercialProfile: 'Perfil Comercial Público B2C',
+    commercialChanges: 'Condiciones comerciales',
+    support: 'Ayuda y soporte',
   };
 
   const currentItem = {

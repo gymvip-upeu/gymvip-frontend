@@ -20,7 +20,7 @@ import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 
-export default function ClasesEntrenamientoPage({ initialClassId }) {
+export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
   const { token, user } = useAuth();
   const canManageClasses = hasPermission(user, 'training.classes.manage');
   const canCreateRoutine = hasPermission(user, 'training.routines.create');
@@ -58,14 +58,14 @@ export default function ClasesEntrenamientoPage({ initialClassId }) {
 
   useEffect(() => {
     let active = true;
-    getBranchesApi(token).then((result) => {
+    getBranchesApi(token, scope).then((result) => {
       if (!active) return;
-      const available = result.filter((branch) => branch.status === 'ACTIVO');
+      const available = result.filter((branch) => branch.status === 'ACTIVO' && (!scope?.branchId || String(branch.id) === String(scope.branchId)));
       setBranches(available);
       setBranchId(available[0]?.id ?? '');
     }).catch(() => { if (active) setError('No se pudieron consultar las sedes.'); });
     return () => { active = false; };
-  }, [token]);
+  }, [token, scope?.organizationId, scope?.branchId]);
 
   useEffect(() => {
     if (!canManageClasses || !branchId) return;
@@ -141,7 +141,7 @@ export default function ClasesEntrenamientoPage({ initialClassId }) {
       {error && <Alert variant="danger" message={error} onClose={() => setError('')} />}
       {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
 
-      {branches.length > 0 && (
+      {!scope?.branchId && branches.length > 0 && (
         <TextField select size="small" label="Sede de trabajo" value={branchId}
           onChange={(event) => {
             setTrainers([]);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -7,6 +7,7 @@ import {
   CardContent,
   Chip,
   Divider,
+  Dialog, DialogActions, DialogContent, DialogTitle, TableContainer,
   Grid,
   LinearProgress,
   MenuItem,
@@ -21,12 +22,12 @@ import {
 } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  calculateCommissionApi,
+  recordCommissionSettlementApi,
   listCommissionLedgerApi,
   listCommissionRulesApi,
   listLicensesApi,
   listSaasPlansApi,
-  updateLedgerStatusApi,
+
   updateLicenseStatusApi,
 } from '../../api/saasPlatformApi';
 
@@ -42,10 +43,16 @@ export default function LicensesCommissionsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const [calcOrgId, setCalcOrgId] = useState('');
-  const [calcOpType, setCalcOpType] = useState('MEMBERSHIP');
-  const [calcAmount, setCalcAmount] = useState('120.00');
-  const [calcPaymentStatus, setCalcPaymentStatus] = useState('PAID');
+  const [settlement, setSettlement] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [settlementError, setSettlementError] = useState('');
+  const attempts = useRef(new Map());
+  const money = value => value == null ? 'Pendiente' : `S/ ${Number(value).toFixed(2)}`;
+  const openSettlement = item => {
+    if (item.verificationStatus !== 'VERIFIED_SOURCE' || !(Number(item.collectibleAmountPen) > 0)) return;
+    setSettlementError('');
+    setSettlement({ item, reference: '', paidAt: '', notes: '', ...(attempts.current.get(item.id)?.form || {}) });
+  };
 
   const loadAll = useCallback(async () => {
     if (!token) return;
@@ -61,7 +68,6 @@ export default function LicensesCommissionsPage() {
       setPlans(Array.isArray(p) ? p : []);
       const licList = Array.isArray(l) ? l : [];
       setLicenses(licList);
-      if (!calcOrgId && licList.length) setCalcOrgId(licList[0].organizationId);
       setRules(Array.isArray(r) ? r : []);
       setLedger(Array.isArray(lg) ? lg : []);
     } catch (err) {
@@ -69,7 +75,7 @@ export default function LicensesCommissionsPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, calcOrgId]);
+  }, [token]);
 
   useEffect(() => {
     loadAll();
@@ -91,40 +97,32 @@ export default function LicensesCommissionsPage() {
     }
   };
 
-  const handleRecordSettledCommission = async (e) => {
-    e.preventDefault();
-    setError('');
-    setNotice('');
-    try {
-      const opId = (typeof crypto !== 'undefined' && crypto.randomUUID)
-        ? crypto.randomUUID()
-        : '11111111-1111-4111-8111-111111111199';
-      const created = await calculateCommissionApi(token, {
-        organizationId: calcOrgId,
-        operationType: calcOpType,
-        sourceOperationId: opId,
-        sourceReference: `LIQ-${Date.now()}`,
-        paymentStatus: calcPaymentStatus,
-        grossAmountPen: Number(calcAmount),
-        notes: 'Cálculo transparente post-cobro confirmado',
-      });
-      setNotice(
-        `Liquidación calculada: Bruto S/ ${created.grossAmountPen} | Pasarela S/ ${created.gatewayFeePen} | Comisión GYM VIP S/ ${created.platformCommissionPen} | Neto Gimnasio S/ ${created.gymNetAmountPen}`
-      );
-      await loadAll();
-    } catch (err) {
-      setError(err.message || 'El backend rechazó la liquidación.');
+  const saveSettlement = async event => {
+    event.preventDefault();
+    setSettlementError('');
+    const item = settlement.item;
+    if (item.verificationStatus !== 'VERIFIED_SOURCE' || !(Number(item.collectibleAmountPen) > 0)) return;
+    let attempt = attempts.current.get(item.id);
+    if (!attempt) {
+      const payload = {
+        requestId: crypto.randomUUID(), amountPen: Number(item.collectibleAmountPen),
+        reference: settlement.reference.trim(), paidAt: new Date(settlement.paidAt).toISOString(),
+        notes: settlement.notes.trim() || null,
+      };
+      attempt = { payload, form: { reference: settlement.reference, paidAt: settlement.paidAt, notes: settlement.notes } };
+      attempts.current.set(item.id, attempt);
     }
-  };
-
-  const handleMarkLedger = async (id, nextStatus) => {
-    setError('');
+    setSaving(true);
     try {
-      await updateLedgerStatusApi(token, id, { status: nextStatus });
+      await recordCommissionSettlementApi(token, item.id, attempt.payload);
+      attempts.current.delete(item.id);
+      setSettlement(null);
+      setNotice('Cobro de comisión registrado con su comprobante.');
       await loadAll();
-    } catch (err) {
-      setError(err.message || 'No se pudo cambiar el estado del ledger.');
-    }
+    } catch (reason) {
+      if (reason.status && reason.status < 500) attempts.current.delete(item.id);
+      setSettlementError(reason.message || 'No se confirmó el registro. Reintenta con los mismos datos.');
+    } finally { setSaving(false); }
   };
 
   return (
@@ -133,7 +131,7 @@ export default function LicensesCommissionsPage() {
         <Box>
           <Typography variant="h4">Licencias SaaS y Ledger de Comisiones</Typography>
           <Typography variant="body2" color="text.secondary">
-            Solo las operaciones con pago liquidado (PAID/SETTLED) ingresan al ledger; sin split ficticio ni simulación de pagos.
+            Las comisiones provienen de cobros conciliados. Registra su cobro con fecha y comprobante; esta acción no realiza una transferencia.
           </Typography>
         </Box>
         <Button variant="outlined" onClick={loadAll}>Actualizar</Button>
@@ -156,7 +154,7 @@ export default function LicensesCommissionsPage() {
                   S/ {Number(p.monthlyFeePen).toFixed(2)} / mes
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  Hasta {p.maxBranches} sedes · {p.maxUsers} usuarios · Comisión {(Number(p.transactionCommissionPct) * 100).toFixed(2)}%
+                  Hasta {p.maxBranches} sedes · {p.maxUsers} cuentas de personal · Comisión {(Number(p.transactionCommissionPct) * 100).toFixed(2)}%
                 </Typography>
               </CardContent>
             </Card>
@@ -167,7 +165,7 @@ export default function LicensesCommissionsPage() {
       <Card sx={{ mb: 3 }}>
         <CardContent>
           <Typography variant="h6" mb={2}>Ciclo de Vida de Licencias</Typography>
-          <Table size="small">
+          <TableContainer><Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell>Empresa</TableCell>
@@ -198,74 +196,17 @@ export default function LicensesCommissionsPage() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </Table></TableContainer>
         </CardContent>
       </Card>
 
       <Grid container spacing={2.5} mb={3}>
-        <Grid size={{ xs: 12, md: 5 }}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" mb={1}>Registrar Liquidación Post-Cobro</Typography>
-              <Typography variant="caption" color="text.secondary">
-                Si intentas liquidar un pago en estado PENDING, el backend lo rechazará (HTTP 400).
-              </Typography>
-              <Box component="form" onSubmit={handleRecordSettledCommission} sx={{ mt: 2 }}>
-                <Stack spacing={2}>
-                  <TextField
-                    select
-                    label="Organización"
-                    size="small"
-                    value={calcOrgId}
-                    onChange={(e) => setCalcOrgId(e.target.value)}
-                    required
-                  >
-                    {licenses.map((l) => (
-                      <MenuItem key={l.organizationId} value={l.organizationId}>{l.organizationName}</MenuItem>
-                    ))}
-                  </TextField>
-                  <TextField
-                    select
-                    label="Tipo de operación"
-                    size="small"
-                    value={calcOpType}
-                    onChange={(e) => setCalcOpType(e.target.value)}
-                  >
-                    <MenuItem value="MEMBERSHIP">MEMBERSHIP (3.00%)</MenuItem>
-                    <MenuItem value="SUPPLEMENT">SUPPLEMENT (5.00%)</MenuItem>
-                    <MenuItem value="GROUP_ENROLLMENT">GROUP_ENROLLMENT (2.50%)</MenuItem>
-                  </TextField>
-                  <TextField
-                    label="Importe Bruto (PEN)"
-                    size="small"
-                    type="number"
-                    value={calcAmount}
-                    onChange={(e) => setCalcAmount(e.target.value)}
-                    required
-                  />
-                  <TextField
-                    select
-                    label="Estado del cobro"
-                    size="small"
-                    value={calcPaymentStatus}
-                    onChange={(e) => setCalcPaymentStatus(e.target.value)}
-                  >
-                    <MenuItem value="PAID">PAID (Cobrado / Liquidado)</MenuItem>
-                    <MenuItem value="PENDING">PENDING (Pendiente — debe rechazarse)</MenuItem>
-                  </TextField>
-                  <Button type="submit" variant="contained">Calcular y Registrar</Button>
-                </Stack>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 7 }}>
+        <Grid size={{ xs: 12 }}>
           <Card>
             <CardContent>
               <Typography variant="h6" mb={2}>Reglas Activas de Comisión ({rules.length})</Typography>
               <Divider sx={{ mb: 1.5 }} />
-              <Table size="small">
+              <TableContainer><Table size="small">
                 <TableHead>
                   <TableRow>
                     <TableCell>Operación</TableCell>
@@ -284,7 +225,7 @@ export default function LicensesCommissionsPage() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </Table></TableContainer>
             </CardContent>
           </Card>
         </Grid>
@@ -293,14 +234,14 @@ export default function LicensesCommissionsPage() {
       <Card>
         <CardContent>
           <Typography variant="h6" mb={2}>Ledger de Liquidaciones</Typography>
-          <Table size="small">
+          <TableContainer><Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell>Empresa</TableCell>
                 <TableCell>Operación</TableCell>
                 <TableCell>Bruto</TableCell>
                 <TableCell>Pasarela</TableCell>
-                <TableCell>Comisión SaaS</TableCell>
+                <TableCell>Comisión original / pendiente</TableCell>
                 <TableCell>Neto Gimnasio</TableCell>
                 <TableCell>Estado</TableCell>
                 <TableCell align="right">Acción</TableCell>
@@ -311,17 +252,14 @@ export default function LicensesCommissionsPage() {
                 <TableRow key={item.id}>
                   <TableCell>{item.organizationName}</TableCell>
                   <TableCell>{item.operationType}</TableCell>
-                  <TableCell>S/ {Number(item.grossAmountPen).toFixed(2)}</TableCell>
-                  <TableCell>S/ {Number(item.gatewayFeePen).toFixed(2)}</TableCell>
-                  <TableCell>S/ {Number(item.platformCommissionPen).toFixed(2)}</TableCell>
-                  <TableCell>S/ {Number(item.gymNetAmountPen).toFixed(2)}</TableCell>
-                  <TableCell><Chip label={item.ledgerStatus} size="small" /></TableCell>
+                  <TableCell>{money(item.grossAmountPen)}</TableCell>
+                  <TableCell>{money(item.gatewayFeePen)}</TableCell>
+                  <TableCell>{money(item.platformCommissionPen)} / {money(item.collectibleAmountPen)}</TableCell>
+                  <TableCell>{money(item.gymNetAmountPen)}</TableCell>
+                  <TableCell><Stack spacing={0.5}><Chip label={item.ledgerStatus} size="small" />{item.verificationStatus !== 'VERIFIED_SOURCE' && <Chip label="Fuente pendiente de verificar" color="warning" size="small" />}</Stack></TableCell>
                   <TableCell align="right">
-                    {item.ledgerStatus === 'CALCULADA' && (
-                      <Button size="small" onClick={() => handleMarkLedger(item.id, 'FACTURADA')}>Facturar</Button>
-                    )}
-                    {item.ledgerStatus === 'FACTURADA' && (
-                      <Button size="small" color="success" onClick={() => handleMarkLedger(item.id, 'COBRADA')}>Marcar Cobrada</Button>
+                    {item.verificationStatus === 'VERIFIED_SOURCE' && ['CALCULADA', 'FACTURADA'].includes(item.ledgerStatus) && item.operationType !== 'MEMBERSHIP_REFUND' && Number(item.collectibleAmountPen) > 0 && (
+                      <Button size="small" onClick={() => openSettlement(item)}>Registrar cobro comprobado</Button>
                     )}
                   </TableCell>
                 </TableRow>
@@ -332,9 +270,30 @@ export default function LicensesCommissionsPage() {
                 </TableRow>
               )}
             </TableBody>
-          </Table>
+          </Table></TableContainer>
         </CardContent>
       </Card>
+      {settlement && <Dialog open fullWidth maxWidth="sm" onClose={() => !saving && setSettlement(null)}>
+        <form onSubmit={saveSettlement}>
+          <DialogTitle>Registrar cobro de comisión</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <Typography>{settlement.item.organizationName} · {money(settlement.item.collectibleAmountPen)}</Typography>
+              <Alert severity="info">Registra un cobro ya realizado. Conserva el comprobante para la conciliación.</Alert>
+              {settlementError && <Alert severity="error">{settlementError}</Alert>}
+              {attempts.current.has(settlement.item.id) && <Alert severity="warning">La respuesta anterior no fue confirmada. Reintenta para verificar el mismo registro.</Alert>}
+              <TextField required label="Referencia del comprobante" value={settlement.reference} disabled={saving || attempts.current.has(settlement.item.id)}
+                slotProps={{ htmlInput: { minLength: 8, maxLength: 150 } }} onChange={event => setSettlement({ ...settlement, reference: event.target.value })} />
+              <TextField required label="Fecha y hora del cobro" type="datetime-local" value={settlement.paidAt} disabled={saving || attempts.current.has(settlement.item.id)}
+                slotProps={{ inputLabel: { shrink: true } }} onChange={event => setSettlement({ ...settlement, paidAt: event.target.value })} />
+              <TextField label="Observación" multiline minRows={2} value={settlement.notes} disabled={saving || attempts.current.has(settlement.item.id)}
+                slotProps={{ htmlInput: { maxLength: 2000 } }} onChange={event => setSettlement({ ...settlement, notes: event.target.value })} />
+            </Stack>
+          </DialogContent>
+          <DialogActions><Button disabled={saving} onClick={() => setSettlement(null)}>Cerrar</Button>
+            <Button disabled={saving} type="submit" variant="contained">{saving ? 'Registrando…' : 'Guardar comprobante'}</Button></DialogActions>
+        </form>
+      </Dialog>}
     </Box>
   );
 }

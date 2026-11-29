@@ -1,3 +1,5 @@
+import { listCommercialNotices } from '../../api/commercialChangesApi';
+import { listSupportTickets } from '../../api/supportApi';
 // ==============================================================================
 
 // GYM VIP — Centro Unificado de Alertas Prioritarias (Campana Header)
@@ -76,7 +78,7 @@ export function NotificationsModal({ isOpen, onClose, onNavigate, scope = {} }) 
 
         token, user, scope: { organizationId, branchId },
 
-        adapters: { listCoverage, listAdminOrdersApi, listClassNoticesApi },
+        adapters: { listCoverage, listAdminOrdersApi, listClassNoticesApi, listCommercialNotices, listSupportTickets },
 
       });
 
@@ -260,7 +262,7 @@ export function NotificationsModal({ isOpen, onClose, onNavigate, scope = {} }) 
 
           </div>
 
-        ) : requiresCompany ? (
+        ) : requiresCompany && feedItems.length === 0 ? (
 
           <p style={{ padding: 20 }}>Selecciona una empresa en Plataforma para consultar sus alertas.</p>
 

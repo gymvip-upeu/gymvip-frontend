@@ -1,5 +1,5 @@
 import { Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel } from '@mui/material';
-import { recordCompanyVerificationApi } from '../../api/saasPlatformApi';
+import { recordCompanyVerificationApi, verifyCompanyRucApi } from '../../api/saasPlatformApi';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -49,8 +49,11 @@ export default function CompanyRequestsPage() {
   const [verification, setVerification] = useState(null);
   const [savingVerification, setSavingVerification] = useState(false);
   const [verificationError, setVerificationError] = useState('');
+  const [checkingRuc, setCheckingRuc] = useState(false);
+  const [fiscalResult, setFiscalResult] = useState(null);
   const openVerification = (request) => {
     setVerificationError('');
+    setFiscalResult(null);
     setVerification({
       id: request.id,
       ruc: request.ruc,
@@ -60,6 +63,29 @@ export default function CompanyRequestsPage() {
       representativeEvidence: request.representativeEvidence ?? '',
       contactConfirmed: Boolean(request.verifiedContactAt),
     });
+  };
+
+  const checkRuc = async () => {
+    const id = verification.id;
+    setCheckingRuc(true);
+    setVerificationError('');
+    setFiscalResult(null);
+    try {
+      const result = await verifyCompanyRucApi(token, id);
+      if (!result.success) throw new Error(result.message || 'La consulta fiscal no pudo completarse.');
+      setFiscalResult(result);
+      setVerification(current => current?.id === id ? {
+        ...current,
+        fiscalStatus: result.fiscalStatus === 'ACTIVO' ? 'ACTIVO' : 'OBSERVADO',
+        fiscalCondition: result.fiscalCondition === 'HABIDO' ? 'HABIDO' : 'OBSERVADO',
+        verifiedBusinessName: result.businessName || current.verifiedBusinessName,
+      } : current);
+      await loadRequests();
+    } catch (reason) {
+      setVerificationError(reason.message || 'No se pudo consultar el RUC. Puedes revisar nuevamente cuando el servicio esté disponible.');
+    } finally {
+      setCheckingRuc(false);
+    }
   };
 
   const loadRequests = useCallback(async () => {
@@ -228,14 +254,14 @@ export default function CompanyRequestsPage() {
                           <Button size="small" variant="outlined" onClick={() => handleReview(req.id, 'OBSERVADA')}>Observar</Button>
                           <Button size="small" variant="outlined" onClick={() => openVerification(req)}>Verificación SUNAT</Button>
                           <Button size="small" variant="contained" onClick={() => handleApproveAndProvision(req.id)}
-                            disabled={req.fiscalStatus !== 'ACTIVO' || req.fiscalCondition !== 'HABIDO' || !req.verifiedContactAt}>
+                            disabled={req.fiscalStatus !== 'ACTIVO' || req.fiscalCondition !== 'HABIDO' || !req.verifiedContactAt || !req.verifiedBusinessName || !req.representativeEvidence}>
                             Aprobar y crear
                           </Button>
                           <Button size="small" color="error" onClick={() => handleReview(req.id, 'RECHAZADA')}>Rechazar</Button>
                         </>
                       )}
                       {req.status === 'APROBADA' && (
-                        <Chip label={req.activationToken || 'Provisionada'} size="small" color="success" />
+                        <Chip label={'Provisionada'} size="small" color="success" />
                       )}
                     </Stack>
                     {req.approvedOrganizationId && req.status !== 'ACTIVADA' && (
@@ -254,11 +280,21 @@ export default function CompanyRequestsPage() {
         </CardContent>
       </Card>
       {verification && (
-        <Dialog open onClose={() => !savingVerification && setVerification(null)} fullWidth maxWidth="sm">
+        <Dialog open onClose={() => !savingVerification && !checkingRuc && setVerification(null)} fullWidth maxWidth="sm">
           <form onSubmit={saveVerification}>
             <DialogTitle>Verificar solicitud de empresa</DialogTitle>
             <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
               {verificationError && <Alert severity="error">{verificationError}</Alert>}
+              <Button variant="outlined" disabled={checkingRuc || savingVerification} onClick={checkRuc}>
+                {checkingRuc ? 'Consultando RUC…' : 'Consultar RUC'}
+              </Button>
+              <Typography variant="caption">La consulta utiliza la cuota del proveedor. Después debes revisar la representación y el contacto antes de aprobar la empresa.</Typography>
+              {fiscalResult && <Alert severity="info">
+                {fiscalResult.businessName} · {fiscalResult.fiscalStatus} · {fiscalResult.fiscalCondition}
+                {fiscalResult.checkedAt && <Typography variant="caption" display="block">
+                  Consulta registrada {new Date(fiscalResult.checkedAt).toLocaleString('es-PE', { timeZone: 'America/Lima' })} · Lima
+                </Typography>}
+              </Alert>}
               <Button href="https://www.gob.pe/institucion/sunat/pages/565-consultar-el-estado-del-ruc" target="_blank" rel="noreferrer">
                 Consultar RUC {verification.ruc} en SUNAT
               </Button>
@@ -281,8 +317,8 @@ export default function CompanyRequestsPage() {
                   setVerification({ ...verification, contactConfirmed: event.target.checked })} />} />
             </DialogContent>
             <DialogActions>
-              <Button onClick={() => setVerification(null)} disabled={savingVerification}>Cancelar</Button>
-              <Button type="submit" variant="contained" disabled={savingVerification}>Guardar revisión</Button>
+              <Button onClick={() => setVerification(null)} disabled={savingVerification || checkingRuc}>Cancelar</Button>
+              <Button type="submit" variant="contained" disabled={savingVerification || checkingRuc}>Guardar revisión</Button>
             </DialogActions>
           </form>
         </Dialog>

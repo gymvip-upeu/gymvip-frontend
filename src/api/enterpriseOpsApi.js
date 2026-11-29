@@ -44,11 +44,11 @@ export const createAssetApi = (payload, token) =>
 export const updateAssetStatusApi = (id, operationalStatus, token) =>
   apiJson(`/api/v1/enterprise/ops/assets/${id}/status`, { method: 'PATCH', body: JSON.stringify({ operationalStatus }) }, token);
 
-export const listSuppliersApi = (token) =>
-  apiJson('/api/v1/enterprise/ops/suppliers', {}, token);
+export const listSuppliersApi = (token, organizationId = '') =>
+  apiJson('/api/v1/enterprise/ops/suppliers' + (organizationId ? '?' + new URLSearchParams({ organizationId }) : ''), {}, token);
 
-export const createSupplierApi = (payload, token) =>
-  apiJson('/api/v1/enterprise/ops/suppliers', { method: 'POST', body: JSON.stringify(payload) }, token);
+export const createSupplierApi = (payload, token, organizationId = '') =>
+  apiJson('/api/v1/enterprise/ops/suppliers' + (organizationId ? '?' + new URLSearchParams({ organizationId }) : ''), { method: 'POST', body: JSON.stringify(payload) }, token);
 
 export const listPurchaseOrdersApi = (token, branchId = '') =>
   apiJson(`/api/v1/enterprise/ops/purchase-orders${branchId ? `?branchId=${branchId}` : ''}`, {}, token);

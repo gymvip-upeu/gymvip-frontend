@@ -7,7 +7,7 @@ import { createNewPlan, updateExistingPlan } from '../../services/planService';
 import { Alert } from '../common/Alert';
 import { Button } from '../common/Button';
 
-export default function PlanModal({ plan, token, onClose, onSuccess }) {
+export default function PlanModal({ plan, token, organizationId, onClose, onSuccess }) {
   const isEditing = Boolean(plan);
 
   const [values, setValues] = useState({
@@ -84,9 +84,9 @@ export default function PlanModal({ plan, token, onClose, onSuccess }) {
 
       let result;
       if (isEditing) {
-        result = await updateExistingPlan(plan.id, payload, token);
+        result = await updateExistingPlan(plan.id, payload, token, organizationId);
       } else {
-        result = await createNewPlan(payload, token);
+        result = await createNewPlan(payload, token, organizationId);
       }
 
       onSuccess(result);

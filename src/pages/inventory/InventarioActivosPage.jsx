@@ -19,8 +19,9 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { VipTabBar } from '../../components/common/VipTabBar';
 
-export default function InventarioActivosPage() {
+export default function InventarioActivosPage({ scope }) {
   const { token } = useAuth();
+  const branchId = scope?.branchId;
   const [tab, setTab] = useState('stock');
   const [stock, setStock] = useState([]);
   const [movements, setMovements] = useState([]);
@@ -34,9 +35,9 @@ export default function InventarioActivosPage() {
     setError('');
     try {
       const [inv, mov, eq] = await Promise.all([
-        listBranchInventoryApi(token),
-        listInventoryMovementsApi(token),
-        listAssetsApi(token),
+        listBranchInventoryApi(token, branchId),
+        listInventoryMovementsApi(token, branchId),
+        listAssetsApi(token, branchId),
       ]);
       setStock(Array.isArray(inv) ? inv : []);
       setMovements(Array.isArray(mov) ? mov : []);
@@ -44,7 +45,7 @@ export default function InventarioActivosPage() {
     } catch (e) {
       setError(e.message);
     }
-  }, [token]);
+  }, [token, branchId]);
 
   useEffect(() => {
     loadAll();
@@ -57,7 +58,7 @@ export default function InventarioActivosPage() {
       const delta = adjustForm.movementType === 'SALIDA'
         ? -Math.abs(Number(adjustForm.quantityDelta))
         : Number(adjustForm.quantityDelta);
-      await adjustInventoryApi({ ...adjustForm, quantityDelta: delta }, token);
+      await adjustInventoryApi({ ...adjustForm, quantityDelta: delta, branchId }, token);
       setNotice('Movimiento registrado en Kardex y stock actualizado.');
       setAdjustForm((f) => ({ ...f, quantityDelta: 1, reason: '' }));
       await loadAll();
@@ -70,7 +71,7 @@ export default function InventarioActivosPage() {
     e.preventDefault();
     setError('');
     try {
-      await createAssetApi(assetForm, token);
+      await createAssetApi({ ...assetForm, branchId }, token);
       setNotice(`Equipo ${assetForm.assetCode.toUpperCase()} registrado.`);
       setAssetForm({ assetCode: '', name: '', category: 'MUSCULACIÓN', brand: '', zoneLocation: 'Piso 1', notes: '' });
       await loadAll();

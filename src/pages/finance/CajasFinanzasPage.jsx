@@ -1,3 +1,4 @@
+import FinancialBreakdownPanel from './FinancialBreakdownPanel';
 // ==============================================================================
 // GYM VIP — Pantalla: CajasFinanzasPage (Cajas y Movimientos Financieros EMP-09)
 // ==============================================================================
@@ -22,8 +23,9 @@ const FINANCE_TABS = [
   { id: 'accounting', label: 'Contabilidad y conciliación', icon: 'bar-chart' },
 ];
 
-export default function CajasFinanzasPage({ onNavigate }) {
+export default function CajasFinanzasPage({ onNavigate, scope }) {
   const { token, user } = useAuth();
+  const branchId = scope?.branchId;
   const canReadReports = hasPermission(user, 'reports.read');
   const canOperateCash = hasPermission(user, 'payments.create');
   const [activeTab, setActiveTab] = useState('cashbox');
@@ -55,12 +57,12 @@ export default function CajasFinanzasPage({ onNavigate }) {
   const loadData = useCallback(async () => {
     setError('');
     try {
-      const list = await listCashRegistersApi(token);
+      const list = await listCashRegistersApi(token, branchId);
       setRegisters(Array.isArray(list) ? list : []);
     } catch (e) {
       setError(e.message);
     }
-  }, [token]);
+  }, [token, branchId]);
 
   useEffect(() => {
     loadData();
@@ -72,7 +74,7 @@ export default function CajasFinanzasPage({ onNavigate }) {
     e.preventDefault();
     setError('');
     try {
-      await openCashRegisterApi({ openingAmountPen: Math.max(0, Number(openingAmountPen) || 0), notes }, token);
+      await openCashRegisterApi({ branchId, openingAmountPen: Math.max(0, Number(openingAmountPen) || 0), notes }, token);
       setNotice('Caja abierta correctamente.');
       await loadData();
     } catch (err) {
@@ -113,6 +115,7 @@ export default function CajasFinanzasPage({ onNavigate }) {
 
   return (
     <section style={{ maxWidth: '1240px', margin: '0 auto', display: 'grid', gap: '18px' }}>
+      {canReadReports && hasPermission(user, 'payments.read') && <FinancialBreakdownPanel key={`${scope?.organizationId || 'own'}:${scope?.branchId || 'all'}`} scope={scope} />}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-secondary)' }}>
           Separación entre <strong>Caja operativa</strong> (turnos, ingresos/egresos PEN) y <strong>Contabilidad</strong> (arqueos y conciliación).

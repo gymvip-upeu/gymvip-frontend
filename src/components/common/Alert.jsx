@@ -17,19 +17,19 @@ export function Alert({
   autoCloseDelay = 120000, // 2 minutos (120,000 ms)
   title,
 }) {
-  if (!message) return null;
-
   // Por defecto, avisos de éxito o flotantes tienen autocierre a los 2 minutos si hay onClose
   const shouldAutoClose = autoClose || (floating && Boolean(onClose)) || (variant === 'success' && Boolean(onClose));
   const isFloating = floating || variant === 'success' || variant === 'forbidden';
 
   useEffect(() => {
-    if (!shouldAutoClose || !onClose) return;
+    if (!message || !shouldAutoClose || !onClose) return;
     const timer = setTimeout(() => {
       onClose();
     }, autoCloseDelay);
     return () => clearTimeout(timer);
   }, [message, shouldAutoClose, autoCloseDelay, onClose]);
+
+  if (!message) return null;
 
   const getIconName = () => {
     switch (variant) {

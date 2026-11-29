@@ -4,6 +4,7 @@
 
 import { config } from '../config/environment.js';
 import { addSentryBreadcrumb, captureSentryException } from '../config/sentry.js';
+import { scopeOperationalRequest, assertOperationalRequestCurrent } from '../services/operationalRequestScope.js';
 
 let unauthorizedHandler = null;
 
@@ -27,7 +28,8 @@ export function registerUnauthorizedHandler(callback) {
  * @returns {Promise<Response>}
  */
 export async function httpClient(endpoint, options = {}, token = null) {
-  const url = `${config.apiBaseUrl}${endpoint}`;
+  const requestScope = scopeOperationalRequest(endpoint, token);
+  const url = `${config.apiBaseUrl}${requestScope.endpoint}`;
   const telemetryPath = endpoint.split('?')[0]
     .replace(/(\/orders\/pickup\/)[^/]+/g, '$1:ticket')
     .replace(/(\/public\/company-requests\/)[^/]+/g, '$1:trackingCode');
@@ -48,6 +50,7 @@ export async function httpClient(endpoint, options = {}, token = null) {
       ...options,
       headers,
     });
+    assertOperationalRequestCurrent(requestScope);
   } catch (netError) {
     if (netError.name !== 'AbortError') {
       addSentryBreadcrumb('http', `Fallo de red: ${method} ${telemetryPath}`, { error: netError.name }, 'warning');

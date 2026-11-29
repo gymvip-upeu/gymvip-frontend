@@ -10,7 +10,7 @@ export const STAFF_ROLES = [
   { value: 'RECEPCION', label: 'Colaborador', privileged: false, level: 'BRANCH' },
   { value: 'ENTRENADOR', label: 'Entrenador', privileged: false, level: 'BRANCH' },
   { value: 'AUDITOR_EMPRESA', label: 'Auditor empresarial', privileged: false, level: 'ORGANIZATION' },
-  { value: 'SOPORTE_PLATAFORMA', label: 'Soporte de Plataforma (Diagnóstico e Integraciones)', privileged: true, level: 'PLATFORM' },
+  { value: 'SOPORTE_PLATAFORMA', label: 'Soporte de Plataforma (Tickets asignados)', privileged: true, level: 'PLATFORM' },
   { value: 'CONTADOR', label: 'Contabilidad', privileged: false, level: 'ORGANIZATION' },
   { value: 'RECURSOS_HUMANOS', label: 'Recursos Humanos', privileged: false, level: 'ORGANIZATION' },
 ];
