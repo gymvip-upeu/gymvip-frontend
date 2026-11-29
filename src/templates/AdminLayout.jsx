@@ -5,7 +5,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { hasAnyPermission, hasPermission, isPlatformSupportOnly } from '../services/permissionsService';
+import { hasPermission, isPlatformSupportOnly } from '../services/permissionsService';
+import { canOpenConfiguration, regroupAdministrationNavigation } from '../services/configurationNavigation';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
@@ -54,6 +55,7 @@ export function AdminLayout({
   const directItems = isPlatformSupportOnly(user) ? [{ id: 'support', label: 'Soporte', iconName: 'message-circle', title: 'Solicitudes de soporte' }] : [
     ...(modulesCount > 1 ? [{ id: 'modules', label: 'Módulos', iconName: 'grid', title: 'Portal selector de módulos autorizados' }] : []),
     { id: 'home', label: 'Inicio', iconName: 'home', title: 'Inicio y Resumen Operativo' },
+    { id: 'support', label: 'Ayuda y soporte', iconName: 'message-circle', title: 'Problemas del servicio GYM VIP' },
   ];
 
   // Grupos funcionales generados según permisos efectivos (COR-02 & COR-05)
@@ -134,11 +136,11 @@ export function AdminLayout({
         ...(hasPermission(user, 'members.import') ? [{ id: 'dataImport', label: 'Importación Masiva', iconName: 'file-text', title: 'Centro de Migración Excel Multientidad' }] : []),
         ...(isSuperAdmin ? [{ id: 'integrations', label: 'Integraciones y APIs', iconName: 'send', title: 'Conectividad Meta, Resend, Culqi y Firebase' }] : []),
         ...(isSuperAdmin ? [{ id: 'monitoring', label: 'Observabilidad', iconName: 'bar-chart', title: 'Salud JVM, PostgreSQL y Auditoría' }] : []),
-        ...(hasAnyPermission(user, ['communications.configure', 'orders.dispatch']) ? [{ id: 'settings', label: 'Configuración General', iconName: 'settings', title: 'Parámetros Operativos del Sistema' }] : []),
+        ...(canOpenConfiguration(user) ? [{ id: 'settings', label: 'Configuración General', iconName: 'settings', title: 'Parámetros Operativos del Sistema' }] : []),
       ],
     },
   ];
-  const navigationGroups = rawGroups.filter((group) => group.items.length > 0);
+  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0));
 
   const viewTitles = {
     modules: 'Módulos',
@@ -167,7 +169,7 @@ export function AdminLayout({
     faq: 'Respuestas Frecuentes',
     communications: 'Historial de Comunicaciones',
     staff: 'Personal, Roles y Permisos RBAC',
-    settings: 'Configuración Operativa',
+    settings: 'Configuración',
     dataImport: 'Centro de Importación Masiva',
     profile: 'Mi Perfil Personal y Seguridad',
     reports: 'Reportes y Analítica Exportable',
