@@ -1,5 +1,5 @@
 // ==============================================================================
-// GYM VIP — API de Gestión Administrativa de Pedidos de Suplementos y Retiro
+// GYM VIP â€” API de GestiÃ³n Administrativa de Pedidos de Suplementos y Retiro
 // ==============================================================================
 
 import { httpClient } from './httpClient.js';
@@ -13,6 +13,9 @@ export async function listAdminOrdersApi(statusOrParams = '', token = null, sign
   } else if (statusOrParams && typeof statusOrParams === 'object') {
     if (statusOrParams.status && statusOrParams.status !== 'TODOS') {
       params.set('status', String(statusOrParams.status));
+    }
+    for (const key of ['organizationId', 'branchId']) {
+      if (statusOrParams[key]) params.set(key, String(statusOrParams[key]));
     }
     if (Number.isInteger(statusOrParams.page) && statusOrParams.page >= 0) {
       params.set('page', String(statusOrParams.page));
@@ -90,7 +93,7 @@ export async function inspectPickupTokenApi(tokenStr, token = null) {
   const response = await httpClient(`/api/v1/admin/orders/pickup/${encodeURIComponent(tokenStr)}`, {}, token);
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || 'Ticket de retiro no válido o no encontrado.');
+    throw new Error(err.message || 'Ticket de retiro no vÃ¡lido o no encontrado.');
   }
   return response.json();
 }
@@ -102,7 +105,7 @@ export async function deliverOrderByTokenApi(tokenStr, deliveryData = {}, token 
   }, token);
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || 'Error al confirmar la entrega física del pedido.');
+    throw new Error(err.message || 'Error al confirmar la entrega fÃ­sica del pedido.');
   }
   return response.json();
 }

@@ -93,7 +93,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
           }}
           aria-label="Cerrar ajustes de apariencia"
           title="Cerrar ajustes"
-          style={{ width: '32px', height: '32px', flexShrink: 0 }}
+          style={{ width: '32px', height: '32px', flexShrink: 0, color: 'var(--color-text-primary)' }}
         >
           <Icon name="x-circle" size={16} />
         </button>
@@ -101,7 +101,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
 
       <div className="appearance-dropdown-body">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '12px', color: 'var(--color-text-secondary)', flexWrap: 'wrap' }}>
-          <span>Cuenta aislada:</span>
+          <span>Cuenta</span>
           <Badge variant="gold" style={{ fontSize: '11px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {user?.email || 'Sesión actual'}
           </Badge>
@@ -182,7 +182,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
           <div style={{ display: 'grid', gap: '8px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
               {[
-                { id: 'normal', label: 'Contraste normal', desc: 'WCAG AA' },
+                { id: 'normal', label: 'Contraste normal', desc: 'Colores habituales' },
                 { id: 'high', label: 'Alto contraste', desc: 'Bordes reforzados' },
               ].map((opt) => {
                 const isSelected = currentContrast === opt.id;
@@ -236,7 +236,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
         {/* 4. Vista Previa en Vivo con Tokens Reales */}
         <section aria-labelledby="appearance-preview-title">
           <h4 id="appearance-preview-title" className="appearance-section-label">
-            Vista previa con tokens reales
+            Vista previa
           </h4>
           <div className="appearance-live-preview">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -246,7 +246,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
               <Badge variant="success">VIGENTE</Badge>
             </div>
             <p style={{ margin: '6px 0 10px 0', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
-              Este bloque usa las variables CSS reales del portal en tema, escala tipográfica y borde de contraste.
+              Así se mostrarán el texto y los controles con tus preferencias.
             </p>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gold)', fontWeight: 700 }}>

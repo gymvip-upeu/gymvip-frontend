@@ -139,7 +139,7 @@ export function AdminLayout({
   const navigationGroups = rawGroups.filter((group) => group.items.length > 0);
 
   const viewTitles = {
-    modules: 'Portal de Módulos Autorizados',
+    modules: 'Módulos',
     home: isSuperAdmin ? 'Inicio · Consola de plataforma' : 'Inicio · Resumen Operativo',
     clients: 'Directorio de Miembros',
     operations: 'Membresías y Cobros',

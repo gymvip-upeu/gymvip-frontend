@@ -1623,7 +1623,7 @@ button {
   padding: 6px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
-  background: var(--color-bg-elevated);
+  background: var(--color-surface-elevated);
   color: var(--color-text-secondary);
   font-size: 13px;
   font-weight: 600;
@@ -1675,7 +1675,7 @@ button {
   padding: 8px;
   border-radius: 8px;
   border: 1px solid var(--color-border);
-  background: var(--color-bg-elevated);
+  background: var(--color-surface-elevated);
   color: var(--color-text-primary);
   display: flex;
   flex-direction: column;
@@ -1737,7 +1737,7 @@ button {
 [data-theme="light"] .notifications-footer,
 [data-theme="light"] .appearance-dropdown-header,
 [data-theme="light"] .appearance-dropdown-footer {
-  background: var(--color-bg-elevated);
+  background: var(--color-surface-elevated);
 }
 
 .header-bell-badge {
@@ -1935,7 +1935,7 @@ button {
   padding: 9px 8px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
-  background: var(--color-bg-elevated);
+  background: var(--color-surface-elevated);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -1956,7 +1956,7 @@ button {
   padding: 12px;
   border-radius: var(--radius-md, 10px);
   border: 1px solid var(--color-gold-border);
-  background: var(--color-bg-card);
+  background: var(--color-surface-panel);
   color: var(--color-text-primary);
 }
 

@@ -74,3 +74,17 @@ test('stock: un movimiento rechazado no se presenta como confirmado', async () =
   try { await assert.rejects(recordStockMovementApi('supp-1', { movementType: 'SALIDA', quantity: 20 }, 'token'), /Stock insuficiente/); }
   finally { globalThis.fetch = original; }
 });
+
+test('pedidos: conserva el contexto de empresa y sede al consultar', async () => {
+  const original = globalThis.fetch;
+  let requested;
+  globalThis.fetch = async url => {
+    requested = new URL(url, 'http://localhost');
+    return { ok: true, status: 200, json: async () => ({ content: [] }) };
+  };
+  try {
+    await listAdminOrdersApi({ organizationId: 'company-2', branchId: 'branch-3', page: 0, size: 5 }, 'token');
+    assert.equal(requested.searchParams.get('organizationId'), 'company-2');
+    assert.equal(requested.searchParams.get('branchId'), 'branch-3');
+  } finally { globalThis.fetch = original; }
+});
