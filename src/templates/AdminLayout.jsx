@@ -151,7 +151,7 @@ export function AdminLayout({
     coverage: 'Vigencias y Alertas de Vencimiento',
     verification: 'Control de Acceso y QR',
     attendance: 'Agenda y Calendario de Asistencias',
-    plans: 'Catálogo de Planes y Tarifas',
+    plans: 'Planes y tarifas',
     supplements: 'Suplementos y Control de Stock',
     supplementOrders: 'Pedidos y Despacho QR',
     promotions: 'Promociones y Campañas',

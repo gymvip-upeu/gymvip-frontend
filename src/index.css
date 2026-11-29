@@ -1958,3 +1958,25 @@ button {
   outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
+
+/* Keep the shared header within its available width on narrow screens. */
+.header-identity {
+  min-width: 0;
+  flex: 1;
+}
+.header-heading {
+  min-width: 0;
+}
+.header-brand-mark,
+.mobile-menu-btn,
+.header-actions {
+  flex-shrink: 0;
+}
+@media (max-width: 767px) {
+  .header-heading .header-title,
+  .header-heading .header-subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

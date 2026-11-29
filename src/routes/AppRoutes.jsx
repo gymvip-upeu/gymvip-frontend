@@ -21,7 +21,6 @@ import { addSentryBreadcrumb } from '../config/sentry';
 import '../themes/jorge.css';
 import '../themes/memberships.css';
 import '../themes/members.css';
-import '../themes/plans.css';
 import '../themes/catalog.css';
 
 import { VIEW_PATH_MAP, resolveViewFromPath } from './routeConfig';
