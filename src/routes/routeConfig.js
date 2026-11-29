@@ -8,6 +8,8 @@
  * Se diferencian estrictamente de los endpoints /api/v1 del backend.
  */
 export const PATH_VIEW_MAP = {
+  '/soporte': 'support',
+  '/condiciones-comerciales': 'commercialChanges',
   '/': 'home',
   '/modulos': 'modules',
   '/inicio': 'home',
@@ -64,6 +66,8 @@ export const PATH_VIEW_MAP = {
  * Mapeo canónico de identificadores de vista hacia URLs limpias en español.
  */
 export const VIEW_PATH_MAP = {
+  support: '/soporte',
+  commercialChanges: '/condiciones-comerciales',
   home: '/inicio',
   modules: '/modulos',
   clients: '/miembros',

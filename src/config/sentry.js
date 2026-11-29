@@ -1,3 +1,4 @@
+import { hasTelemetryConsent } from '../services/browserConsent.js';
 // ==============================================================================
 // GYM VIP — Configuración Centralizada de Observabilidad y Seguridad con Sentry
 // ==============================================================================
@@ -142,7 +143,7 @@ let isInitialized = false;
  * Inicializa Sentry en el frontend con monitoreo funcional, tracing y replay.
  */
 export function initSentry() {
-  if (isInitialized) return;
+  if (isInitialized || !hasTelemetryConsent()) return;
 
   const dsn =
     (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_SENTRY_DSN) ||
@@ -197,7 +198,8 @@ export function initSentry() {
       ],
       replaysSessionSampleRate,
       replaysOnErrorSampleRate,
-      beforeSend: beforeSendFilter,
+      beforeSend: (event, hint) => hasTelemetryConsent() ? beforeSendFilter(event, hint) : null,
+      beforeSendTransaction: event => hasTelemetryConsent() ? event : null,
       beforeBreadcrumb: beforeBreadcrumbFilter,
     });
 
@@ -210,10 +212,24 @@ export function initSentry() {
   }
 }
 
+let consentSync = Promise.resolve();
+export function syncSentryConsent() {
+  consentSync = consentSync.then(async () => {
+    if (hasTelemetryConsent()) {
+      initSentry();
+    } else if (isInitialized) {
+      await Sentry.close(0);
+      isInitialized = false;
+    }
+  }).catch(() => { isInitialized = false; });
+  return consentSync;
+}
+
 /**
  * Asocia de forma segura el usuario autenticado a Sentry (solo identificador y rol, NUNCA tokens ni contraseñas).
  */
 export function setSentryUser(user) {
+  if (!hasTelemetryConsent()) return;
   if (!user) {
     Sentry.setUser(null);
     return;
@@ -236,6 +252,7 @@ export function clearSentryUser() {
  * Agrega un breadcrumb de contexto operativo a Sentry.
  */
 export function addSentryBreadcrumb(category, message, data = {}, level = 'info') {
+  if (!hasTelemetryConsent()) return;
   Sentry.addBreadcrumb({
     category,
     message,
@@ -248,6 +265,7 @@ export function addSentryBreadcrumb(category, message, data = {}, level = 'info'
  * Captura controlada de excepción con etiquetas de módulo y contexto.
  */
 export function captureSentryException(error, context = {}) {
+  if (!hasTelemetryConsent()) return;
   Sentry.withScope((scope) => {
     if (context.module) scope.setTag('module', context.module);
     if (context.action) scope.setTag('action', context.action);
@@ -264,6 +282,7 @@ export function triggerSentryTestVerification(source = 'manual_test') {
   const testError = new Error(`[GYM VIP Verification] Error controlado de prueba emitido desde ${source}`);
   testError.name = 'GymVipSentryVerificationError';
   
+  if (!hasTelemetryConsent()) return testError;
   Sentry.withScope((scope) => {
     scope.setTag('verification_test', 'true');
     scope.setTag('source', source);

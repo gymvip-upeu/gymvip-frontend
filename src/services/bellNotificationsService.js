@@ -3,7 +3,7 @@
 // Garantiza aislamiento de fallos por fuente, timestamps America/Lima y lectura por usuario
 // ==============================================================================
 
-import { hasPermission, normalizeRoleCode } from './permissionsService.js';
+import { hasPermission, normalizeRoleCode, ROLE_PERMISSION_MAP } from './permissionsService.js';
 
 const OPERATIONAL_BELL_ROLES = new Set([
   'SUPER_ADMIN', 'ADMIN', 'ADMIN_EMPRESA', 'GERENTE', 'GERENTE_GENERAL', 'GERENTE_SEDE', 'RECEPCION', 'CAJERO',
@@ -70,13 +70,15 @@ function formatCoverageDate(raw) {
 
 export function resolveBellSourceCapabilities(user) {
   if (!user) {
-    return { canSeeCoverage: false, canSeeOrders: false, canSeeClasses: false };
+    return { canSeeCoverage: false, canSeeOrders: false, canSeeClasses: false, canSeeCommercialChanges: false, canSeeSupport: false };
   }
   const canOperate = canOperateBellRole(user);
   return {
     canSeeCoverage: canOperate || hasPermission(user, 'memberships.read'),
     canSeeOrders: canOperate || hasPermission(user, 'orders.dispatch'),
     canSeeClasses: hasPermission(user, 'training.classes.notifications'),
+    canSeeCommercialChanges: (user.roles || []).some(role => ['SUPER_ADMIN', 'ADMIN_EMPRESA', 'ADMIN'].includes(normalizeRoleCode(role))),
+    canSeeSupport: (user.roles || []).some(role => normalizeRoleCode(role) !== 'CLIENTE' && ROLE_PERMISSION_MAP[normalizeRoleCode(role)]),
   };
 }
 
@@ -91,32 +93,34 @@ export async function fetchBellNotificationFeed({
   const organizationId = scope?.organizationId || (isGlobalPlatformActor(user) ? '' : user?.organizationId) || '';
   const branchId = scope?.branchId || (isGlobalPlatformActor(user) ? '' : user?.branchId) || '';
 
-  if (isGlobalPlatformActor(user) && !organizationId) {
-    return {
-      items: [],
-      sourceErrors: [],
-      failedSources: [],
-      succeededSources: [],
-      requiresCompanySelection: true,
-    };
-  }
+  const requiresCompanySelection = isGlobalPlatformActor(user) && !organizationId;
 
   const enabledSources = [];
-  if (caps.canSeeClasses && (!sourcesToLoad || sourcesToLoad.includes('classNotices'))) {
+  if (caps.canSeeSupport && typeof adapters.listSupportTickets === 'function' && (!sourcesToLoad || sourcesToLoad.includes('support'))) {
+    enabledSources.push({ key: 'support', label: 'Solicitudes de soporte', run: () => adapters.listSupportTickets(token) });
+  }
+  if (caps.canSeeCommercialChanges && typeof adapters.listCommercialNotices === 'function' && (!sourcesToLoad || sourcesToLoad.includes('commercialChanges'))) {
+    enabledSources.push({
+      key: 'commercialChanges',
+      label: 'Condiciones comerciales',
+      run: () => adapters.listCommercialNotices(token),
+    });
+  }
+  if (!requiresCompanySelection && caps.canSeeClasses && (!sourcesToLoad || sourcesToLoad.includes('classNotices'))) {
     enabledSources.push({
       key: 'classNotices',
       label: 'Avisos de reservas y clases',
       run: () => adapters.listClassNoticesApi(token, { organizationId, branchId }),
     });
   }
-  if (caps.canSeeOrders && (!sourcesToLoad || sourcesToLoad.includes('orders'))) {
+  if (!requiresCompanySelection && caps.canSeeOrders && (!sourcesToLoad || sourcesToLoad.includes('orders'))) {
     enabledSources.push({
       key: 'orders',
       label: 'Pedidos por verificar',
       run: () => adapters.listAdminOrdersApi({ status: 'PAGADO_POR_VERIFICAR', page: 0, size: 5, ...(organizationId ? { organizationId } : {}), ...(branchId ? { branchId } : {}) }, token),
     });
   }
-  if (caps.canSeeCoverage && (!sourcesToLoad || sourcesToLoad.includes('coverage'))) {
+  if (!requiresCompanySelection && caps.canSeeCoverage && (!sourcesToLoad || sourcesToLoad.includes('coverage'))) {
     enabledSources.push({
       key: 'coverage',
       label: 'Vigencias por vencer',
@@ -125,11 +129,13 @@ export async function fetchBellNotificationFeed({
   }
 
   if (enabledSources.length === 0) {
-    return { items: [], sourceErrors: [], failedSources: [], succeededSources: [] };
+    return { items: [], sourceErrors: [], failedSources: [], succeededSources: [], requiresCompanySelection };
   }
 
   const settled = await Promise.allSettled(enabledSources.map((src) => src.run()));
 
+  const commercialItems = [];
+  const supportItems = [];
   const classItems = [];
   const orderItems = [];
   const coverageItems = [];
@@ -152,6 +158,36 @@ export async function fetchBellNotificationFeed({
     succeededSources.push(source.key);
     const payload = result.value;
 
+    if (source.key === 'support') {
+      for (const item of Array.isArray(payload) ? payload : []) {
+        const activity = item.updatedAt || item.createdAt;
+        supportItems.push({
+          id: `support_${item.id}_${activity || item.status}`,
+          source: 'support', kind: 'SUPPORT',
+          title: item.subject || 'Solicitud de soporte',
+          subtitle: ({ OPEN: 'Abierta', IN_PROGRESS: 'En atención', RESOLVED: 'Resuelta' })[item.status] || 'Actualización de soporte',
+          badgeLabel: 'Soporte', badgeVariant: item.status === 'RESOLVED' ? 'success' : 'warning',
+          detail: formatLimaDateTime(activity), targetView: 'support', actionLabel: 'Revisar solicitud',
+        });
+      }
+    }
+
+    if (source.key === 'commercialChanges') {
+      for (const item of Array.isArray(payload) ? payload : []) {
+        commercialItems.push({
+          id: 'commercial_' + item.id,
+          source: 'commercialChanges',
+          kind: 'COMMERCIAL',
+          title: item.title || 'Actualización de condiciones comerciales',
+          subtitle: item.message || '',
+          badgeLabel: 'Condiciones',
+          badgeVariant: 'warning',
+          detail: formatLimaDateTime(item.createdAt),
+          targetView: 'commercialChanges',
+          actionLabel: 'Revisar condiciones',
+        });
+      }
+    }
     if (source.key === 'classNotices') {
       const list = Array.isArray(payload) ? payload : [];
       const eventLabels = {
@@ -222,11 +258,11 @@ export async function fetchBellNotificationFeed({
   });
 
   return {
-    items: [...classItems, ...orderItems, ...coverageItems],
+    items: [...supportItems, ...commercialItems, ...classItems, ...orderItems, ...coverageItems],
     sourceErrors,
     failedSources,
     succeededSources,
-    requiresCompanySelection: false,
+    requiresCompanySelection,
   };
 }
 

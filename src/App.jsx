@@ -10,6 +10,7 @@ import { ThemeProvider, useThemePreferences } from './contexts/ThemeContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { AppRoutes } from './routes/AppRoutes';
 import { SentryErrorBoundary } from './components/common/SentryErrorBoundary';
+import BrowserPrivacy from './components/common/BrowserPrivacy';
 import AccountActivationPage from './pages/auth/AccountActivationPage';
 import gymVipMuiTheme, { createGymVipMuiTheme } from './shared/theme/gymVipMuiTheme';
 
@@ -25,6 +26,7 @@ function ThemedWorkspaceShell() {
       <CssBaseline />
       <NotificationProvider>
         <AppRoutes />
+        <BrowserPrivacy />
       </NotificationProvider>
     </MuiThemeProvider>
   );
@@ -34,6 +36,7 @@ export default function App() {
   if (['/activar-cuenta', '/restablecer-contrasena'].includes(window.location.pathname)) {
     return (
       <MuiThemeProvider theme={gymVipMuiTheme}>
+        <BrowserPrivacy />
         <AccountActivationPage recovery={window.location.pathname === '/restablecer-contrasena'} />
       </MuiThemeProvider>
     );

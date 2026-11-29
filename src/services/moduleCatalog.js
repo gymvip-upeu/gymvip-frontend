@@ -300,7 +300,7 @@ export function resolveAuthorizedModules(user) {
 
   if (userRoles.includes('SUPER_ADMIN')) return [withDestination(ALL_MODULES.find(m => m.id === 'platform'))];
 
-  if (_isPlatformSupportOnly(user)) return [{ ...withDestination(ALL_MODULES.find(m => m.id === 'platform')), targetView: 'integrations' }];
+  if (_isPlatformSupportOnly(user)) return [{ id: 'supportAccount', title: 'Soporte de plataforma', targetView: 'support', defaultView: 'support', iconName: 'message-circle', description: 'Solicitudes y respuestas de soporte.' }];
 
   return ALL_MODULES.filter((mod) => {
 

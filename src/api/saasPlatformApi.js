@@ -147,3 +147,24 @@ export function recordCompanyVerificationApi(token, id, evidence) {
     body: JSON.stringify(evidence),
   }, token);
 }
+
+export function verifyCompanyRucApi(token, id) {
+  return apiJson('/api/v1/platform/company-requests/' + encodeURIComponent(id) + '/verify-ruc', {
+    method: 'POST',
+  }, token);
+}
+
+export function recordCommissionSettlementApi(token, id, payload) {
+  return apiJson('/api/v1/platform/commission-ledger/' + encodeURIComponent(id) + '/settlements', {
+    method: 'POST', body: JSON.stringify(payload),
+  }, token);
+}
+
+export function listCommissionSettlementsApi(token, organizationId = '') {
+  const query = organizationId ? '?organizationId=' + encodeURIComponent(organizationId) : '';
+  return apiJson('/api/v1/organization/commission-settlements' + query, {}, token);
+}
+
+export function listCompanyFiscalChecksApi(token, id) {
+  return apiJson('/api/v1/platform/company-requests/' + encodeURIComponent(id) + '/fiscal-checks', {}, token);
+}

@@ -38,19 +38,19 @@ const CORP_ADMIN_PERMS = [
   ...MANAGER_BRANCH_PERMS,
   'members.import', 'plans.manage', 'payments.refund', 'employees.create',
   'employees.assign_role', 'employees.inactivate', 'branches.manage',
-  'integrations.read', 'integrations.test', 'security.roles.manage', 'training.exercises.publish',
+  'security.roles.manage', 'training.exercises.publish',
 ];
 
 const SUPER_ADMIN_PERMS = [
   ...CORP_ADMIN_PERMS,
-  'platform.manage', 'security.permissions.manage',
+  'platform.manage', 'security.permissions.manage', 'integrations.read', 'integrations.test',
 ];
 
 export const ROLE_PERMISSION_MAP = {
   SUPER_ADMIN: SUPER_ADMIN_PERMS,
-  SOPORTE_PLATAFORMA: ['integrations.read', 'preferences.manage'],
+  SOPORTE_PLATAFORMA: ['preferences.manage'],
   ADMIN_EMPRESA: CORP_ADMIN_PERMS,
-  GERENTE_GENERAL: [...MANAGER_BRANCH_PERMS, 'plans.manage', 'employees.create', 'employees.assign_role', 'employees.inactivate', 'branches.manage', 'integrations.read'],
+  GERENTE_GENERAL: [...MANAGER_BRANCH_PERMS, 'plans.manage', 'employees.create', 'employees.assign_role', 'employees.inactivate', 'branches.manage'],
   AUDITOR_EMPRESA: AUDITOR_PERMS,
   CONTADOR: ['branches.read', 'payments.read', 'reports.read', 'reports.export', 'preferences.manage'],
   RECURSOS_HUMANOS: ['branches.read', 'employees.read', 'employees.create', 'employees.assign_role', 'employees.inactivate', 'preferences.manage'],
@@ -65,7 +65,7 @@ export const ROLE_PERMISSION_MAP = {
   ATENCION_CLIENTE: ['branches.read', 'members.read', 'memberships.read', 'communications.read', 'incidents.read', 'preferences.manage'],
   MANTENIMIENTO: ['branches.read', 'incidents.read', 'incidents.manage', 'preferences.manage'],
   ADMIN: CORP_ADMIN_PERMS,
-  GERENTE: [...MANAGER_BRANCH_PERMS, 'plans.manage', 'employees.create', 'employees.assign_role', 'employees.inactivate', 'branches.manage', 'integrations.read'],
+  GERENTE: [...MANAGER_BRANCH_PERMS, 'plans.manage', 'employees.create', 'employees.assign_role', 'employees.inactivate', 'branches.manage'],
   AUDITOR: AUDITOR_PERMS,
   CLIENTE: ['branches.read', 'memberships.read', 'plans.read', 'inventory.read', 'attendance.read', 'communications.read', 'training.routines.read', 'training.routines.create', 'training.progress.read', 'training.sessions.log', 'training.classes.reserve', 'preferences.manage'],
 };
@@ -84,11 +84,17 @@ export function resolvePermissionsForRoles(roles = []) {
   return Array.from(set);
 }
 
+export function isSuperAdminAccount(user) {
+  return (user?.roles || []).some((role) => normalizeRoleCode(role) === 'SUPER_ADMIN');
+}
+
 export function resolveEffectivePermissions(user) {
   if (!user) return [];
-  return Array.isArray(user.permissions)
+  const permissions = Array.isArray(user.permissions)
     ? Array.from(new Set(user.permissions))
     : resolvePermissionsForRoles(user.roles || []);
+  return permissions.filter((permission) =>
+    !['integrations.read', 'integrations.test'].includes(permission) || isSuperAdminAccount(user));
 }
 
 export function isPlatformSupportOnly(user) {

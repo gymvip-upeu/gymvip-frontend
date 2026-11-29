@@ -5,7 +5,8 @@ import {
   getCommercialProfileApi,
   listGroupPromotionsApi,
   approveCompanyRequestApi,
-  calculateCommissionApi,
+  recordCommissionSettlementApi,
+  verifyCompanyRucApi,
   calculateSimulatorApi,
   saveCommercialProfileApi,
   createGroupPromotionApi,
@@ -51,8 +52,13 @@ test('saasPlatformApi envía token Bearer y rutas /api/v1 exactas', async () => 
     assert.match(calls.at(-1).url, /\/api\/v1\/platform\/company-requests\/req-1\/approve\?startTrial=true$/);
     assert.equal(calls.at(-1).options.method, 'POST');
 
-    await calculateCommissionApi('tok-sa', { paymentStatus: 'PAID', grossAmountPen: 100 });
-    assert.match(calls.at(-1).url, /\/api\/v1\/platform\/commission-ledger\/calculate$/);
+    const evidence = { requestId: 'idempotent-id', amountPen: 3, reference: 'REF-2026', paidAt: '2026-11-29T12:00:00Z' };
+    await recordCommissionSettlementApi('tok-sa', 'ledger-1', evidence);
+    assert.match(calls.at(-1).url, /\/api\/v1\/platform\/commission-ledger\/ledger-1\/settlements$/);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), evidence);
+    await verifyCompanyRucApi('tok-sa', 'req-1');
+    assert.match(calls.at(-1).url, /\/api\/v1\/platform\/company-requests\/req-1\/verify-ruc$/);
+    assert.equal(calls.at(-1).options.method, 'POST');
 
     await calculateSimulatorApi('tok-sa', { activeGyms: 10 });
     assert.match(calls.at(-1).url, /\/api\/v1\/platform\/simulator\/calculate$/);

@@ -33,6 +33,21 @@ test('miembros: búsqueda codifica texto y conserva paginación', async () => {
   } finally { globalThis.fetch = original; }
 });
 
+test('planes conservan la empresa elegida en lectura y escritura sin añadirla al DTO', async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options) => { calls.push({ url, options }); return { ok: true, status: 200, json: async () => ({ id: 'plan-1' }) }; };
+  try {
+    await listPlansApi('ACTIVO', 'token', 'company-a');
+    await createPlanApi({ name: 'Mensual' }, 'token', 'company-a');
+    await setPlanStatusApi('plan-1', 'INACTIVO', 'token', 'company-b');
+    assert.equal(new URL(calls[0].url, 'http://localhost').searchParams.get('organizationId'), 'company-a');
+    assert.equal(new URL(calls[1].url, 'http://localhost').searchParams.get('organizationId'), 'company-a');
+    assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'Mensual' });
+    assert.equal(new URL(calls[2].url, 'http://localhost').searchParams.get('organizationId'), 'company-b');
+  } finally { globalThis.fetch = original; }
+});
+
 test('miembros: un DNI duplicado conserva HTTP 409 y detalles del servidor', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => ({ ok: false, status: 409, json: async () => ({ details: { document: 'duplicated' } }) });

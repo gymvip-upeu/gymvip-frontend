@@ -62,6 +62,8 @@ const PlatformDashboardPage = lazy(() => import('../pages/platform/PlatformDashb
 const CompanyRequestsPage = lazy(() => import('../pages/platform/CompanyRequestsPage'));
 const LicensesCommissionsPage = lazy(() => import('../pages/platform/LicensesCommissionsPage'));
 const SimulatorPage = lazy(() => import('../pages/platform/SimulatorPage'));
+const SupportPage = lazy(() => import('../pages/support/SupportPage'));
+const CommercialChangesPage = lazy(() => import('../pages/organization/CommercialChangesPage'));
 const CommercialProfilePage = lazy(() => import('../pages/organization/CommercialProfilePage'));
 
 import { hasPermission, isPlatformSupportOnly } from '../services/permissionsService';
@@ -76,7 +78,8 @@ export function AppRoutes() {
   const company = selection?.owner === user?.id && selection?.session === user ? selection.company : null;
   const selectCompany = (value) => setSelection(value ? { owner: user?.id, session: user, company: value } : null);
   const supportOnly = isPlatformSupportOnly(user);
-  const canReadDiagnostics = isExecutive || hasPermission(user, 'integrations.read');
+  const canReadDiagnostics = isSuperAdmin;
+  const canManageCommercialTerms = isSuperAdmin || user?.roles?.some(role => ['ADMIN_EMPRESA', 'ADMIN'].includes(String(role).toUpperCase().replace(/^ROLE_/, '')));
   const canReadStaff = hasPermission(user, 'employees.read');
   const canReadReports = hasPermission(user, 'reports.read');
   const canReadIncidents = hasPermission(user, 'incidents.read');
@@ -120,11 +123,11 @@ export function AppRoutes() {
   }, [currentView]);
 
   useEffect(() => {
-    if (supportOnly && !['integrations', 'monitoring', 'profile'].includes(currentView)) {
-      setCurrentView('integrations');
-      window.history.replaceState({ view: 'integrations' }, '', VIEW_PATH_MAP.integrations);
+    if (supportOnly && !['profile', 'support'].includes(currentView)) {
+      setCurrentView('support');
+      window.history.replaceState({ view: 'support' }, '', VIEW_PATH_MAP.support);
     }
-    if (auditorOnly && !['reports', 'incidents', 'profile'].includes(currentView)) {
+    if (auditorOnly && !['reports', 'incidents', 'profile', 'support'].includes(currentView)) {
       setCurrentView('reports');
       window.history.replaceState({ view: 'reports' }, '', '/reportes');
     }
@@ -146,8 +149,8 @@ export function AppRoutes() {
 
   // Navegación programática con sincronización a la barra de direcciones del navegador
   const handleNavigate = useCallback((viewId, classId) => {
-    if (supportOnly && !['integrations', 'monitoring', 'profile'].includes(viewId)) return;
-    if (auditorOnly && !['reports', 'incidents', 'profile'].includes(viewId)) return;
+    if (supportOnly && !['profile', 'support'].includes(viewId)) return;
+    if (auditorOnly && !['reports', 'incidents', 'profile', 'support'].includes(viewId)) return;
     // Guarda de permisos para rutas administrativas
     if (viewId === 'staff' && !canReadStaff) {
       setAccessError('Acceso Denegado (403): La gestión de personal está reservada para Gerentes y Administradores.');
@@ -208,6 +211,10 @@ export function AppRoutes() {
       }
 
       const nextView = resolveViewFromPath(window.location.pathname);
+      if (['integrations', 'monitoring'].includes(nextView) && !isSuperAdmin) {
+        setCurrentView(nextView);
+        return;
+      }
 
       if ((nextView === 'staff' && !canReadStaff) || (nextView === 'reminders' && !isExecutive)) {
         setAccessError('Acceso Denegado (403): Requiere privilegios de Gerente o Administrador.');
@@ -303,14 +310,11 @@ export function AppRoutes() {
   }
 
   if (supportOnly) {
-    const selected = ['monitoring', 'profile'].includes(currentView) ? currentView : 'integrations';
     return (
-      <AdminLayout currentView={selected} onNavigate={handleNavigate}>
-        <SentryErrorBoundary section="Diagnóstico de plataforma">
-          <Suspense fallback={<p role="status">Cargando diagnóstico…</p>}>
-            {selected === 'profile' ? <ProfilePage /> : selected === 'monitoring' ? <ObservabilidadPage /> : <IntegracionesPage />}
-          </Suspense>
-        </SentryErrorBoundary>
+      <AdminLayout currentView={currentView === 'profile' ? 'profile' : 'support'} onNavigate={handleNavigate}>
+        <Suspense fallback={<p role="status">Cargando perfil…</p>}>
+          {currentView === 'profile' ? <ProfilePage /> : <SupportPage />}
+        </Suspense>
       </AdminLayout>
     );
   }
@@ -320,7 +324,7 @@ export function AppRoutes() {
       <AdminLayout currentView={currentView} onNavigate={handleNavigate}>
         <SentryErrorBoundary section="Auditoría">
           <Suspense fallback={<p>Cargando auditoría…</p>}>
-            {currentView === 'profile' ? <ProfilePage /> : currentView === 'incidents' ? <IncidentsPage /> : <ReportsPage />}
+            {currentView === 'profile' ? <ProfilePage /> : currentView === 'incidents' ? <IncidentsPage /> : currentView === 'support' ? <SupportPage /> : <ReportsPage />}
           </Suspense>
         </SentryErrorBoundary>
       </AdminLayout>
@@ -350,7 +354,7 @@ export function AppRoutes() {
             {currentView === 'coverage' && (isExecutive || isRecepcion()) && <CoveragePage onNavigate={handleNavigate} />}
             {currentView === 'verification' && (isExecutive || isRecepcion()) && <VerificationPage onNavigate={handleNavigate} />}
             {currentView === 'attendance' && (isExecutive || isRecepcion()) && <AttendanceAgendaPage onNavigate={handleNavigate} />}
-            {currentView === 'plans' && <PlansPage />}
+            {currentView === 'plans' && <PlansPage key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate} />}
             {currentView === 'supplements' && (isInventoryStaff || isRecepcion() || hasPermission(user, 'supplements.stock.read')) && <SupplementsPage />}
             {currentView === 'supplementOrders' && hasPermission(user, 'orders.dispatch') && <SupplementOrdersPage />}
             {currentView === 'promotions' && <PromotionsPage />}
@@ -362,15 +366,17 @@ export function AppRoutes() {
             {currentView === 'hr' && (isHr ? <RecursosHumanosPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECURSOS_HUMANOS']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'inventory' && (isInventoryStaff ? <InventarioActivosPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'INVENTARIO']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'purchasing' && (isInventoryStaff ? <ComprasProveedoresPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'COMPRAS']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'cash' && (isCashStaff ? <CajasFinanzasPage onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'CAJERO', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'cash' && (isCashStaff ? <CajasFinanzasPage onNavigate={handleNavigate} scope={activeScope} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'CAJERO', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'classes' && (canUseClasses ? <ClasesEntrenamientoPage key={reservationClassId ?? 'all-classes'} initialClassId={reservationClassId} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN', 'ENTRENADOR', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'loyalty' && (isExecutive || isRecepcion() ? <FidelizacionPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'integrations' && (isExecutive ? <IntegracionesPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'monitoring' && (isExecutive ? <ObservabilidadPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'integrations' && (isSuperAdmin ? <IntegracionesPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'monitoring' && (isSuperAdmin ? <ObservabilidadPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'communications' && (isExecutive || isRecepcion() ? <CommunicationsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'staff' && (canReadStaff ? <StaffPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'settings' && ((isExecutive || isRecepcion()) ? <SettingsPage initialTab="rules" onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'profile' && <ProfilePage />}
+            {currentView === 'support' && <SupportPage />}
+            {currentView === 'commercialChanges' && (canManageCommercialTerms ? <CommercialChangesPage scope={activeScope} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN', 'ADMIN_EMPRESA']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'reports' && (canReadReports ? <ReportsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'AUDITOR']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'incidents' && (canReadIncidents ? <IncidentsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'AUDITOR']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'dataImport' && (isAdmin() ? <DataImportPage onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN (Soporte TI)']} onGoHome={() => handleNavigate('home')} />)}
