@@ -753,20 +753,6 @@ button {
   text-overflow: ellipsis;
 }
 
-.sidebar-logout-btn {
-  width: 100%;
-  min-height: 38px;
-  font-size: 12px;
-  gap: 8px;
-}
-
-.app-sidebar.collapsed .sidebar-logout-btn {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  justify-content: center;
-}
-
 /* Main Wrapper & Compact Header */
 .app-main-wrapper {
   flex: 1;
@@ -1784,6 +1770,28 @@ button {
   }
 }
 
+.sidebar-session-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sidebar-session-row .session-trigger-row {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+}
+
+.app-sidebar.collapsed .sidebar-session-row {
+  flex-direction: column;
+}
+
+.app-sidebar.collapsed .sidebar-session-row .session-trigger-row {
+  flex: none;
+  padding: 0;
+}
+
 .session-trigger-row {
   display: flex;
   flex-direction: row;
@@ -1846,39 +1854,7 @@ button {
   text-overflow: ellipsis;
 }
 
-.session-popover {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(100% + 8px);
-  background: var(--color-surface-panel, #151922);
-  border: 1px solid var(--color-gold-border);
-  border-radius: var(--radius-md, 10px);
-  padding: 12px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-  z-index: 1060;
-  display: grid;
-  gap: 10px;
-}
 
-.session-popover.is-collapsed-anchor {
-  left: calc(100% + 10px);
-  right: auto;
-  bottom: 8px;
-  width: 250px;
-}
-
-.session-popover-identity {
-  display: grid;
-  gap: 2px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.session-popover-actions {
-  display: grid;
-  gap: 6px;
-}
 
 .module-portal-grid {
   display: grid;
