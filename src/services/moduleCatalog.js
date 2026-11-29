@@ -1,10 +1,10 @@
 // ==============================================================================
 
-// GYM VIP â€” CatÃ¡logo de MÃ³dulos y Plan de NavegaciÃ³n Post-Acceso
+// GYM VIP — Catálogo de Módulos y Plan de Navegación Post-Acceso
 
-// Define los mÃ³dulos disponibles por rol/permisos y helpers de presentaciÃ³n.
+// Define los módulos disponibles por rol/permisos y helpers de presentación.
 
-// No importa APIs externas â€” sÃ³lo permissionsService para guardar la coherencia.
+// No importa APIs externas — sólo permissionsService para guardar la coherencia.
 
 // ==============================================================================
 
@@ -12,7 +12,7 @@ import { normalizeRoleCode, resolveEffectivePermissions } from './permissionsSer
 
 // ---------------------------------------------------------------------------
 
-// Helpers de presentaciÃ³n para ModulePortalPage
+// Helpers de presentación para ModulePortalPage
 
 // ---------------------------------------------------------------------------
 
@@ -46,7 +46,7 @@ export function getReadableRoleLabel(user) {
 
     GERENTE_SEDE: 'Responsable de sede',
 
-    RECEPCION: 'RecepciÃ³n',
+    RECEPCION: 'Recepción',
 
     CAJERO: 'Cajero',
 
@@ -60,7 +60,7 @@ export function getReadableRoleLabel(user) {
 
     MARKETING: 'Marketing',
 
-    ATENCION_CLIENTE: 'AtenciÃ³n al Cliente',
+    ATENCION_CLIENTE: 'Atención al Cliente',
 
     MANTENIMIENTO: 'Mantenimiento',
 
@@ -78,7 +78,7 @@ export function getReadableRoleLabel(user) {
 
 }
 
-/** Nombre de presentaciÃ³n del usuario (nombre completo o correo). */
+/** Nombre de presentación del usuario (nombre completo o correo). */
 
 export function getUserDisplayName(user) {
 
@@ -98,7 +98,7 @@ export function getUserDisplayName(user) {
 
 // ---------------------------------------------------------------------------
 
-// DefiniciÃ³n canÃ³nica de mÃ³dulos funcionales
+// Definición canónica de módulos funcionales
 
 // ---------------------------------------------------------------------------
 
@@ -112,13 +112,13 @@ const ALL_MODULES = [
 
     id: 'operations',
 
-    title: 'Operaciones y RecepciÃ³n',
+    title: 'Operaciones y Recepción',
 
-    description: 'GestiÃ³n de socios, membresÃ­as, asistencias y atenciÃ³n de mostrador.',
+    description: 'Gestión de socios, membresías, asistencias y atención de mostrador.',
 
     iconName: 'users',
 
-    destinationLabel: 'RecepciÃ³n',
+    destinationLabel: 'Recepción',
 
     permission: 'members.read',
 
@@ -144,9 +144,9 @@ const ALL_MODULES = [
 
     id: 'reports',
 
-    title: 'Reportes y AuditorÃ­a',
+    title: 'Reportes y Auditoría',
 
-    description: 'MÃ©tricas, exportaciones y trazabilidad de operaciones.',
+    description: 'Métricas, exportaciones y trazabilidad de operaciones.',
 
     iconName: 'bar-chart',
 
@@ -162,7 +162,7 @@ const ALL_MODULES = [
 
     title: 'Personal y RRHH',
 
-    description: 'AdministraciÃ³n de empleados, turnos y roles.',
+    description: 'Administración de empleados, turnos y roles.',
 
     iconName: 'users',
 
@@ -194,7 +194,7 @@ const ALL_MODULES = [
 
     title: 'Tienda de Suplementos',
 
-    description: 'CatÃ¡logo, stock y pedidos de suplementos.',
+    description: 'Catálogo, stock y pedidos de suplementos.',
 
     iconName: 'package',
 
@@ -226,7 +226,7 @@ const ALL_MODULES = [
 
     title: 'Plataforma SaaS',
 
-    description: 'GestiÃ³n global de empresas, sedes y licencias.',
+    description: 'Gestión global de empresas, sedes y licencias.',
 
     iconName: 'grid',
 
@@ -268,13 +268,13 @@ function _isOperationalScopeUser(user) {
 
 // ---------------------------------------------------------------------------
 
-// Plan de navegaciÃ³n: mÃ³dulos activos para un usuario dado
+// Plan de navegación: módulos activos para un usuario dado
 
 // ---------------------------------------------------------------------------
 
 /**
 
- * Devuelve la lista de mÃ³dulos a los que el usuario tiene acceso real.
+ * Devuelve la lista de módulos a los que el usuario tiene acceso real.
 
  * @param {object|null} user
 
@@ -296,7 +296,7 @@ export function resolveAuthorizedModules(user) {
 
   }
 
-  if (userRoles.includes('CLIENTE')) return [{ id: 'memberPortal', title: 'Mi portal', targetView: 'memberApp', iconName: 'user', destinationLabel: 'Mi membresÃ­a', description: 'MembresÃ­a y actividad personal.' }];
+  if (userRoles.includes('CLIENTE')) return [{ id: 'memberPortal', title: 'Mi portal', targetView: 'memberApp', iconName: 'user', destinationLabel: 'Mi membresía', description: 'Membresía y actividad personal.' }];
 
   if (userRoles.includes('SUPER_ADMIN')) return [withDestination(ALL_MODULES.find(m => m.id === 'platform'))];
 
@@ -304,7 +304,7 @@ export function resolveAuthorizedModules(user) {
 
   return ALL_MODULES.filter((mod) => {
 
-    // Acceso por lista de roles explÃ­cita
+    // Acceso por lista de roles explícita
 
     if (mod.roles && mod.roles.length > 0) {
 
@@ -352,11 +352,11 @@ export function getUserInitials(user) {
 
 // ---------------------------------------------------------------------------
 
-// Acceso directo a ID de mÃ³dulos disponibles (para pruebas)
+// Acceso directo a ID de módulos disponibles (para pruebas)
 
 // ---------------------------------------------------------------------------
 
-/** IDs de mÃ³dulos disponibles para el usuario. */
+/** IDs de módulos disponibles para el usuario. */
 
 export function resolveAvailableModuleIds(user) {
 

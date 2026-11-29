@@ -1,6 +1,6 @@
 // ==============================================================================
-// GYM VIP â€” Portal Post-Acceso de MÃ³dulos Autorizados (Antigravity / MUI)
-// Muestra una tarjeta accionable por capacidad autorizada; 1-2 cols en mÃ³vil.
+// GYM VIP — Portal Post-Acceso de Módulos Autorizados (Antigravity / MUI)
+// Muestra una tarjeta accionable por capacidad autorizada; 1-2 cols en móvil.
 // ==============================================================================
 
 import React from 'react';
@@ -19,7 +19,7 @@ export default function ModulePortalPage({ user, modules = [], scope = null, onS
           <Chip label={roleLabel} color="primary" size="small" />
           {scope?.organizationName && (
             <Chip
-              label={`${scope.organizationName}${scope.branchName ? ` Â· ${scope.branchName}` : ''}`}
+              label={`${scope.organizationName}${scope.branchName ? ` · ${scope.branchName}` : ''}`}
               variant="outlined"
               size="small"
             />
@@ -29,7 +29,7 @@ export default function ModulePortalPage({ user, modules = [], scope = null, onS
           Hola, {displayName}
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          Elige un mÃ³dulo de trabajo segÃºn tus permisos efectivos para iniciar o cambiar de tarea sin perder contexto.
+          Elige el área en la que deseas trabajar.
         </Typography>
       </Stack>
 
@@ -37,20 +37,20 @@ export default function ModulePortalPage({ user, modules = [], scope = null, onS
         <Card variant="outlined">
           <CardContent>
             <Typography variant="h6" gutterBottom>
-              Sin mÃ³dulos operativos asignados
+              Sin módulos operativos asignados
             </Typography>
             <Typography color="text.secondary">
-              Tu cuenta no tiene capacidades habilitadas en este contexto. Solicita actualizaciÃ³n de permisos a tu administrador.
+              Tu cuenta no tiene capacidades habilitadas en este contexto. Solicita actualización de permisos a tu administrador.
             </Typography>
           </CardContent>
         </Card>
       ) : (
-        <Box className="module-portal-grid" role="list" aria-label="MÃ³dulos autorizados">
+        <Box className="module-portal-grid" role="list" aria-label="Módulos autorizados">
           {modules.map((mod) => (
             <Card key={mod.id} variant="outlined" role="listitem" className="module-portal-card">
               <CardActionArea
                 onClick={() => onSelectModule?.(mod)}
-                aria-label={`Abrir mÃ³dulo ${mod.title}: ${mod.destinationLabel}`}
+                aria-label={`Abrir módulo ${mod.title}: ${mod.destinationLabel}`}
                 sx={{ height: '100%', alignItems: 'flex-start', justifyContent: 'flex-start', display: 'flex' }}
               >
                 <CardContent sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 1.5, p: { xs: 2, md: 2.5 } }}>
@@ -70,7 +70,7 @@ export default function ModulePortalPage({ user, modules = [], scope = null, onS
                   </Box>
 
                   <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 'auto', pt: 1, color: 'primary.main', fontWeight: 700, fontSize: '13px' }}>
-                    <span>Ingresar al mÃ³dulo</span>
+                    <span>Ingresar al módulo</span>
                     <Icon name="chevron-right" size={16} />
                   </Stack>
                 </CardContent>
