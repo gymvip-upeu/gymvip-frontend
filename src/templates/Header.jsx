@@ -22,7 +22,7 @@ export function Header({
   return (
     <>
       <header className="app-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div className="header-identity" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           {/* Botón Hamburger para Móvil */}
           <button
             type="button"
@@ -42,9 +42,9 @@ export function Header({
             <GymVipLogo size={36} idSuffix="header" />
           </div>
 
-          <div>
+          <div className="header-heading">
             <span className="header-subtitle">{subtitle}</span>
-            <h2 className="header-title">{title}</h2>
+            <h2 className="header-title" title={title}>{title}</h2>
           </div>
         </div>
 

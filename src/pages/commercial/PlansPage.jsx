@@ -226,7 +226,7 @@ export default function PlansPage({ scope, onNavigate }) {
           </table>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '22px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '22px' }}>
           {pagedPlans.map((p) => {
             const isActive = p.status === 'ACTIVO';
             return (
@@ -240,7 +240,7 @@ export default function PlansPage({ scope, onNavigate }) {
                   border: isActive ? '1px solid var(--color-border)' : '1px dashed var(--color-border)',
                   borderRadius: 'var(--radius-xl)',
                   padding: '28px',
-                  background: isActive ? 'var(--color-surface-panel)' : 'rgba(21, 25, 34, 0.5)',
+                  background: isActive ? 'var(--color-surface-panel)' : 'var(--color-surface-input)',
                   boxShadow: 'var(--shadow-md)',
                   transition: 'border-color var(--transition-fast), transform var(--transition-fast)',
                 }}
