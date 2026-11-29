@@ -6,7 +6,7 @@ import { hasPermission } from '../../services/permissionsService';
 
 export default function StockEntriesPanel({ token, user, selectedId, initialBranchId, onStockChanged }) {
   const canReceive = hasPermission(user, 'supplements.stock.receive');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(initialBranchId ?? '');
   const [items, setItems] = useState([]);

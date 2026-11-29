@@ -2,16 +2,33 @@
 // GYM VIP — Punto de Entrada de la Aplicación React
 // ==============================================================================
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ThemeProvider as MuiThemeProvider, CssBaseline } from '@mui/material';
 import { AuthProvider } from './contexts/AuthContext';
 import { PreferencesProvider } from './contexts/PreferencesContext';
-import { ThemeProvider } from './contexts/ThemeContext';
+import { ThemeProvider, useThemePreferences } from './contexts/ThemeContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { AppRoutes } from './routes/AppRoutes';
 import { SentryErrorBoundary } from './components/common/SentryErrorBoundary';
 import AccountActivationPage from './pages/auth/AccountActivationPage';
-import gymVipMuiTheme from './shared/theme/gymVipMuiTheme';
+import gymVipMuiTheme, { createGymVipMuiTheme } from './shared/theme/gymVipMuiTheme';
+
+function ThemedWorkspaceShell() {
+  const { effectiveTheme, preferences } = useThemePreferences();
+  const muiTheme = useMemo(
+    () => createGymVipMuiTheme(effectiveTheme, preferences?.contrast || 'normal'),
+    [effectiveTheme, preferences?.contrast]
+  );
+
+  return (
+    <MuiThemeProvider theme={muiTheme}>
+      <CssBaseline />
+      <NotificationProvider>
+        <AppRoutes />
+      </NotificationProvider>
+    </MuiThemeProvider>
+  );
+}
 
 export default function App() {
   if (['/activar-cuenta', '/restablecer-contrasena'].includes(window.location.pathname)) {
@@ -23,18 +40,13 @@ export default function App() {
   }
   return (
     <SentryErrorBoundary section="Sistema Central GYM VIP">
-      <MuiThemeProvider theme={gymVipMuiTheme}>
-        <CssBaseline />
-        <AuthProvider>
-          <PreferencesProvider>
-            <ThemeProvider>
-              <NotificationProvider>
-                <AppRoutes />
-              </NotificationProvider>
-            </ThemeProvider>
-          </PreferencesProvider>
-        </AuthProvider>
-      </MuiThemeProvider>
+      <AuthProvider>
+        <PreferencesProvider>
+          <ThemeProvider>
+            <ThemedWorkspaceShell />
+          </ThemeProvider>
+        </PreferencesProvider>
+      </AuthProvider>
     </SentryErrorBoundary>
   );
 }

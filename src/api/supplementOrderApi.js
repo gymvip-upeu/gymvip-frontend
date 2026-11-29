@@ -14,6 +14,9 @@ export async function listAdminOrdersApi(statusOrParams = '', token = null, sign
     if (statusOrParams.status && statusOrParams.status !== 'TODOS') {
       params.set('status', String(statusOrParams.status));
     }
+    for (const key of ['organizationId', 'branchId']) {
+      if (statusOrParams[key]) params.set(key, String(statusOrParams[key]));
+    }
     if (Number.isInteger(statusOrParams.page) && statusOrParams.page >= 0) {
       params.set('page', String(statusOrParams.page));
     }

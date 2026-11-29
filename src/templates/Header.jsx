@@ -14,6 +14,7 @@ export function Header({
   subtitle = 'VIP CENTER FIT · LUXURY FITNESS',
   onOpenMobileMenu,
   onNavigate,
+  scope,
 }) {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
@@ -81,6 +82,7 @@ export function Header({
 
           {/* Panel Desplegable Anclado de Notificaciones */}
           <NotificationsModal
+            scope={scope}
             isOpen={isNotificationsOpen}
             onClose={() => setIsNotificationsOpen(false)}
             onNavigate={onNavigate}

@@ -6,10 +6,11 @@ import DirectoryAccessPage from '../pages/auth/DirectoryAccessPage';
 // Sincronización bidireccional con URL, botón Atrás/Adelante, recarga y permisos RBAC
 // ==============================================================================
 
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { AdminLayout } from '../templates/AdminLayout';
 import HomePage from '../pages/dashboard/HomePage';
+import ModulePortalPage from '../pages/dashboard/ModulePortalPage';
 import LoginModal from '../components/modals/LoginModal';
 import { Alert } from '../components/common/Alert';
 import { SentryErrorBoundary } from '../components/common/SentryErrorBoundary';
@@ -21,6 +22,7 @@ import '../themes/plans.css';
 import '../themes/catalog.css';
 
 import { VIEW_PATH_MAP, resolveViewFromPath } from './routeConfig';
+import { resolveModuleNavigationPlan } from '../services/moduleCatalog';
 
 // Carga diferida (code splitting) de páginas secundarias para reducir el bundle inicial
 const MemberAppPage = lazy(() => import('../pages/members/MemberAppPage'));
@@ -83,6 +85,26 @@ export function AppRoutes() {
     .some((permission) => hasPermission(user, permission));
   const [reservationClassId, setReservationClassId] = useState(() => new URLSearchParams(window.location.search).get('clase'));
   const auditorOnly = (user?.roles?.includes('AUDITOR') || user?.roles?.includes('AUDITOR_EMPRESA')) && !isExecutive && !isRecepcion();
+  const modulePlan = useMemo(() => resolveModuleNavigationPlan(user), [user]);
+  const [branchSelection, setBranchSelection] = useState(null);
+  const activeScope = useMemo(() => {
+    if (company?.organizationId) {
+      return {
+        organizationId: company.organizationId,
+        organizationName: company.organizationName || 'Empresa seleccionada',
+        branchId: branchSelection?.id || '',
+        branchName: branchSelection?.name || '',
+      };
+    }
+    if (isSuperAdmin) return {};
+    return {
+      organizationId: user?.organizationId || '',
+      organizationName: user?.organizationName || '',
+      branchId: user?.branchId || '',
+      branchName: user?.branchName || '',
+    };
+  }, [isSuperAdmin, company, branchSelection, user?.organizationId, user?.organizationName, user?.branchId, user?.branchName]);
+  const portalAutoCheckedRef = useRef(null);
 
   const [currentView, setCurrentView] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -234,15 +256,30 @@ export function AppRoutes() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [isExecutive, isSuperAdmin, isAdmin, isRecepcion, canReadStaff]);
 
-  // Normalización de URL raíz a /inicio en primera carga
+  // Al iniciar sesión desde raíz '/', dirigir al selector de módulos (o auto-entrar si hay 1)
   useEffect(() => {
-    if (user && !user.roles?.includes('CLIENTE')) {
-      const clean = window.location.pathname.toLowerCase().replace(/\/$/, '') || '/';
-      if (clean === '/' || clean === '/home') {
+    if (!user || user.roles?.includes('CLIENTE') || user.firstAccessPasswordRequired || user.directoryOnly || user.mfaEnrollmentRequired) {
+      portalAutoCheckedRef.current = null;
+      return;
+    }
+    const clean = window.location.pathname.toLowerCase().replace(/\/$/, '') || '/';
+    const userSessionKey = `${user.id || user.email || 'anon'}:${modulePlan.modules.length}`;
+    if (portalAutoCheckedRef.current === userSessionKey) return;
+    portalAutoCheckedRef.current = userSessionKey;
+
+    if (clean === '/' || clean === '/home') {
+      if (modulePlan.autoEnter && modulePlan.singleModule?.targetView) {
+        const nextView = modulePlan.singleModule.targetView;
+        setCurrentView(nextView);
+        window.history.replaceState({ view: nextView }, '', VIEW_PATH_MAP[nextView] || '/inicio');
+      } else if (modulePlan.modules.length > 1) {
+        setCurrentView('modules');
+        window.history.replaceState({ view: 'modules' }, '', VIEW_PATH_MAP.modules);
+      } else {
         window.history.replaceState({ view: 'home' }, '', '/inicio');
       }
     }
-  }, [user]);
+  }, [user, modulePlan]);
 
   // Si no hay sesión autenticada, presentar pantalla de acceso centrada
   if (!user) {
@@ -292,10 +329,23 @@ export function AppRoutes() {
 
   return (
     <>
-      <AdminLayout currentView={currentView} onNavigate={handleNavigate}>
+      <AdminLayout
+        currentView={currentView}
+        onNavigate={handleNavigate}
+        scope={activeScope}
+        modulesCount={modulePlan.modules.length}
+      >
         <SentryErrorBoundary section={`Vista ${currentView}`}>
           <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#D4AF37' }}>Cargando sección...</div>}>
-            {currentView === 'home' && (isSuperAdmin ? <PlatformDashboardPage company={company} onSelectCompany={selectCompany} onNavigate={handleNavigate} /> : <HomePage onNavigate={handleNavigate} />)}
+            {currentView === 'modules' && (
+              <ModulePortalPage
+                user={user}
+                modules={modulePlan.modules}
+                scope={activeScope}
+                onSelectModule={(mod) => handleNavigate(mod.targetView || mod.defaultView)}
+              />
+            )}
+            {currentView === 'home' && (isSuperAdmin ? <PlatformDashboardPage company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={setBranchSelection} onNavigate={handleNavigate} /> : <HomePage onNavigate={handleNavigate} />)}
             {currentView === 'clients' && <ClientsPage />}
             {currentView === 'coverage' && (isExecutive || isRecepcion()) && <CoveragePage onNavigate={handleNavigate} />}
             {currentView === 'verification' && (isExecutive || isRecepcion()) && <VerificationPage onNavigate={handleNavigate} />}
@@ -312,7 +362,7 @@ export function AppRoutes() {
             {currentView === 'hr' && (isHr ? <RecursosHumanosPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECURSOS_HUMANOS']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'inventory' && (isInventoryStaff ? <InventarioActivosPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'INVENTARIO']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'purchasing' && (isInventoryStaff ? <ComprasProveedoresPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'COMPRAS']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'cash' && (isCashStaff ? <CajasFinanzasPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'CAJERO', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'cash' && (isCashStaff ? <CajasFinanzasPage onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'CAJERO', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'classes' && (canUseClasses ? <ClasesEntrenamientoPage key={reservationClassId ?? 'all-classes'} initialClassId={reservationClassId} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN', 'ENTRENADOR', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'loyalty' && (isExecutive || isRecepcion() ? <FidelizacionPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'integrations' && (isExecutive ? <IntegracionesPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
@@ -324,7 +374,7 @@ export function AppRoutes() {
             {currentView === 'reports' && (canReadReports ? <ReportsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'AUDITOR']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'incidents' && (canReadIncidents ? <IncidentsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'AUDITOR']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'dataImport' && (isAdmin() ? <DataImportPage onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN (Soporte TI)']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'platformDashboard' && (isSuperAdmin ? <PlatformDashboardPage company={company} onSelectCompany={selectCompany} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'platformDashboard' && (isSuperAdmin ? <PlatformDashboardPage company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={setBranchSelection} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'platformRequests' && (isSuperAdmin ? <CompanyRequestsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'platformLicenses' && (isSuperAdmin ? <LicensesCommissionsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'platformSimulator' && (isSuperAdmin ? <SimulatorPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}

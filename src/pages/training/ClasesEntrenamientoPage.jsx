@@ -218,7 +218,14 @@ export default function ClasesEntrenamientoPage({ initialClassId }) {
 
       {canReadRoster && selectedClass && (
         <div className="card" style={{ padding: '18px', overflowX: 'auto' }}>
-          <h2 ref={rosterHeading} tabIndex={-1}>Reservas · {classesList.find(({ id }) => id === selectedClass)?.title ?? 'Clase'}</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '10px' }}>
+            <h2 ref={rosterHeading} tabIndex={-1} style={{ margin: 0 }}>
+              Reservas · {classesList.find(({ id }) => id === selectedClass)?.title ?? 'Clase seleccionada'}
+            </h2>
+            <Button variant="secondary" onClick={() => setSelectedClass('')}>
+              Ver todas las clases
+            </Button>
+          </div>
           {roster.error && <Alert variant="danger" message={roster.error} />}
           {roster.loading && <p role="status">Consultando reservas…</p>}
           {!roster.loading && !roster.error && roster.items.length === 0 && <p>Aún no hay reservas para esta clase.</p>}

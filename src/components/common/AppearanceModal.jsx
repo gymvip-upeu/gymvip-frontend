@@ -1,8 +1,6 @@
 // ==============================================================================
-// GYM VIP — Popover / Panel Desplegable de Ajustes de Apariencia y Accesibilidad
-// Anclado directamente al control de ajustes del Header (sin backdrop bloqueante)
-// Permite previsualizar los cambios en tiempo real en la pantalla
-// Accesible para todos los usuarios autenticados (ADMIN y RECEPCION)
+// GYM VIP — Panel Unificado de Apariencia, Accesibilidad y Preferencias Visuales
+// Agrupa tema, tamaño de texto, contraste, animaciones, vista previa real y timestamp
 // ==============================================================================
 
 import React, { useEffect, useRef } from 'react';
@@ -11,12 +9,23 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Icon } from './Icons';
 import { Badge } from './Badge';
 
-export function AppearanceModal({ isOpen, onClose }) {
-  const { preferences, updatePreferences } = useThemePreferences();
+function formatSavedLima(isoString) {
+  if (!isoString) return 'Sin cambios guardados aún en esta sesión';
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return 'Guardado recientemente';
+  return `Guardado a las ${parsed.toLocaleTimeString('es-PE', {
+    timeZone: 'America/Lima',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })} · Lima`;
+}
+
+export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
+  const { preferences, effectiveTheme, updatePreferences, resetPreferences } = useThemePreferences();
   const { user } = useAuth();
   const panelRef = useRef(null);
 
-  // Cierre accesible con tecla Escape y clic exterior
   useEffect(() => {
     if (!isOpen) return;
 
@@ -24,12 +33,12 @@ export function AppearanceModal({ isOpen, onClose }) {
       if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
+        triggerRef?.current?.focus?.();
       }
     };
 
     const handleClickOutside = (e) => {
       if (panelRef.current && !panelRef.current.contains(e.target)) {
-        // Ignorar clic si provino del propio botón del header que dispara la apertura
         const settingsBtn = document.querySelector('.header-icon-btn[aria-label="Ajustes de apariencia"]');
         if (settingsBtn && settingsBtn.contains(e.target)) return;
         onClose();
@@ -43,33 +52,34 @@ export function AppearanceModal({ isOpen, onClose }) {
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, triggerRef]);
 
   if (!isOpen) return null;
 
   const currentTheme = preferences?.theme || 'dark';
-  const currentFontSize = preferences?.fontSize || 'normal';
+  const currentFontSize = preferences?.fontSize || 'system';
+  const currentContrast = preferences?.contrast || 'normal';
   const currentMotion = preferences?.reducedMotion || 'system';
 
   return (
     <div
       ref={panelRef}
       className="appearance-dropdown-panel"
-      role="region"
-      aria-label="Panel de Ajustes de Apariencia"
+      role="dialog"
+      aria-modal="false"
+      aria-label="Panel de Ajustes de Apariencia y Accesibilidad"
     >
-      {/* Encabezado del Popover */}
       <div className="appearance-dropdown-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ color: 'var(--color-gold)' }} aria-hidden="true">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          <span style={{ color: 'var(--color-gold)', flexShrink: 0 }} aria-hidden="true">
             <Icon name="settings" size={17} />
           </span>
-          <div>
-            <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--color-text-primary)' }}>
-              Ajustes de Apariencia
+          <div style={{ minWidth: 0 }}>
+            <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, margin: 0, color: 'var(--color-text-primary)' }}>
+              Apariencia y Accesibilidad
             </h3>
-            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-              Cambios visuales en tiempo real
+            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', display: 'block' }}>
+              {formatSavedLima(preferences?.savedAt)}
             </span>
           </div>
         </div>
@@ -77,31 +87,32 @@ export function AppearanceModal({ isOpen, onClose }) {
         <button
           type="button"
           className="btn-action-icon"
-          onClick={onClose}
-          aria-label="Cerrar ajustes"
+          onClick={() => {
+            onClose();
+            triggerRef?.current?.focus?.();
+          }}
+          aria-label="Cerrar ajustes de apariencia"
           title="Cerrar ajustes"
-          style={{ width: '28px', height: '28px' }}
+          style={{ width: '32px', height: '32px', flexShrink: 0, color: 'var(--color-text-primary)' }}
         >
           <Icon name="x-circle" size={16} />
         </button>
       </div>
 
-      {/* Cuerpo del Popover con Opciones Visuales */}
       <div className="appearance-dropdown-body">
-        {/* Identificación de Usuario */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-text-secondary)', paddingBottom: '4px' }}>
-          <span>Perfil activo:</span>
-          <Badge variant="gold" style={{ fontSize: '10px' }}>
-            {user?.email || 'Sesión Actual'}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '12px', color: 'var(--color-text-secondary)', flexWrap: 'wrap' }}>
+          <span>Cuenta</span>
+          <Badge variant="gold" style={{ fontSize: '11px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {user?.email || 'Sesión actual'}
           </Badge>
         </div>
 
-        {/* Sección 1: Tema de Interfaz */}
-        <section>
-          <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'block', marginBottom: '6px' }}>
-            Tema de Interfaz
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+        {/* 1. Tema Visual */}
+        <section aria-labelledby="appearance-theme-title">
+          <h4 id="appearance-theme-title" className="appearance-section-label">
+            Tema visual ({effectiveTheme === 'light' ? 'Claro activo' : 'Oscuro activo'})
+          </h4>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
             {[
               { id: 'dark', label: 'Oscuro', icon: 'moon', desc: 'Dark & Gold' },
               { id: 'light', label: 'Claro', icon: 'sun', desc: 'Luminoso' },
@@ -114,28 +125,15 @@ export function AppearanceModal({ isOpen, onClose }) {
                   type="button"
                   onClick={() => updatePreferences({ theme: opt.id })}
                   className={`theme-option-card ${isSelected ? 'active' : ''}`}
-                  style={{
-                    padding: '10px 6px',
-                    borderRadius: 'var(--radius-md)',
-                    border: isSelected ? '2px solid var(--color-gold)' : '1px solid var(--color-border)',
-                    background: isSelected ? 'var(--color-gold-subtle)' : 'var(--color-surface-elevated)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '4px',
-                    textAlign: 'center',
-                    transition: 'all var(--transition-fast)',
-                  }}
                   aria-pressed={isSelected}
                 >
                   <span style={{ color: isSelected ? 'var(--color-gold)' : 'var(--color-text-secondary)' }}>
-                    <Icon name={opt.icon} size={18} />
+                    <Icon name={opt.icon} size={17} />
                   </span>
                   <span style={{ fontSize: '12px', fontWeight: isSelected ? 700 : 500, color: 'var(--color-text-primary)' }}>
                     {opt.label}
                   </span>
-                  <span style={{ fontSize: '9px', color: 'var(--color-text-muted)' }}>
+                  <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
                     {opt.desc}
                   </span>
                 </button>
@@ -144,15 +142,16 @@ export function AppearanceModal({ isOpen, onClose }) {
           </div>
         </section>
 
-        {/* Sección 2: Tamaño de Tipografía */}
-        <section>
-          <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'block', marginBottom: '6px' }}>
-            Tamaño de Tipografía
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+        {/* 2. Tamaño de Texto (Respeta escala del sistema) */}
+        <section aria-labelledby="appearance-font-title">
+          <h4 id="appearance-font-title" className="appearance-section-label">
+            Tamaño de texto
+          </h4>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
             {[
-              { id: 'normal', label: 'Normal (14px)', desc: 'Estándar balanceado' },
-              { id: 'large', label: 'Grande (+10%)', desc: 'Legibilidad mostrador' },
+              { id: 'system', label: 'Sistema', desc: 'Escala SO' },
+              { id: 'normal', label: 'Estándar', desc: '14 px' },
+              { id: 'large', label: 'Ampliado', desc: '16 px+' },
             ].map((opt) => {
               const isSelected = currentFontSize === opt.id;
               return (
@@ -161,72 +160,12 @@ export function AppearanceModal({ isOpen, onClose }) {
                   type="button"
                   onClick={() => updatePreferences({ fontSize: opt.id })}
                   className={`theme-option-card ${isSelected ? 'active' : ''}`}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 'var(--radius-md)',
-                    border: isSelected ? '2px solid var(--color-gold)' : '1px solid var(--color-border)',
-                    background: isSelected ? 'var(--color-gold-subtle)' : 'var(--color-surface-elevated)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    textAlign: 'left',
-                    transition: 'all var(--transition-fast)',
-                  }}
                   aria-pressed={isSelected}
                 >
-                  <div>
-                    <span style={{ fontSize: '12px', fontWeight: isSelected ? 700 : 500, display: 'block', color: 'var(--color-text-primary)' }}>
-                      {opt.label}
-                    </span>
-                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
-                      {opt.desc}
-                    </span>
-                  </div>
-                  {isSelected && (
-                    <span style={{ color: 'var(--color-gold)' }}>
-                      <Icon name="check-circle" size={14} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Sección 3: Animaciones y Transiciones */}
-        <section>
-          <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', display: 'block', marginBottom: '6px' }}>
-            Animaciones Visuales
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-            {[
-              { id: 'system', label: 'Sistema', desc: 'Preferencia SO' },
-              { id: 'normal', label: 'Fluidas', desc: 'Completas' },
-              { id: 'reduce', label: 'Reducidas', desc: 'Sin transición' },
-            ].map((opt) => {
-              const isSelected = currentMotion === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => updatePreferences({ reducedMotion: opt.id })}
-                  className={`theme-option-card ${isSelected ? 'active' : ''}`}
-                  style={{
-                    padding: '8px 6px',
-                    borderRadius: 'var(--radius-md)',
-                    border: isSelected ? '2px solid var(--color-gold)' : '1px solid var(--color-border)',
-                    background: isSelected ? 'var(--color-gold-subtle)' : 'var(--color-surface-elevated)',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                    transition: 'all var(--transition-fast)',
-                  }}
-                  aria-pressed={isSelected}
-                >
-                  <span style={{ fontSize: '11px', fontWeight: isSelected ? 700 : 500, display: 'block', color: 'var(--color-text-primary)' }}>
+                  <span style={{ fontSize: '12px', fontWeight: isSelected ? 700 : 500, color: 'var(--color-text-primary)' }}>
                     {opt.label}
                   </span>
-                  <span style={{ fontSize: '9px', color: 'var(--color-text-muted)' }}>
+                  <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
                     {opt.desc}
                   </span>
                 </button>
@@ -235,33 +174,107 @@ export function AppearanceModal({ isOpen, onClose }) {
           </div>
         </section>
 
-        {/* Nota de Separación de Ámbitos */}
-        <div
-          style={{
-            background: 'var(--color-surface-elevated)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '8px 10px',
-            fontSize: '10px',
-            color: 'var(--color-text-secondary)',
-            lineHeight: 1.4,
-          }}
-        >
-          <strong style={{ color: 'var(--color-text-primary)' }}>Aviso: </strong>
-          Estas preferencias son personales del navegador. Los parámetros de negocio corresponden a <em>Configuración Operativa</em>.
-        </div>
+        {/* 3. Contraste y Movimientos */}
+        <section aria-labelledby="appearance-a11y-title">
+          <h4 id="appearance-a11y-title" className="appearance-section-label">
+            Contraste y animaciones
+          </h4>
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
+              {[
+                { id: 'normal', label: 'Contraste normal', desc: 'Colores habituales' },
+                { id: 'high', label: 'Alto contraste', desc: 'Bordes reforzados' },
+              ].map((opt) => {
+                const isSelected = currentContrast === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updatePreferences({ contrast: opt.id })}
+                    className={`theme-option-card ${isSelected ? 'active' : ''}`}
+                    aria-pressed={isSelected}
+                  >
+                    <span style={{ fontSize: '12px', fontWeight: isSelected ? 700 : 500, color: 'var(--color-text-primary)' }}>
+                      {opt.label}
+                    </span>
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
+                      {opt.desc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
+              {[
+                { id: 'system', label: 'Movimiento SO', desc: 'Según equipo' },
+                { id: 'normal', label: 'Fluido', desc: 'Transiciones' },
+                { id: 'reduce', label: 'Reducido', desc: 'Sin movimiento' },
+              ].map((opt) => {
+                const isSelected = currentMotion === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updatePreferences({ reducedMotion: opt.id })}
+                    className={`theme-option-card ${isSelected ? 'active' : ''}`}
+                    aria-pressed={isSelected}
+                  >
+                    <span style={{ fontSize: '11px', fontWeight: isSelected ? 700 : 500, color: 'var(--color-text-primary)' }}>
+                      {opt.label}
+                    </span>
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
+                      {opt.desc}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Vista Previa en Vivo con Tokens Reales */}
+        <section aria-labelledby="appearance-preview-title">
+          <h4 id="appearance-preview-title" className="appearance-section-label">
+            Vista previa
+          </h4>
+          <div className="appearance-live-preview">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: 'var(--font-size-base)', color: 'var(--color-text-primary)' }}>
+                Socio VIP · Tarjeta Activa
+              </strong>
+              <Badge variant="success">VIGENTE</Badge>
+            </div>
+            <p style={{ margin: '6px 0 10px 0', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)' }}>
+              Así se mostrarán el texto y los controles con tus preferencias.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gold)', fontWeight: 700 }}>
+                Sede Central · Lima
+              </span>
+              <span className="appearance-preview-pill">Acción legible</span>
+            </div>
+          </div>
+        </section>
       </div>
 
-      {/* Pie del Popover */}
-      <div className="appearance-dropdown-footer">
-        <span style={{ color: 'var(--color-text-muted)' }}>
-          Aplicado inmediatamente
-        </span>
+      <div className="appearance-dropdown-footer" style={{ gap: '8px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={resetPreferences}
+          style={{ minHeight: '30px', fontSize: '11px' }}
+        >
+          Restaurar valores
+        </button>
         <button
           type="button"
           className="btn btn-primary btn-sm"
-          onClick={onClose}
-          style={{ minHeight: '28px', fontSize: '11px', padding: '4px 12px' }}
+          onClick={() => {
+            onClose();
+            triggerRef?.current?.focus?.();
+          }}
+          style={{ minHeight: '30px', fontSize: '12px', padding: '4px 14px' }}
         >
           Listo
         </button>

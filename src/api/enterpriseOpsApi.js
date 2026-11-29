@@ -98,8 +98,13 @@ export const recordLoyaltyPointsApi = (clientId, pointsDelta, reason, token) =>
 export const listClassReservationsApi = (classId, token) =>
   apiJson('/api/v1/training/classes/' + encodeURIComponent(classId) + '/reservations', {}, token);
 
-export const listClassNoticesApi = (token) =>
-  apiJson('/api/v1/training/classes/notifications', {}, token);
+export const listClassNoticesApi = (token, scope = {}) => {
+  const params = new URLSearchParams();
+  if (scope?.organizationId) params.set('organizationId', scope.organizationId);
+  if (scope?.branchId) params.set('branchId', scope.branchId);
+  const qs = params.toString();
+  return apiJson(`/api/v1/training/classes/notifications${qs ? `?${qs}` : ''}`, {}, token);
+};
 
 export const listClassTrainersApi = (branchId, token) =>
   apiJson('/api/v1/training/classes/trainers?' + new URLSearchParams({ branchId }), {}, token);
