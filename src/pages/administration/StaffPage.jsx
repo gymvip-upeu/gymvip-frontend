@@ -289,15 +289,20 @@ export default function StaffPage() {
                                   Privilegios
                                 </Button>
                               )}
-                              <Button
-                                variant="secondary"
+                              <button
+                                type="button"
+                                className="btn-action-icon"
+                                title="Ver permisos efectivos"
+                                aria-label={`Ver permisos efectivos de ${[acc.firstName, acc.lastName].filter(Boolean).join(' ') || acc.email}`}
                                 onClick={() => setInspectAccount(acc)}
-                                style={{ fontSize: '12px', padding: '5px 10px', minHeight: '32px' }}
                               >
-                                Permisos
-                              </Button>
-                              <Button
-                                variant="secondary"
+                                <Icon name="shield-check" size={16} color="var(--color-gold)" />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-action-icon"
+                                title="Editar perfil y rol"
+                                aria-label={`Editar perfil y rol de ${[acc.firstName, acc.lastName].filter(Boolean).join(' ') || acc.email}`}
                                 onClick={() => setEditingProfile({
                                   id: acc.id,
                                   email: acc.email,
@@ -308,10 +313,9 @@ export default function StaffPage() {
                                   originalRole: roleName,
                                   isCurrent,
                                 })}
-                                style={{ fontSize: '12px', padding: '5px 10px', minHeight: '32px' }}
                               >
-                                Editar / Rol
-                              </Button>
+                                <Icon name="edit" size={16} color="var(--color-text-secondary)" />
+                              </button>
                               {isActive && (
                                 <Button
                                   variant="secondary"

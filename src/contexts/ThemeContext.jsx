@@ -1,81 +1,107 @@
 // ==============================================================================
 // GYM VIP — Contexto Global de Preferencias Visuales (Apariencia y Accesibilidad)
-// Persistencia en localStorage por cuenta de usuario (ADMIN, RECEPCION)
+// Persistencia estricta por cuenta de correo, vista previa real y marca de guardado
 // ==============================================================================
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 
 const ThemeContext = createContext(null);
 
-const DEFAULT_PREFERENCES = {
+export const DEFAULT_UI_PREFERENCES = {
   theme: 'dark', // 'dark' | 'light' | 'system'
-  fontSize: 'normal', // 'normal' | 'large'
+  fontSize: 'system', // 'system' | 'normal' | 'large'
+  contrast: 'normal', // 'normal' | 'high'
   reducedMotion: 'system', // 'system' | 'reduce' | 'normal'
+  savedAt: null,
 };
 
-function getStorageKey(email) {
-  if (email && typeof email === 'string') {
+export function getUiPreferencesStorageKey(email) {
+  if (email && typeof email === 'string' && email.trim()) {
     return `gymvip_ui_preferences_${email.trim().toLowerCase()}`;
   }
   return 'gymvip_ui_preferences_default';
 }
 
+export function sanitizeUiPreferences(raw) {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_UI_PREFERENCES };
+  return {
+    theme: ['dark', 'light', 'system'].includes(raw.theme) ? raw.theme : DEFAULT_UI_PREFERENCES.theme,
+    fontSize: ['system', 'normal', 'large'].includes(raw.fontSize) ? raw.fontSize : DEFAULT_UI_PREFERENCES.fontSize,
+    contrast: ['normal', 'high'].includes(raw.contrast) ? raw.contrast : DEFAULT_UI_PREFERENCES.contrast,
+    reducedMotion: ['system', 'reduce', 'normal'].includes(raw.reducedMotion) ? raw.reducedMotion : DEFAULT_UI_PREFERENCES.reducedMotion,
+    savedAt: typeof raw.savedAt === 'string' && raw.savedAt.trim() ? raw.savedAt : null,
+  };
+}
+
 function loadPreferences(email) {
   try {
-    const key = getStorageKey(email);
+    const key = getUiPreferencesStorageKey(email);
     const saved = localStorage.getItem(key);
     if (saved) {
-      const parsed = JSON.parse(saved);
-      return {
-        theme: ['dark', 'light', 'system'].includes(parsed.theme) ? parsed.theme : DEFAULT_PREFERENCES.theme,
-        fontSize: ['normal', 'large'].includes(parsed.fontSize) ? parsed.fontSize : DEFAULT_PREFERENCES.fontSize,
-        reducedMotion: ['system', 'reduce', 'normal'].includes(parsed.reducedMotion) ? parsed.reducedMotion : DEFAULT_PREFERENCES.reducedMotion,
-      };
+      return sanitizeUiPreferences(JSON.parse(saved));
     }
   } catch {
-    // Si falla el parseo o acceso a localStorage, usar valores por defecto
+    // Fallback seguro si no hay almacenamiento accesible
   }
-  return { ...DEFAULT_PREFERENCES };
+  return { ...DEFAULT_UI_PREFERENCES };
+}
+
+function resolveEffectiveTheme(themePreference) {
+  if (themePreference === 'system' && typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return themePreference === 'light' ? 'light' : 'dark';
 }
 
 export function ThemeProvider({ children }) {
   const { user } = useAuth();
   const [preferences, setPreferences] = useState(() => loadPreferences(user?.email));
+  const [effectiveTheme, setEffectiveTheme] = useState(() => resolveEffectiveTheme(loadPreferences(user?.email).theme));
 
-  // Recargar preferencias al cambiar de usuario
   useEffect(() => {
-    setPreferences(loadPreferences(user?.email));
+    const loaded = loadPreferences(user?.email);
+    setPreferences(loaded);
+    setEffectiveTheme(resolveEffectiveTheme(loaded.theme));
   }, [user?.email]);
 
-  // Actualizar una o varias preferencias y persistir por cuenta
+  const persistPreferences = useCallback((nextPrefs) => {
+    try {
+      const key = getUiPreferencesStorageKey(user?.email);
+      localStorage.setItem(key, JSON.stringify(nextPrefs));
+    } catch {
+      // Ignorar fallos de cuota de almacenamiento local
+    }
+  }, [user?.email]);
+
   const updatePreferences = useCallback((newPartial) => {
     setPreferences((prev) => {
-      const updated = { ...prev, ...newPartial };
-      try {
-        const key = getStorageKey(user?.email);
-        localStorage.setItem(key, JSON.stringify(updated));
-      } catch {
-        // Ignorar fallos de cuota de localStorage
-      }
+      const updated = sanitizeUiPreferences({
+        ...prev,
+        ...newPartial,
+        savedAt: new Date().toISOString(),
+      });
+      persistPreferences(updated);
       return updated;
     });
-  }, [user?.email]);
+  }, [persistPreferences]);
 
-  // Aplicar preferencias al DOM (data-theme, data-font-size, data-reduced-motion)
+  const resetPreferences = useCallback(() => {
+    const resetState = {
+      ...DEFAULT_UI_PREFERENCES,
+      savedAt: new Date().toISOString(),
+    };
+    persistPreferences(resetState);
+    setPreferences(resetState);
+  }, [persistPreferences]);
+
   useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
     const root = document.documentElement;
 
-    // 1. Tema (dark | light | system)
-    const resolveEffectiveTheme = () => {
-      if (preferences.theme === 'system') {
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      return preferences.theme;
-    };
-
     const applyTheme = () => {
-      const effective = resolveEffectiveTheme();
+      const effective = resolveEffectiveTheme(preferences.theme);
+      setEffectiveTheme(effective);
       root.setAttribute('data-theme', effective);
       root.setAttribute('data-color-mode', preferences.theme);
     };
@@ -94,10 +120,8 @@ export function ThemeProvider({ children }) {
       }
     }
 
-    // 2. Tamaño de texto
     root.setAttribute('data-font-size', preferences.fontSize);
-
-    // 3. Reducción de animaciones
+    root.setAttribute('data-contrast', preferences.contrast);
     root.setAttribute('data-reduced-motion', preferences.reducedMotion);
 
     return () => {
@@ -111,8 +135,15 @@ export function ThemeProvider({ children }) {
     };
   }, [preferences]);
 
+  const value = useMemo(() => ({
+    preferences,
+    effectiveTheme,
+    updatePreferences,
+    resetPreferences,
+  }), [preferences, effectiveTheme, updatePreferences, resetPreferences]);
+
   return (
-    <ThemeContext.Provider value={{ preferences, updatePreferences }}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );
@@ -127,4 +158,3 @@ export function useThemePreferences() {
 }
 
 export default ThemeContext;
-

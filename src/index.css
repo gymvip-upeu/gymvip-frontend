@@ -888,8 +888,6 @@ button {
   }
 }
 
-
-
 /* ==============================================================================
    REDISEÑO WEB ADMINISTRATIVO FIGMA — LUXURY DARK & GOLD ENHANCEMENTS
    ============================================================================== */
@@ -1702,3 +1700,285 @@ button {
   cursor: default;
 }
 
+/* ==============================================================================
+   ANTIGRAVITY DELIVERY — Portal de Módulos, Sesión Compacta, Campana y Contraste
+   ============================================================================== */
+[data-font-size="system"] {
+  --font-size-base: 1rem;
+  --font-size-sm: 0.9286rem;
+  --font-size-xs: 0.8571rem;
+  --font-size-lg: 1.1429rem;
+  --font-size-xl: 1.4286rem;
+  --font-size-2xl: 1.7143rem;
+  --font-size-3xl: 2.1429rem;
+}
+
+[data-contrast="high"] {
+  --color-border: rgba(243, 244, 246, 0.55);
+  --color-gold-border: var(--color-gold);
+  --color-text-secondary: #E5E7EB;
+  --color-text-muted: #D1D5DB;
+}
+
+[data-theme="light"][data-contrast="high"] {
+  --color-bg-primary: #FFFFFF;
+  --color-surface-card: #FFFFFF;
+  --color-bg-card: #FFFFFF;
+  --color-bg-elevated: #F3F4F6;
+  --color-text-primary: #000000;
+  --color-text-secondary: #1F2937;
+  --color-text-muted: #374151;
+  --color-border: #111827;
+  --color-gold: #7C6112;
+  --color-gold-border: #7C6112;
+}
+
+[data-theme="light"] .notifications-dropdown-header,
+[data-theme="light"] .notifications-footer,
+[data-theme="light"] .appearance-dropdown-header,
+[data-theme="light"] .appearance-dropdown-footer {
+  background: var(--color-bg-elevated);
+}
+
+.header-bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: #0B0D12;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.header-bell-badge.is-warning {
+  background: var(--color-danger);
+  color: #FFFFFF;
+}
+
+.header-context-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-gold-border);
+  background: var(--color-gold-subtle, rgba(212, 175, 55, 0.12));
+  color: var(--color-gold);
+  font-size: 11px;
+  font-weight: 700;
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 767px) {
+  .header-context-pill,
+  .header-modules-label {
+    display: none;
+  }
+}
+
+.session-trigger-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  overflow: visible;
+}
+
+.session-trigger-row.is-collapsed {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+.session-avatar-initials {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: #0B0D12;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.session-meta-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.session-display-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-role-line {
+  font-size: 11px;
+  color: var(--color-gold);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-context-line {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-popover {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100% + 8px);
+  background: var(--color-surface-panel, #151922);
+  border: 1px solid var(--color-gold-border);
+  border-radius: var(--radius-md, 10px);
+  padding: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  z-index: 1060;
+  display: grid;
+  gap: 10px;
+}
+
+.session-popover.is-collapsed-anchor {
+  left: calc(100% + 10px);
+  right: auto;
+  bottom: 8px;
+  width: 250px;
+}
+
+.session-popover-identity {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.session-popover-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.module-portal-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 600px) {
+  .module-portal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .module-portal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1360px) {
+  .module-portal-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.module-portal-card {
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.module-portal-card:hover {
+  border-color: var(--color-gold);
+}
+
+.module-portal-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid var(--color-gold-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.appearance-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 6px 0;
+}
+
+.appearance-dropdown-panel .theme-option-card {
+  padding: 9px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-elevated);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  transition: all var(--transition-fast);
+  min-width: 0;
+}
+
+.appearance-dropdown-panel .theme-option-card.active {
+  border: 2px solid var(--color-gold);
+  background: var(--color-gold-subtle, rgba(212, 175, 55, 0.12));
+}
+
+.appearance-live-preview {
+  padding: 12px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--color-gold-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+}
+
+.appearance-preview-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-gold);
+  color: #0B0D12;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+[data-theme="light"] .appearance-preview-pill {
+  color: #FFFFFF;
+}
+
+.btn-action-icon:focus-visible,
+.header-icon-btn:focus-visible,
+.sidebar-nav-item:focus-visible,
+.sidebar-sub-item:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}

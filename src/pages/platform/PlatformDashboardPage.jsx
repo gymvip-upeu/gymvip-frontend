@@ -30,7 +30,7 @@ function formatPen(value) {
   return `S/ ${num.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export default function PlatformDashboardPage({ onNavigate, company, onSelectCompany }) {
+export default function PlatformDashboardPage({ onNavigate, company, onSelectCompany, onBranchChange }) {
   const { token } = useAuth();
   const [metrics, setMetrics] = useState(null);
   const [licenses, setLicenses] = useState([]);
@@ -77,7 +77,7 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
     }
   };
 
-  if (company) return <CompanyWorkspace key={company.organizationId} token={token} company={company} onExit={() => onSelectCompany(null)} />;
+  if (company) return <CompanyWorkspace key={company.organizationId} token={token} company={company} onExit={() => onSelectCompany(null)} onBranchChange={onBranchChange} />;
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 3 } }}>

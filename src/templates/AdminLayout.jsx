@@ -9,7 +9,13 @@ import { hasAnyPermission, hasPermission, isPlatformSupportOnly } from '../servi
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
-export function AdminLayout({ currentView, onNavigate, children }) {
+export function AdminLayout({
+  currentView,
+  onNavigate,
+  scope = null,
+  modulesCount = 0,
+  children,
+}) {
   const { user, logout, isAdmin, isGerente, isRecepcion } = useAuth();
   const isSuperAdmin = Boolean(user?.roles?.some((r) => String(r).toUpperCase().replace(/^ROLE_/, '') === 'SUPER_ADMIN'));
   const isExecutive = isSuperAdmin || isAdmin() || (isGerente && isGerente());
@@ -44,8 +50,9 @@ export function AdminLayout({ currentView, onNavigate, children }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen]);
 
-  // Elementos directos en la raíz de navegación (COR-01: Inicio)
+  // Elementos directos en la raíz de navegación (COR-01: Inicio y Portal de Módulos)
   const directItems = isPlatformSupportOnly(user) ? [] : [
+    ...(modulesCount > 1 ? [{ id: 'modules', label: 'Módulos', iconName: 'grid', title: 'Portal selector de módulos autorizados' }] : []),
     { id: 'home', label: 'Inicio', iconName: 'home', title: 'Inicio y Resumen Operativo' },
   ];
 
@@ -132,6 +139,7 @@ export function AdminLayout({ currentView, onNavigate, children }) {
   const navigationGroups = rawGroups.filter((group) => group.items.length > 0);
 
   const viewTitles = {
+    modules: 'Portal de Módulos Autorizados',
     home: isSuperAdmin ? 'Inicio · Consola de plataforma' : 'Inicio · Resumen Operativo',
     clients: 'Directorio de Miembros',
     operations: 'Membresías y Cobros',
@@ -193,6 +201,7 @@ export function AdminLayout({ currentView, onNavigate, children }) {
         navigationGroups={navigationGroups}
         directItems={directItems}
         user={user}
+        scope={scope}
         onOpenProfile={() => handleNavigate('profile')}
         onLogout={logout}
       />
@@ -203,6 +212,9 @@ export function AdminLayout({ currentView, onNavigate, children }) {
           subtitle={isSuperAdmin ? 'GYM VIP 2.0 · CONSOLA SAAS GLOBAL' : 'GYM VIP · GESTIÓN DE GIMNASIO'}
           onOpenMobileMenu={() => setIsMobileOpen(true)}
           onNavigate={handleNavigate}
+          scope={scope}
+          modulesCount={modulesCount}
+          onOpenModules={() => handleNavigate('modules')}
         />
 
         <main className="app-content-body" tabIndex="-1">

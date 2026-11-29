@@ -1,11 +1,12 @@
 // ==============================================================================
 // GYM VIP — Plantilla: Sidebar Reorganizado por Dominios Funcionales
-// Estilo Luxury Dark & Gold con Secciones Colapsables, Modo Compacto y Drawer Móvil
+// Incluye bloque de sesión compacto con popover accesible por teclado/Escape
 // ==============================================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Badge } from '../components/common/Badge';
 import { Icon } from '../components/common/Icons';
+import { getReadableRoleLabel, getUserDisplayName, getUserInitials } from '../services/moduleCatalog';
 
 export function Sidebar({
   isCollapsed,
@@ -17,12 +18,15 @@ export function Sidebar({
   navigationGroups = [],
   directItems = [],
   user,
+  scope = null,
   onOpenProfile,
   onLogout,
 }) {
   const [menuQuery, setMenuQuery] = useState('');
+  const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
+  const sessionTriggerRef = useRef(null);
+  const sessionMenuRef = useRef(null);
 
-  // Estado de grupos expandidos persistido en localStorage
   const [expandedGroups, setExpandedGroups] = useState(() => {
     try {
       const saved = localStorage.getItem('gymvip_sidebar_expanded_groups');
@@ -46,7 +50,6 @@ export function Sidebar({
         .filter((group) => group.items.length > 0)
     : navigationGroups;
 
-  // Expansión automática del grupo que contiene la vista activa
   useEffect(() => {
     if (!currentView) return;
     for (const group of navigationGroups) {
@@ -63,6 +66,32 @@ export function Sidebar({
       }
     }
   }, [currentView, navigationGroups]);
+
+  useEffect(() => {
+    if (!sessionMenuOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setSessionMenuOpen(false);
+        sessionTriggerRef.current?.focus();
+      }
+    };
+    const handlePointerOutside = (event) => {
+      if (
+        sessionMenuRef.current && !sessionMenuRef.current.contains(event.target) &&
+        sessionTriggerRef.current && !sessionTriggerRef.current.contains(event.target)
+      ) {
+        setSessionMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerOutside);
+    };
+  }, [sessionMenuOpen]);
 
   const toggleGroup = (groupId) => {
     setExpandedGroups((prev) => {
@@ -102,9 +131,15 @@ export function Sidebar({
     );
   };
 
+  const displayName = getUserDisplayName(user);
+  const roleLabel = getReadableRoleLabel(user);
+  const initials = getUserInitials(user);
+  const contextLabel = scope?.organizationName
+    ? `${scope.organizationName}${scope.branchName ? ` · ${scope.branchName}` : ''}`
+    : user?.branchName || user?.organizationName || 'Sede asignada';
+
   return (
     <>
-      {/* Backdrop para drawer móvil */}
       {isMobileOpen && (
         <div
           className="drawer-backdrop"
@@ -113,13 +148,11 @@ export function Sidebar({
         />
       )}
 
-      {/* Sidebar Principal */}
       <aside
         id="app-sidebar"
         className={`app-sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}
         aria-label="Menú principal de navegación por dominios"
       >
-        {/* Cabecera / Marca */}
         <div className="sidebar-top">
           <div className="sidebar-brand">
             {!isCollapsed && (
@@ -130,7 +163,6 @@ export function Sidebar({
             )}
           </div>
 
-          {/* Botón para alternar plegado */}
           <button
             type="button"
             className="sidebar-toggle-btn"
@@ -155,7 +187,6 @@ export function Sidebar({
           </button>
         </div>
 
-        {/* Lista de Navegación por Grupos */}
         <nav className="sidebar-nav">
           {!isCollapsed && (
             <div style={{ padding: '4px 10px 10px 10px' }}>
@@ -176,17 +207,14 @@ export function Sidebar({
             </div>
           )}
 
-          {/* Elementos Directos (Inicio) */}
           {directItems.map((item) => renderSingleItem(item, false))}
 
-          {/* Grupos Funcionales Colapsables */}
           {visibleGroups.map((group) => {
             const isExpanded = normalizedQuery ? true : !!expandedGroups[group.id];
             const hasActiveChild = group.items.some((it) => it.id === currentView);
 
             return (
               <div key={group.id} className="sidebar-nav-group-container">
-                {/* Cabecera del Grupo */}
                 {!isCollapsed ? (
                   <button
                     type="button"
@@ -209,7 +237,6 @@ export function Sidebar({
                   </div>
                 )}
 
-                {/* Sub-elementos del Grupo */}
                 {(isExpanded || isCollapsed) && (
                   <div className="sidebar-group-items" role="group" aria-label={group.label}>
                     {group.items.map((subItem) => renderSingleItem(subItem, !isCollapsed))}
@@ -220,27 +247,84 @@ export function Sidebar({
           })}
         </nav>
 
-        {/* Zona Inferior: Información del Usuario y Logout */}
-        <div className="sidebar-bottom">
-          {!isCollapsed && (
-            <button
-              type="button"
-              className="user-info-box user-profile-trigger"
-              onClick={onOpenProfile}
-              aria-label="Abrir mi perfil personal"
-              title="Ver y editar mi perfil"
+        {/* Bloque Compacto de Sesión + Popover Accesible (incluye modo plegado) */}
+        <div className="sidebar-bottom" style={{ position: 'relative' }}>
+          {sessionMenuOpen && (
+            <div
+              ref={sessionMenuRef}
+              className={`session-popover ${isCollapsed ? 'is-collapsed-anchor' : ''}`}
+              role="dialog"
+              aria-label="Opciones de sesión y perfil"
             >
-              <span className="session-label">MI SESIÓN · VER PERFIL</span>
-              <span className="user-email" title={user?.email}>
-                {user?.email}
-              </span>
-              <div style={{ marginTop: '4px' }}>
-                <Badge variant={['ADMIN', 'GERENTE'].includes(user?.roles?.[0]) ? 'gold' : 'neutral'} style={{ fontSize: '10px' }}>
-                  {user?.roles?.[0] || 'COLABORADOR'}
-                </Badge>
+              <div className="session-popover-identity">
+                <strong style={{ fontSize: '13px', color: 'var(--color-text-primary)', wordBreak: 'break-word' }}>
+                  {displayName}
+                </strong>
+                <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', wordBreak: 'break-all' }}>
+                  {user?.email || 'Sin correo'}
+                </span>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                  <Badge variant="gold" style={{ fontSize: '10px' }}>{roleLabel}</Badge>
+                </div>
+                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+                  Contexto: {contextLabel}
+                </span>
               </div>
-            </button>
+
+              <div className="session-popover-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ width: '100%', justifyContent: 'flex-start' }}
+                  onClick={() => {
+                    setSessionMenuOpen(false);
+                    onOpenProfile();
+                  }}
+                >
+                  <Icon name="user" size={15} />
+                  <span>Mi perfil</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--color-danger)' }}
+                  onClick={() => {
+                    setSessionMenuOpen(false);
+                    onLogout();
+                  }}
+                >
+                  <Icon name="log-out" size={15} color="var(--color-danger)" />
+                  <span>Cerrar sesión</span>
+                </button>
+              </div>
+            </div>
           )}
+
+          <button
+            ref={sessionTriggerRef}
+            type="button"
+            className={`user-info-box user-profile-trigger session-trigger-row ${isCollapsed ? 'is-collapsed' : ''}`}
+            onClick={() => setSessionMenuOpen((prev) => !prev)}
+            aria-expanded={sessionMenuOpen}
+            aria-haspopup="dialog"
+            aria-label={`Menú de sesión de ${displayName} (${roleLabel})`}
+            title={isCollapsed ? `${displayName} · ${roleLabel}` : 'Abrir opciones de sesión y perfil'}
+          >
+            <span className="session-avatar-initials" aria-hidden="true">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+              ) : (
+                initials
+              )}
+            </span>
+            {!isCollapsed && (
+              <span className="session-meta-text">
+                <span className="session-display-name">{displayName}</span>
+                <span className="session-role-line">{roleLabel}</span>
+                <span className="session-context-line">{contextLabel}</span>
+              </span>
+            )}
+          </button>
 
           <button
             type="button"
@@ -250,7 +334,7 @@ export function Sidebar({
             aria-label="Cerrar sesión"
           >
             <Icon name="log-out" size={16} color="var(--color-danger)" />
-            {!isCollapsed && <span>Cerrar Sesión</span>}
+            {!isCollapsed && <span>Cerrar sesión</span>}
           </button>
         </div>
       </aside>

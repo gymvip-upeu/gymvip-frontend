@@ -69,7 +69,7 @@ function Operations({ scope, token }) {
   </Stack>;
 }
 
-export default function CompanyWorkspace({ company, token, onExit }) {
+export default function CompanyWorkspace({ company, token, onExit, onBranchChange }) {
   const [branch, setBranch] = useState('');
   const branches = usePanel('/api/v1/platform/organizations/' + company.organizationId + '/branches', token);
   const scope = { organizationId: company.organizationId, ...(branch ? { branchId: branch } : {}) };
@@ -78,7 +78,7 @@ export default function CompanyWorkspace({ company, token, onExit }) {
       <Typography variant="h5">{company.organizationName}</Typography>
       <Button onClick={onExit}>Volver a empresas</Button>
     </Stack>
-    <Panel title="Sede" result={branches}>{rows => <TextField select fullWidth label="Sede operativa" value={branch} onChange={e => setBranch(e.target.value)}>
+    <Panel title="Sede" result={branches}>{rows => <TextField select fullWidth label="Sede operativa" value={branch} onChange={e => { setBranch(e.target.value); onBranchChange?.((branches.data || []).find(item => item.id === e.target.value) || null); }}>
       <MenuItem value="">Todas las sedes</MenuItem>
       {rows.map(row => <MenuItem value={row.id} key={row.id}>{row.name}</MenuItem>)}
     </TextField>}</Panel>

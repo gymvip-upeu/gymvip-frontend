@@ -9,6 +9,7 @@
  */
 export const PATH_VIEW_MAP = {
   '/': 'home',
+  '/modulos': 'modules',
   '/inicio': 'home',
   '/home': 'home',
   '/operaciones': 'memberships',
@@ -64,6 +65,7 @@ export const PATH_VIEW_MAP = {
  */
 export const VIEW_PATH_MAP = {
   home: '/inicio',
+  modules: '/modulos',
   clients: '/miembros',
   operations: '/operaciones',
   plans: '/planes',
