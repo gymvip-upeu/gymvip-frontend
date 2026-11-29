@@ -11,8 +11,10 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Icon } from '../../components/common/Icons';
 
-export default function RecursosHumanosPage() {
+export default function RecursosHumanosPage({ scope }) {
   const { token } = useAuth();
+  const branchId = scope?.branchId;
+  const organizationId = scope?.organizationId;
   const [accounts, setAccounts] = useState([]);
   const [profiles, setProfiles] = useState([]);
   const [shifts, setShifts] = useState([]);
@@ -27,11 +29,11 @@ export default function RecursosHumanosPage() {
     setError('');
     try {
       const [accs, profs, sh] = await Promise.all([
-        listAccountsApi(token).catch(() => []),
-        listHrProfilesApi(token),
-        listHrShiftsApi(token),
+        listAccountsApi(token, { organizationId, branchId }),
+        listHrProfilesApi(token, branchId),
+        listHrShiftsApi(token, branchId),
       ]);
-      const staff = (Array.isArray(accs) ? accs : []).filter((a) => !a.roles?.includes('CLIENTE'));
+      const staff = (Array.isArray(accs) ? accs : []).filter(a => a.roles?.some(role => role !== 'CLIENTE'));
       setAccounts(staff);
       setProfiles(Array.isArray(profs) ? profs : []);
       setShifts(Array.isArray(sh) ? sh : []);
@@ -40,7 +42,7 @@ export default function RecursosHumanosPage() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, branchId, organizationId]);
 
   useEffect(() => {
     loadData();
@@ -50,7 +52,7 @@ export default function RecursosHumanosPage() {
     e.preventDefault();
     setError('');
     try {
-      await upsertHrProfileApi(profileForm, token);
+      await upsertHrProfileApi({ ...profileForm, branchId }, token);
       setNotice('Ficha operativa de trabajador actualizada.');
       await loadData();
     } catch (err) {
@@ -62,7 +64,7 @@ export default function RecursosHumanosPage() {
     e.preventDefault();
     setError('');
     try {
-      await createHrShiftApi(shiftForm, token);
+      await createHrShiftApi({ ...shiftForm, branchId }, token);
       setNotice('Turno programado correctamente.');
       await loadData();
     } catch (err) {

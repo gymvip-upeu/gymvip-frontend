@@ -110,8 +110,9 @@ export async function getCommercialProfileApi(token, organizationId = '') {
   return apiJson(`/api/v1/organization/commercial-profile${q}`, {}, token);
 }
 
-export async function saveCommercialProfileApi(token, payload) {
-  return apiJson('/api/v1/organization/commercial-profile', {
+export async function saveCommercialProfileApi(token, payload, organizationId = '') {
+  const q = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : '';
+  return apiJson(`/api/v1/organization/commercial-profile${q}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   }, token);

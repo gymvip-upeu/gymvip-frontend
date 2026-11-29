@@ -49,6 +49,7 @@ export default function LicensesCommissionsPage() {
   const attempts = useRef(new Map());
   const money = value => value == null ? 'Pendiente' : `S/ ${Number(value).toFixed(2)}`;
   const openSettlement = item => {
+    if (item.verificationStatus !== 'VERIFIED_SOURCE' || !(Number(item.collectibleAmountPen) > 0)) return;
     setSettlementError('');
     setSettlement({ item, reference: '', paidAt: '', notes: '', ...(attempts.current.get(item.id)?.form || {}) });
   };
@@ -100,10 +101,11 @@ export default function LicensesCommissionsPage() {
     event.preventDefault();
     setSettlementError('');
     const item = settlement.item;
+    if (item.verificationStatus !== 'VERIFIED_SOURCE' || !(Number(item.collectibleAmountPen) > 0)) return;
     let attempt = attempts.current.get(item.id);
     if (!attempt) {
       const payload = {
-        requestId: crypto.randomUUID(), amountPen: Number(item.collectibleAmountPen ?? item.platformCommissionPen),
+        requestId: crypto.randomUUID(), amountPen: Number(item.collectibleAmountPen),
         reference: settlement.reference.trim(), paidAt: new Date(settlement.paidAt).toISOString(),
         notes: settlement.notes.trim() || null,
       };
@@ -252,11 +254,11 @@ export default function LicensesCommissionsPage() {
                   <TableCell>{item.operationType}</TableCell>
                   <TableCell>{money(item.grossAmountPen)}</TableCell>
                   <TableCell>{money(item.gatewayFeePen)}</TableCell>
-                  <TableCell>{money(item.platformCommissionPen)} / {money(item.collectibleAmountPen ?? item.platformCommissionPen)}</TableCell>
+                  <TableCell>{money(item.platformCommissionPen)} / {money(item.collectibleAmountPen)}</TableCell>
                   <TableCell>{money(item.gymNetAmountPen)}</TableCell>
-                  <TableCell><Chip label={item.ledgerStatus} size="small" /></TableCell>
+                  <TableCell><Stack spacing={0.5}><Chip label={item.ledgerStatus} size="small" />{item.verificationStatus !== 'VERIFIED_SOURCE' && <Chip label="Fuente pendiente de verificar" color="warning" size="small" />}</Stack></TableCell>
                   <TableCell align="right">
-                    {['CALCULADA', 'FACTURADA'].includes(item.ledgerStatus) && item.operationType !== 'MEMBERSHIP_REFUND' && Number(item.collectibleAmountPen ?? item.platformCommissionPen) > 0 && (
+                    {item.verificationStatus === 'VERIFIED_SOURCE' && ['CALCULADA', 'FACTURADA'].includes(item.ledgerStatus) && item.operationType !== 'MEMBERSHIP_REFUND' && Number(item.collectibleAmountPen) > 0 && (
                       <Button size="small" onClick={() => openSettlement(item)}>Registrar cobro comprobado</Button>
                     )}
                   </TableCell>
@@ -276,7 +278,7 @@ export default function LicensesCommissionsPage() {
           <DialogTitle>Registrar cobro de comisión</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
-              <Typography>{settlement.item.organizationName} · {money(settlement.item.collectibleAmountPen ?? settlement.item.platformCommissionPen)}</Typography>
+              <Typography>{settlement.item.organizationName} · {money(settlement.item.collectibleAmountPen)}</Typography>
               <Alert severity="info">Registra un cobro ya realizado. Conserva el comprobante para la conciliación.</Alert>
               {settlementError && <Alert severity="error">{settlementError}</Alert>}
               {attempts.current.has(settlement.item.id) && <Alert severity="warning">La respuesta anterior no fue confirmada. Reintenta para verificar el mismo registro.</Alert>}

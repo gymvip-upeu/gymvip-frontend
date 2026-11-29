@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import eslintReact from '@eslint-react/eslint-plugin';
+import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
   js.configs.recommended,
@@ -7,6 +8,7 @@ export default [
     files: ['src/**/*.{js,jsx}'],
     plugins: {
       '@eslint-react': eslintReact,
+      'react-hooks': reactHooks,
     },
     languageOptions: {
       ecmaVersion: 'latest',
@@ -46,6 +48,7 @@ export default [
       },
     },
     rules: {
+      'react-hooks/rules-of-hooks': 'error',
       '@eslint-react/no-duplicate-key': 'error',
       '@eslint-react/jsx-no-comment-textnodes': 'warn',
       '@eslint-react/jsx-no-children-prop': 'warn',

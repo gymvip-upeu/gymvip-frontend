@@ -53,7 +53,7 @@ export default function BrowserPrivacy() {
             <Typography>Usamos almacenamiento necesario para tu sesión y preferencias. Puedes permitir o rechazar la telemetría opcional de errores, rendimiento y reproducción de sesión. Tu elección se puede cambiar aquí.</Typography>
             <Typography variant="body2">La telemetría opcional permanece desactivada hasta que la aceptes. Las sesiones de reproducción ocultan textos, imágenes y campos.</Typography>
             <FormControlLabel control={<Switch checked disabled />} label="Sesión y preferencias necesarias" />
-            <FormControlLabel control={<Switch checked={telemetry} onChange={event => setTelemetry(event.target.checked)} />} label="Telemetría opcional" />
+            <FormControlLabel control={<Switch checked={telemetry} onChange={event => setTelemetry(event.target.checked)} />} label="Telemetría y reproducción enmascarada (opcional)" />
             <Button variant="outlined" onClick={askNotifications}>Solicitar permiso de notificaciones</Button>
             <Typography variant="body2">El permiso del navegador es independiente de las cookies. La entrega push también requiere que el servicio esté configurado.</Typography>
             {notice && <Alert severity="info">{notice}</Alert>}

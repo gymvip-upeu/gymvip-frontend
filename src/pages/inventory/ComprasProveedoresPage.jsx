@@ -17,8 +17,10 @@ import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 
-export default function ComprasProveedoresPage() {
+export default function ComprasProveedoresPage({ scope }) {
   const { token } = useAuth();
+  const branchId = scope?.branchId;
+  const organizationId = scope?.organizationId;
   const [suppliers, setSuppliers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
@@ -31,9 +33,9 @@ export default function ComprasProveedoresPage() {
     setError('');
     try {
       const [s, po, inv] = await Promise.all([
-        listSuppliersApi(token),
-        listPurchaseOrdersApi(token),
-        listBranchInventoryApi(token).catch(() => []),
+        listSuppliersApi(token, organizationId),
+        listPurchaseOrdersApi(token, branchId),
+        listBranchInventoryApi(token, branchId),
       ]);
       setSuppliers(Array.isArray(s) ? s : []);
       setOrders(Array.isArray(po) ? po : []);
@@ -41,7 +43,7 @@ export default function ComprasProveedoresPage() {
     } catch (e) {
       setError(e.message);
     }
-  }, [token]);
+  }, [token, branchId, organizationId]);
 
   useEffect(() => {
     loadAll();
@@ -51,7 +53,7 @@ export default function ComprasProveedoresPage() {
     e.preventDefault();
     setError('');
     try {
-      await createSupplierApi(supForm, token);
+      await createSupplierApi(supForm, token, organizationId);
       setNotice(`Proveedor ${supForm.businessName} registrado.`);
       setSupForm({ ruc: '', businessName: '', category: 'SUPLEMENTOS', contactName: '', phone: '', email: '' });
       await loadAll();
@@ -66,6 +68,7 @@ export default function ComprasProveedoresPage() {
     try {
       const selectedProd = products.find((p) => String(p.supplement_id) === String(poForm.supplementId));
       await createPurchaseOrderApi({
+        branchId,
         supplierId: poForm.supplierId,
         notes: poForm.notes,
         items: [{

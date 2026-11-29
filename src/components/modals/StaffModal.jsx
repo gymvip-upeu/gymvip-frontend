@@ -2,12 +2,19 @@
 // GYM VIP — Modal de Alta de Personal (HU-04)
 // ==============================================================================
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { MenuItem, TextField } from '@mui/material';
+import { httpClient } from '../../api/httpClient';
 import { createStaffAccount } from '../../services/staffService';
 import { Alert } from '../common/Alert';
 import { Button } from '../common/Button';
 
-export default function StaffModal({ token, assignableRoles, onClose, onSuccess }) {
+export default function StaffModal({ scope, token, assignableRoles, onClose, onSuccess }) {
+  const organizationId = scope?.organizationId || '';
+  const [branches, setBranches] = useState([]);
+  const [branchId, setBranchId] = useState(scope?.branchId || '');
+  const [branchesLoading, setBranchesLoading] = useState(true);
+  const [branchesError, setBranchesError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState(assignableRoles.find((item) => item.code === 'RECEPCION')?.code ?? assignableRoles[0]?.code ?? '');
@@ -18,13 +25,36 @@ export default function StaffModal({ token, assignableRoles, onClose, onSuccess 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
+  const branchRequired = assignableRoles.find(item => item.code === role)?.level === 'BRANCH'
+    || ['GERENTE_SEDE', 'RECEPCION', 'ENTRENADOR'].includes(role);
+  useEffect(() => {
+    const controller = new AbortController();
+    setBranchesLoading(true); setBranchesError('');
+    const query = organizationId ? '?' + new URLSearchParams({ organizationId }) : '';
+    httpClient('/api/v1/enterprise/branches' + query, { signal: controller.signal }, token)
+      .then(async response => {
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !Array.isArray(body)) throw new Error(body?.message || 'No se pudieron consultar las sedes autorizadas.');
+        if (!controller.signal.aborted) setBranches(body.filter(branch => branch.status === 'ACTIVO'
+          && (!organizationId || branch.organizationId === organizationId)));
+      })
+      .catch(reason => { if (!controller.signal.aborted) setBranchesError(reason.message); })
+      .finally(() => { if (!controller.signal.aborted) setBranchesLoading(false); });
+    return () => controller.abort();
+  }, [organizationId, token]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg(null);
-
+    if (branchRequired && !branchId || branchId && !branches.some(branch => branch.id === branchId)) {
+      setErrorMsg('Selecciona una sede activa de la empresa para este colaborador.');
+      return;
+    }
     setSubmitting(true);
     try {
       const payload = {
+        organizationId: organizationId || undefined,
+        branchId: branchId || null,
         email,
         password,
         role,
@@ -54,7 +84,7 @@ export default function StaffModal({ token, assignableRoles, onClose, onSuccess 
               Alta de Personal
             </h2>
             <p style={{ color: 'var(--color-text-secondary)', fontSize: '13px' }}>
-              La contraseña se almacenará de manera segura con hash BCrypt en el backend.
+              Registra la cuenta en la empresa seleccionada y comparte su contraseña inicial mediante un canal privado.
             </p>
           </div>
 
@@ -133,6 +163,15 @@ export default function StaffModal({ token, assignableRoles, onClose, onSuccess 
             </select>
           </div>
 
+          <TextField select fullWidth label="Sede asignada" value={branchId} required={branchRequired}
+            disabled={submitting || branchesLoading || Boolean(branchesError)}
+            onChange={event => setBranchId(event.target.value)}
+            helperText={branchesError || (branchesLoading ? 'Consultando sedes…' : branchRequired ? 'El rol opera en esta sede.' : 'Los roles corporativos pueden abarcar toda la empresa.')}
+            error={Boolean(branchesError)} sx={{ mt: 2 }}>
+            <MenuItem value="">Sin sede específica</MenuItem>
+            {branches.map(branch => <MenuItem key={branch.id} value={branch.id}>{branch.name}</MenuItem>)}
+          </TextField>
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '28px' }}>
             <Button
               type="button"
@@ -145,7 +184,7 @@ export default function StaffModal({ token, assignableRoles, onClose, onSuccess 
             <Button
               type="submit"
               variant="primary"
-              disabled={submitting || !role}
+              disabled={submitting || !role || branchesLoading || Boolean(branchesError) || (branchRequired && !branchId)}
             >
               {submitting ? 'Creando Cuenta...' : 'Registrar Colaborador'}
             </Button>

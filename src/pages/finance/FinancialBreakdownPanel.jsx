@@ -17,7 +17,7 @@ export default function FinancialBreakdownPanel({ scope }) {
   const [rows, setRows] = useState([]);
   const [collections, setCollections] = useState([]);
   const [collectionError, setCollectionError] = useState('');
-  const corporate = platform || user?.roles?.some(role => ['ADMIN_EMPRESA', 'ADMIN', 'GERENTE_GENERAL', 'GERENTE', 'CONTADOR', 'AUDITOR'].includes(String(role).toUpperCase().replace(/^ROLE_/, '')));
+  const corporate = platform || user?.roles?.some(role => ['ADMIN_EMPRESA', 'ADMIN', 'GERENTE_GENERAL', 'GERENTE', 'CONTADOR', 'AUDITOR_EMPRESA', 'AUDITOR'].includes(String(role).toUpperCase().replace(/^ROLE_/, '')));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -32,7 +32,7 @@ export default function FinancialBreakdownPanel({ scope }) {
   const openAction = (row, kind) => {
     const previous = attempts.current.get(row.paymentId + ':' + kind);
     setForm(previous ? { amount: String(previous.amountPen ?? previous.gatewayFeePen), reference: previous.reference, reason: previous.reason || '' } : { amount: '', reference: '', reason: '' });
-    setAction({ row, kind }); setMutationError('');
+    setAction({ row, kind }); setMutationError(''); setNotice('');
   };
   const submitAction = async event => {
     event.preventDefault();
@@ -58,7 +58,7 @@ export default function FinancialBreakdownPanel({ scope }) {
     const query = new URLSearchParams();
     if (organizationId) query.set('organizationId', organizationId);
     if (branchId) query.set('branchId', branchId);
-    setLoading(true); setError(''); setRows([]); setAction(null); setNotice('');
+    setLoading(true); setError(''); setRows([]); setAction(null);
     httpClient('/api/v1/organization/financials?' + query, { signal: controller.signal }, token)
       .then(async response => {
         if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'No se pudo consultar el desglose financiero.');
@@ -67,7 +67,9 @@ export default function FinancialBreakdownPanel({ scope }) {
       .then(value => { if (!controller.signal.aborted) setRows(Array.isArray(value) ? value : []); })
       .catch(reason => { if (!controller.signal.aborted) setError(reason.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    useEffect(() => {
+    return () => controller.abort();
+  }, [organizationId, branchId, platform, token, revision]);
+  useEffect(() => {
     let current = true;
     setCollections([]); setCollectionError('');
     if (!corporate || platform && !organizationId) return undefined;
@@ -76,8 +78,6 @@ export default function FinancialBreakdownPanel({ scope }) {
       .catch(reason => { if (current) setCollectionError(reason.message); });
     return () => { current = false; };
   }, [corporate, platform, organizationId, token, revision]);
-  return () => controller.abort();
-  }, [organizationId, branchId, platform, token, revision]);
   return (
     <Paper sx={{ p: 3 }}>
       <Stack spacing={2}>

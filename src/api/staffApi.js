@@ -4,8 +4,11 @@
 
 import { httpClient } from './httpClient.js';
 
-export async function listAccountsApi(token = null) {
-  const response = await httpClient('/api/v1/accounts', {}, token);
+export async function listAccountsApi(token = null, scope = {}) {
+  const query = new URLSearchParams();
+  if (scope.organizationId) query.set('organizationId', scope.organizationId);
+  if (scope.branchId) query.set('branchId', scope.branchId);
+  const response = await httpClient('/api/v1/accounts' + (query.size ? '?' + query : ''), {}, token);
   if (!response.ok) {
     const errJson = await response.json().catch(() => ({}));
     throw new Error(errJson.message || 'Error al obtener la nómina de personal.');
@@ -79,16 +82,24 @@ export async function listPermissionsCatalogApi(token = null) {
   return response.json();
 }
 
-export async function getStaffAuditHistoryApi(token = null, accountId = null) {
-  const path = accountId ? `/api/v1/accounts/${accountId}/audit` : '/api/v1/accounts/audit';
+export async function getStaffAuditHistoryApi(token = null, accountId = null, scope = {}) {
+  const query = new URLSearchParams();
+  if (!accountId && scope.organizationId) query.set('organizationId', scope.organizationId);
+  if (!accountId && scope.branchId) query.set('branchId', scope.branchId);
+  const path = accountId ? `/api/v1/accounts/${encodeURIComponent(accountId)}/audit`
+    : '/api/v1/accounts/audit' + (query.size ? '?' + query : '');
   const response = await httpClient(path, {}, token);
-  if (!response.ok) return [];
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || 'No se pudo consultar la auditoría de personal.');
+  }
   return response.json();
 }
 
-export async function getBranchesApi(token = null) {
-  const response = await httpClient('/api/v1/enterprise/branches', {}, token);
-  if (!response.ok) return [];
+export async function getBranchesApi(token = null, scope = {}) {
+  const query = scope?.organizationId ? '?' + new URLSearchParams({ organizationId: scope.organizationId }) : '';
+  const response = await httpClient('/api/v1/enterprise/branches' + query, {}, token);
+  if (!response.ok) throw new Error('No se pudieron consultar las sedes autorizadas.');
   return response.json();
 }
 

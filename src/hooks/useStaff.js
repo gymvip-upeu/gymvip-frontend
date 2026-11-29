@@ -7,12 +7,15 @@ import { fetchStaffAccounts, modifyStaffRole, modifyStaffProfile, inactivateStaf
 import { listRolesCatalogApi, listPermissionsCatalogApi, getStaffAuditHistoryApi, listAssignableStaffRolesApi } from '../api/staffApi';
 import { isStaffAccount } from '../services/permissionsService';
 
-export function useStaff(token, canManageStaff) {
+export function useStaff(token, canManageStaff, scope = {}) {
+  const organizationId = scope?.organizationId || '';
+  const branchId = scope?.branchId || '';
   const [assignableRoles, setAssignableRoles] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [rolesCatalog, setRolesCatalog] = useState([]);
   const [permissionsCatalog, setPermissionsCatalog] = useState([]);
   const [auditEvents, setAuditEvents] = useState([]);
+  const [auditError, setAuditError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [successToast, setSuccessToast] = useState(null);
@@ -24,23 +27,25 @@ export function useStaff(token, canManageStaff) {
     setError(null);
     try {
       const [data, roles, perms, audit, delegable] = await Promise.all([
-        fetchStaffAccounts(token),
+        fetchStaffAccounts(token, { organizationId, branchId }),
         listRolesCatalogApi(token).catch(() => []),
         listPermissionsCatalogApi(token).catch(() => []),
-        getStaffAuditHistoryApi(token).catch(() => []),
+        getStaffAuditHistoryApi(token, null, { organizationId, branchId })
+          .then(data => ({ data, error: '' })).catch(reason => ({ data: [], error: reason.message })),
         listAssignableStaffRolesApi(token).catch(() => []),
       ]);
       setAssignableRoles(Array.isArray(delegable) ? delegable : []);
       setAccounts(Array.isArray(data) ? data.filter(isStaffAccount) : []);
       setRolesCatalog(Array.isArray(roles) ? roles : []);
       setPermissionsCatalog(Array.isArray(perms) ? perms : []);
-      setAuditEvents(Array.isArray(audit) ? audit : []);
+      setAuditEvents(Array.isArray(audit.data) ? audit.data : []);
+      setAuditError(audit.error);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [canManageStaff, token]);
+  }, [canManageStaff, token, organizationId, branchId]);
 
   useEffect(() => {
     if (canManageStaff) {
@@ -106,6 +111,7 @@ export function useStaff(token, canManageStaff) {
     rolesCatalog,
     permissionsCatalog,
     auditEvents,
+    auditError,
     loading,
     error,
     setError,

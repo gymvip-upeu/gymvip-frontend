@@ -218,8 +218,12 @@ export function syncSentryConsent() {
     if (hasTelemetryConsent()) {
       initSentry();
     } else if (isInitialized) {
-      await Sentry.close(0);
-      isInitialized = false;
+      try {
+        await Sentry.getReplay()?.stop({ flush: false });
+      } finally {
+        await Sentry.close(0);
+        isInitialized = false;
+      }
     }
   }).catch(() => { isInitialized = false; });
   return consentSync;

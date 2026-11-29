@@ -18,11 +18,13 @@ import {
   evaluateRemindersNowApi,
 } from '../../api/reminderApi';
 import { httpClient } from '../../api/httpClient';
+import { isSuperAdminAccount } from '../../services/permissionsService';
 
 export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
-  const { token, isAdmin, isGerente } = useAuth();
-  const isExecutive = isAdmin() || (isGerente && isGerente());
-  const [activeTab, setActiveTab] = useState(initialTab === 'comms' ? 'comms' : 'rules');
+  const { token, user, isAdmin, isGerente } = useAuth();
+  const canDiagnose = isSuperAdminAccount(user);
+  const isExecutive = canDiagnose || isAdmin() || (isGerente && isGerente());
+  const [activeTab, setActiveTab] = useState(canDiagnose && initialTab === 'comms' ? 'comms' : 'rules');
 
   // Estados de datos reales de recordatorios
   const [loadingConfig, setLoadingConfig] = useState(true);
@@ -64,6 +66,7 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
 
   // Consultar estado de salud del servicio de comunicaciones
   const checkServiceHealth = useCallback(async () => {
+    if (!canDiagnose) return;
     setServiceHealth((prev) => ({ ...prev, loading: true, error: null }));
     try {
       const res = await httpClient('/api/v1/health', {}, token);
@@ -94,7 +97,7 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
         error: err.message || 'No se pudo conectar con el microservicio.',
       });
     }
-  }, [token]);
+  }, [token, canDiagnose]);
 
   useEffect(() => {
     loadReminderConfig();
@@ -120,7 +123,7 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
 
   const settingsTabs = [
     { id: 'rules', label: 'Reglas de Negocio', icon: 'shield-check' },
-    { id: 'comms', label: 'Preferencias y Canales', icon: 'message-circle' },
+    ...(canDiagnose ? [{ id: 'comms', label: 'Preferencias y Canales', icon: 'message-circle' }] : []),
   ];
 
   return (
@@ -141,10 +144,12 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
                 <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Empresas y Sedes →</strong>
                 <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>Sucursales y aforos</span>
               </button>
+              {canDiagnose && (
               <button type="button" className="card" onClick={() => onNavigate?.('integrations')} style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer' }}>
                 <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Integraciones y APIs →</strong>
                 <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>WhatsApp, Resend, Culqi, FCM</span>
               </button>
+              )}
             </>
           )}
           {isAdmin() && (
@@ -153,10 +158,12 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
                 <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Importación Masiva →</strong>
                 <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>Asistente Excel multi-entidad</span>
               </button>
+              {canDiagnose && (
               <button type="button" className="card" onClick={() => onNavigate?.('monitoring')} style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer' }}>
                 <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Observabilidad →</strong>
                 <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>Salud JVM, DB y Sentry</span>
               </button>
+              )}
             </>
           )}
         </div>
@@ -170,7 +177,7 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
       </div>
 
       {/* PESTAÑA 1: REGLAS Y RECORDATORIOS */}
-      {activeTab === 'rules' && (
+      {(!canDiagnose || activeTab === 'rules') && (
         <div style={{ display: 'grid', gap: '24px' }}>
           {configError && <Alert variant="danger" message={configError} onClose={() => setConfigError('')} />}
           {configSuccess && <Alert variant="success" message={configSuccess} onClose={() => setConfigSuccess('')} />}
@@ -279,7 +286,7 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
       )}
 
       {/* PESTAÑA 2: MICROSERVICIO DE COMUNICACIONES */}
-      {activeTab === 'comms' && (
+      {canDiagnose && activeTab === 'comms' && (
         <div style={{ display: 'grid', gap: '24px' }}>
           <ChannelStatusPanel />
           <div className="card" style={{ padding: '24px' }}>

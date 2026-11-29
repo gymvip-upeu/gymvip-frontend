@@ -106,6 +106,7 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
             {metrics.revenueSeparationNotice}
           </Alert>
 
+          {metrics.historicalUnverifiedCommissionCount > 0 && <Alert severity="warning" sx={{ mb: 2 }}>{metrics.historicalUnverifiedCommissionCount} registros históricos requieren verificar su fuente antes de cobrarse.</Alert>}
           <Grid container spacing={2.5} mb={3}>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Card>
@@ -119,9 +120,9 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Card>
                 <CardContent>
-                  <Typography variant="caption" color="primary.light">COMISIONES GYM VIP</Typography>
+                  <Typography variant="caption" color="primary.light">COMISIONES CALCULADAS (NETAS)</Typography>
                   <Typography variant="h5" sx={{ mt: 1 }}>{formatPen(metrics.platformCommissionsPen)}</Typography>
-                  <Typography variant="body2" color="text.secondary">Ledger liquidado transparente</Typography>
+                  <Typography variant="body2" color="text.secondary">Cobrado con comprobante: {metrics.platformCollectedCommissionsPen == null ? 'Pendiente' : formatPen(metrics.platformCollectedCommissionsPen)}</Typography>
                 </CardContent>
               </Card>
             </Grid>
