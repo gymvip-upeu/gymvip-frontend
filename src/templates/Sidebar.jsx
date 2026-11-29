@@ -1,10 +1,10 @@
 // ==============================================================================
 // GYM VIP — Plantilla: Sidebar Reorganizado por Dominios Funcionales
-// Incluye bloque de sesión compacto con popover accesible por teclado/Escape
+// Identidad compacta con acceso a perfil y una sola acción de salida
 // ==============================================================================
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Badge } from '../components/common/Badge';
+import React, { useState, useEffect } from 'react';
+import { IconButton, Tooltip } from '@mui/material';
 import { Icon } from '../components/common/Icons';
 import { getReadableRoleLabel, getUserDisplayName, getUserInitials } from '../services/moduleCatalog';
 
@@ -23,9 +23,6 @@ export function Sidebar({
   onLogout,
 }) {
   const [menuQuery, setMenuQuery] = useState('');
-  const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
-  const sessionTriggerRef = useRef(null);
-  const sessionMenuRef = useRef(null);
 
   const [expandedGroups, setExpandedGroups] = useState(() => {
     try {
@@ -66,32 +63,6 @@ export function Sidebar({
       }
     }
   }, [currentView, navigationGroups]);
-
-  useEffect(() => {
-    if (!sessionMenuOpen) return undefined;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        setSessionMenuOpen(false);
-        sessionTriggerRef.current?.focus();
-      }
-    };
-    const handlePointerOutside = (event) => {
-      if (
-        sessionMenuRef.current && !sessionMenuRef.current.contains(event.target) &&
-        sessionTriggerRef.current && !sessionTriggerRef.current.contains(event.target)
-      ) {
-        setSessionMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handlePointerOutside);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handlePointerOutside);
-    };
-  }, [sessionMenuOpen]);
 
   const toggleGroup = (groupId) => {
     setExpandedGroups((prev) => {
@@ -247,95 +218,51 @@ export function Sidebar({
           })}
         </nav>
 
-        {/* Bloque Compacto de Sesión + Popover Accesible (incluye modo plegado) */}
-        <div className="sidebar-bottom" style={{ position: 'relative' }}>
-          {sessionMenuOpen && (
-            <div
-              ref={sessionMenuRef}
-              className={`session-popover ${isCollapsed ? 'is-collapsed-anchor' : ''}`}
-              role="dialog"
-              aria-label="Opciones de sesión y perfil"
+        <div className="sidebar-bottom">
+          <div className="sidebar-session-row">
+            <button
+              type="button"
+              className={`user-info-box user-profile-trigger session-trigger-row ${isCollapsed ? 'is-collapsed' : ''}`}
+              onClick={onOpenProfile}
+              aria-label={'Mi perfil de ' + displayName + ' (' + roleLabel + ')'}
+              title={'Mi perfil · ' + displayName + ' · ' + roleLabel}
             >
-              <div className="session-popover-identity">
-                <strong style={{ fontSize: '13px', color: 'var(--color-text-primary)', wordBreak: 'break-word' }}>
-                  {displayName}
-                </strong>
-                <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', wordBreak: 'break-all' }}>
-                  {user?.email || 'Sin correo'}
-                </span>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-                  <Badge variant="gold" style={{ fontSize: '10px' }}>{roleLabel}</Badge>
-                </div>
-                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-                  Contexto: {contextLabel}
-                </span>
-              </div>
-
-              <div className="session-popover-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ width: '100%', justifyContent: 'flex-start' }}
-                  onClick={() => {
-                    setSessionMenuOpen(false);
-                    onOpenProfile();
-                  }}
-                >
-                  <Icon name="user" size={15} />
-                  <span>Mi perfil</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--color-danger)' }}
-                  onClick={() => {
-                    setSessionMenuOpen(false);
-                    onLogout();
-                  }}
-                >
-                  <Icon name="log-out" size={15} color="var(--color-danger)" />
-                  <span>Cerrar sesión</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          <button
-            ref={sessionTriggerRef}
-            type="button"
-            className={`user-info-box user-profile-trigger session-trigger-row ${isCollapsed ? 'is-collapsed' : ''}`}
-            onClick={() => setSessionMenuOpen((prev) => !prev)}
-            aria-expanded={sessionMenuOpen}
-            aria-haspopup="dialog"
-            aria-label={`Menú de sesión de ${displayName} (${roleLabel})`}
-            title={isCollapsed ? `${displayName} · ${roleLabel}` : 'Abrir opciones de sesión y perfil'}
-          >
-            <span className="session-avatar-initials" aria-hidden="true">
-              {user?.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
-              ) : (
-                initials
-              )}
-            </span>
-            {!isCollapsed && (
-              <span className="session-meta-text">
-                <span className="session-display-name">{displayName}</span>
-                <span className="session-role-line">{roleLabel}</span>
-                <span className="session-context-line">{contextLabel}</span>
+              <span className="session-avatar-initials" aria-hidden="true">
+                {user?.avatarUrl ? (
+                  <img src={user.avatarUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                ) : (
+                  initials
+                )}
               </span>
-            )}
-          </button>
+              {!isCollapsed && (
+                <span className="session-meta-text">
+                  <span className="session-display-name">{displayName}</span>
+                  <span className="session-role-line">{roleLabel}</span>
+                  <span className="session-context-line">{contextLabel}</span>
+                </span>
+              )}
+            </button>
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm sidebar-logout-btn"
-            onClick={onLogout}
-            title="Cerrar sesión"
-            aria-label="Cerrar sesión"
-          >
-            <Icon name="log-out" size={16} color="var(--color-danger)" />
-            {!isCollapsed && <span>Cerrar sesión</span>}
-          </button>
+            <Tooltip title="Cerrar sesión" placement="top">
+              <IconButton
+                type="button"
+                onClick={onLogout}
+                aria-label="Cerrar sesión"
+                sx={{
+                  color: 'var(--color-danger)',
+                  border: '1px solid currentColor',
+                  borderRadius: 2,
+                  width: 44,
+                  height: 44,
+                  flexShrink: 0,
+                  alignSelf: isCollapsed ? 'center' : 'flex-end',
+                  '&:hover': { backgroundColor: 'var(--color-danger-bg)' },
+                }}
+              >
+                <Icon name="log-out" size={20} color="currentColor" />
+              </IconButton>
+            </Tooltip>
+          </div>
         </div>
       </aside>
     </>
