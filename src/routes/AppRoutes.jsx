@@ -1,3 +1,4 @@
+import { canOpenConfiguration } from '../services/configurationNavigation';
 import EnterpriseBranchWorkspace from '../components/common/EnterpriseBranchWorkspace';
 import OperationalRequestBoundary from '../components/common/OperationalRequestBoundary';
 import FirstPasswordPage from '../pages/auth/FirstPasswordPage';
@@ -163,6 +164,7 @@ export function AppRoutes() {
     if (supportOnly && !['profile', 'support'].includes(viewId)) return;
     if (auditorOnly && !['reports', 'incidents', 'profile', 'support'].includes(viewId)) return;
     // Guarda de permisos para rutas administrativas
+    if (viewId === 'settings' && !canOpenConfiguration(user)) return;
     if (viewId === 'staff' && !canReadStaff) {
       setAccessError('Acceso Denegado (403): La gestión de personal está reservada para Gerentes y Administradores.');
       return;
@@ -180,7 +182,7 @@ export function AppRoutes() {
       setAccessError('Acceso Denegado (403): Esta vista de plataforma requiere privilegios operativos o ejecutivos.');
       return;
     }
-    if (['settings', 'communications', 'faq'].includes(viewId) && !isExecutive && !isRecepcion()) {
+    if (['communications', 'faq'].includes(viewId) && !isExecutive && !isRecepcion()) {
       setAccessError('Acceso Denegado (403): La sección solicitada requiere rol Gerente, Administrador o Recepción.');
       return;
     }
@@ -206,7 +208,7 @@ export function AppRoutes() {
       window.history.pushState({ view: viewId }, '', targetPath);
     }
     setCurrentView(viewId);
-  }, [isExecutive, isSuperAdmin, isAdmin, isRecepcion, auditorOnly, canReadStaff, canReadReports, canReadIncidents, supportOnly, canReadDiagnostics]);
+  }, [isExecutive, isSuperAdmin, isAdmin, isRecepcion, auditorOnly, canReadStaff, canReadReports, canReadIncidents, supportOnly, canReadDiagnostics, user]);
 
   // Manejo de eventos popstate (botones Atrás / Adelante del navegador)
   useEffect(() => {
@@ -389,7 +391,7 @@ export function AppRoutes() {
             {currentView === 'monitoring' && (isSuperAdmin ? <ObservabilidadPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'communications' && (isExecutive || isRecepcion() ? <CommunicationsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'staff' && (canReadStaff ? <StaffPage key={(activeScope.organizationId || 'unselected') + ':' + (activeScope.branchId || 'all')} scope={activeScope} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'settings' && ((isExecutive || isRecepcion()) ? <SettingsPage initialTab="rules" onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'settings' && (canOpenConfiguration(user) ? <SettingsPage initialTab="rules" onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'profile' && <ProfilePage />}
             {currentView === 'support' && <SupportPage />}
             {currentView === 'commercialChanges' && (canManageCommercialTerms ? <CommercialChangesPage scope={activeScope} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN', 'ADMIN_EMPRESA']} onGoHome={() => handleNavigate('home')} />)}

@@ -1,183 +1,57 @@
-// ==============================================================================
-// GYM VIP — Pantalla: SettingsPage (Configuración Operativa del Sistema)
-// Parámetros reales persistidos: Reglas de Recordatorios, Conexión y Personal
-// ==============================================================================
-
 import React, { useState, useEffect, useCallback } from 'react';
+import { Paper, Stack, List, ListItemButton, ListItemIcon, ListItemText, Typography, Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Alert } from '../../components/common/Alert';
 import { Icon } from '../../components/common/Icons';
 import { LoadingState } from '../../components/feedback/LoadingState';
-import { VipTabBar } from '../../components/common/VipTabBar';
-import ChannelStatusPanel from '../../components/common/ChannelStatusPanel';
-import {
-  getReminderConfigApi,
-  getReminderCutsApi,
-  evaluateRemindersNowApi,
-} from '../../api/reminderApi';
-import { httpClient } from '../../api/httpClient';
-import { isSuperAdminAccount } from '../../services/permissionsService';
+import { getReminderConfigApi, getReminderCutsApi, evaluateRemindersNowApi } from '../../api/reminderApi';
+import { getConfigurationEntries, canReadConfigurationRules } from '../../services/configurationNavigation';
 
-export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
+export default function SettingsPage({ onNavigate }) {
   const { token, user, isAdmin, isGerente } = useAuth();
-  const canDiagnose = isSuperAdminAccount(user);
-  const isExecutive = canDiagnose || isAdmin() || (isGerente && isGerente());
-  const [activeTab, setActiveTab] = useState(canDiagnose && initialTab === 'comms' ? 'comms' : 'rules');
-
-  // Estados de datos reales de recordatorios
-  const [loadingConfig, setLoadingConfig] = useState(true);
-  const [evaluating, setEvaluating] = useState(false);
-  const [configError, setConfigError] = useState('');
-  const [configSuccess, setConfigSuccess] = useState('');
-  const [reminderConfig, setReminderConfig] = useState(null);
-  const [cuts, setCuts] = useState([]);
-  const [cutsError, setCutsError] = useState('');
-
-  // Estado del microservicio de comunicaciones
-  const [serviceHealth, setServiceHealth] = useState({
-    loading: true,
-    status: 'UNKNOWN',
-    mode: 'simulation',
-    provider: 'meta',
-    error: null,
-  });
-
-  // Cargar configuración de recordatorios desde el backend
-  const loadReminderConfig = useCallback(async () => {
-    if (!token) return;
-    setLoadingConfig(true);
-    setConfigError('');
+  const entries=getConfigurationEntries(user);
+  const canReadRules=canReadConfigurationRules(user);
+  const isExecutive=isAdmin() || isGerente();
+  const [loadingConfig,setLoadingConfig]=useState(true);
+  const [evaluating,setEvaluating]=useState(false);
+  const [configError,setConfigError]=useState('');
+  const [configSuccess,setConfigSuccess]=useState('');
+  const [reminderConfig,setReminderConfig]=useState(null);
+  const [cuts,setCuts]=useState([]);
+  const [cutsError,setCutsError]=useState('');
+  const loadReminderConfig=useCallback(async()=>{
+    if(!token || !canReadRules) return;
+    setLoadingConfig(true);setConfigError('');
     try {
       setReminderConfig(await getReminderConfigApi(token));
-      try {
-        setCuts(await getReminderCutsApi(token));
-        setCutsError('');
-      } catch (error) {
-        setCutsError(error.message);
-      }
-    } catch (e) {
-      setConfigError(e.message || 'No se pudo cargar la configuración de recordatorios del servidor.');
-    } finally {
-      setLoadingConfig(false);
-    }
-  }, [token]);
-
-  // Consultar estado de salud del servicio de comunicaciones
-  const checkServiceHealth = useCallback(async () => {
-    if (!canDiagnose) return;
-    setServiceHealth((prev) => ({ ...prev, loading: true, error: null }));
-    try {
-      const res = await httpClient('/api/v1/health', {}, token);
-      if (res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setServiceHealth({
-          loading: false,
-          status: body.status || 'UP',
-          mode: body.mode || 'simulation',
-          provider: body.whatsappProvider || 'meta',
-          error: null,
-        });
-      } else {
-        setServiceHealth({
-          loading: false,
-          status: 'DOWN',
-          mode: 'simulation',
-          provider: 'simulation',
-          error: `Respuesta HTTP ${res.status}`,
-        });
-      }
-    } catch (err) {
-      setServiceHealth({
-        loading: false,
-        status: 'DISCONNECTED',
-        mode: 'simulation',
-        provider: 'simulation',
-        error: err.message || 'No se pudo conectar con el microservicio.',
-      });
-    }
-  }, [token, canDiagnose]);
-
-  useEffect(() => {
-    loadReminderConfig();
-    checkServiceHealth();
-  }, [loadReminderConfig, checkServiceHealth]);
-
-  // Ejecución manual de corte
-  const handleEvaluateNow = async () => {
-    if (!isExecutive) return;
-    setEvaluating(true);
-    setConfigError('');
-    setConfigSuccess('');
-    try {
-      const res = await evaluateRemindersNowApi(token);
-      setConfigSuccess(res.message || `Corte manual ejecutado: ${res.evaluatedCount || 0} candidatos evaluados.`);
-      loadReminderConfig();
-    } catch (err) {
-      setConfigError(err.message || 'Error al ejecutar el corte manual de recordatorios.');
-    } finally {
-      setEvaluating(false);
-    }
+      try {setCuts(await getReminderCutsApi(token));setCutsError('');} catch(error){setCutsError(error.message);}
+    } catch(error){setConfigError(error.message || 'No se pudo cargar la configuración.');}
+    finally {setLoadingConfig(false);}
+  },[token,canReadRules]);
+  useEffect(()=>{loadReminderConfig();},[loadReminderConfig]);
+  const handleEvaluateNow=async()=>{
+    if(!isExecutive) return;
+    setEvaluating(true);setConfigError('');setConfigSuccess('');
+    try {const result=await evaluateRemindersNowApi(token);setConfigSuccess(result.message || 'Evaluación completada.');await loadReminderConfig();}
+    catch(error){setConfigError(error.message || 'No se pudo ejecutar la evaluación.');}
+    finally {setEvaluating(false);}
   };
-
-  const settingsTabs = [
-    { id: 'rules', label: 'Reglas de Negocio', icon: 'shield-check' },
-    ...(canDiagnose ? [{ id: 'comms', label: 'Preferencias y Canales', icon: 'message-circle' }] : []),
-  ];
-
-  return (
-    <div className="settings-page" style={{ maxWidth: '1040px', margin: '0 auto', paddingBottom: '32px' }}>
-      <div style={{ marginBottom: '20px' }}>
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: '0 0 14px 0' }}>
-          Parámetros operativos del club y accesos directos a los módulos especializados de administración.
-        </p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px', marginBottom: '18px' }}>
-          {isExecutive && (
-            <>
-              <button type="button" className="card" onClick={() => onNavigate?.('staff')} style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer' }}>
-                <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Personal y Roles →</strong>
-                <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>Nómina, sedes y permisos RBAC</span>
-              </button>
-              <button type="button" className="card" onClick={() => onNavigate?.('branches')} style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer' }}>
-                <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Empresas y Sedes →</strong>
-                <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>Sucursales y aforos</span>
-              </button>
-              {canDiagnose && (
-              <button type="button" className="card" onClick={() => onNavigate?.('integrations')} style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer' }}>
-                <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Integraciones y APIs →</strong>
-                <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>WhatsApp, Resend, Culqi, FCM</span>
-              </button>
-              )}
-            </>
-          )}
-          {isAdmin() && (
-            <>
-              <button type="button" className="card" onClick={() => onNavigate?.('dataImport')} style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer' }}>
-                <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Importación Masiva →</strong>
-                <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>Asistente Excel multi-entidad</span>
-              </button>
-              {canDiagnose && (
-              <button type="button" className="card" onClick={() => onNavigate?.('monitoring')} style={{ padding: '12px 14px', textAlign: 'left', cursor: 'pointer' }}>
-                <strong style={{ color: 'var(--color-gold)', fontSize: '13px' }}>Observabilidad →</strong>
-                <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>Salud JVM, DB y Sentry</span>
-              </button>
-              )}
-            </>
-          )}
-        </div>
-
-        <VipTabBar
-          tabs={settingsTabs}
-          activeTab={activeTab}
-          onChange={setActiveTab}
-          ariaLabel="Pestañas de configuración operativa"
-        />
-      </div>
-
-      {/* PESTAÑA 1: REGLAS Y RECORDATORIOS */}
-      {(!canDiagnose || activeTab === 'rules') && (
+  return <Stack className="settings-page" spacing={3} sx={{maxWidth:1040,mx:'auto',pb:4}}>
+    {entries.length>0 && <Paper component="section" variant="outlined" aria-label="Módulos de configuración" sx={{overflow:'hidden'}}>
+      <List disablePadding>
+        {entries.map(entry=><ListItemButton key={entry.id} component="button" onClick={()=>onNavigate?.(entry.id)}
+          sx={{width:'100%',textAlign:'left',px:{xs:2,sm:3},py:2,gap:1,minHeight:72,borderBottom:'1px solid',borderColor:'divider','&:last-child':{borderBottom:0}}}>
+          <ListItemIcon sx={{minWidth:32,color:'primary.main'}}><Icon name={entry.iconName} size={21} /></ListItemIcon>
+          <ListItemText primary={entry.label} secondary={entry.description} slotProps={{primary:{fontWeight:600},secondary:{sx:{mt:0.5}}}} />
+          <Icon name="chevron-right" size={18} />
+        </ListItemButton>)}
+      </List>
+    </Paper>}
+    {canReadRules && <Accordion defaultExpanded={entries.length===0} disableGutters variant="outlined">
+      <AccordionSummary expandIcon={<Icon name="chevron-down" size={18} />}><Typography component="h2" variant="subtitle1">Reglas y recordatorios</Typography></AccordionSummary>
+      <AccordionDetails sx={{p:{xs:2,sm:3}}}>
         <div style={{ display: 'grid', gap: '24px' }}>
           {configError && <Alert variant="danger" message={configError} onClose={() => setConfigError('')} />}
           {configSuccess && <Alert variant="success" message={configSuccess} onClose={() => setConfigSuccess('')} />}
@@ -273,9 +147,9 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
 
                   <div style={{ padding: '14px', background: 'var(--color-surface-input)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
                     <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', textTransform: 'uppercase', display: 'block' }}>Modalidad de Cobro</span>
-                    <strong style={{ color: 'var(--color-success)', fontSize: '14px' }}>Pago Presencial en Caja</strong>
+                    <strong style={{ color: 'var(--color-success)', fontSize: '14px' }}>Canales habilitados al cobrar</strong>
                     <p style={{ margin: '6px 0 0', color: 'var(--color-text-secondary)', fontSize: '12px', lineHeight: 1.4 }}>
-                      Efectivo en Soles (PEN), tarjeta mediante POS físico o billeteras digitales (Yape/Plin con registro de número de operación).
+                      Consulta los métodos disponibles en Cobros. Todo pago digital requiere confirmación del servidor.
                     </p>
                   </div>
                 </div>
@@ -283,75 +157,7 @@ export default function SettingsPage({ initialTab = 'rules', onNavigate }) {
             </>
           )}
         </div>
-      )}
-
-      {/* PESTAÑA 2: MICROSERVICIO DE COMUNICACIONES */}
-      {canDiagnose && activeTab === 'comms' && (
-        <div style={{ display: 'grid', gap: '24px' }}>
-          <ChannelStatusPanel />
-          <div className="card" style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ color: 'var(--color-gold)' }} aria-hidden="true">
-                  <Icon name="message-circle" size={20} />
-                </span>
-                <h2 style={{ fontSize: '17px', fontWeight: 700, margin: 0, color: 'var(--color-text-primary)' }}>
-                  Estado de Enlace con gymvip-comunicaciones
-                </h2>
-              </div>
-              <Button variant="secondary" onClick={checkServiceHealth} disabled={serviceHealth.loading}>
-                <Icon name="refresh" size={14} />
-                <span>Verificar Conexión</span>
-              </Button>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', fontSize: '13px', marginBottom: '20px' }}>
-              <div style={{ padding: '14px', background: 'var(--color-surface-input)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', textTransform: 'uppercase', display: 'block' }}>Estado de Conexión</span>
-                <div style={{ marginTop: '6px' }}>
-                  <Badge variant={serviceHealth.status === 'UP' ? 'success' : 'danger'}>
-                    {serviceHealth.status === 'UP' ? 'EN LÍNEA (UP)' : 'DESCONECTADO O EN ESPERA'}
-                  </Badge>
-                </div>
-              </div>
-
-              <div style={{ padding: '14px', background: 'var(--color-surface-input)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', textTransform: 'uppercase', display: 'block' }}>Modo de Operación</span>
-                <strong style={{ fontSize: '14px', color: 'var(--color-gold)', display: 'block', marginTop: '4px' }}>
-                  {serviceHealth.mode === 'simulation' ? 'SIMULATION (Modo Seguro Sin Costos)' : 'PRODUCTION (Meta API)'}
-                </strong>
-              </div>
-
-              <div style={{ padding: '14px', background: 'var(--color-surface-input)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                <span style={{ color: 'var(--color-text-muted)', fontSize: '11px', textTransform: 'uppercase', display: 'block' }}>Proveedor WhatsApp</span>
-                <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)', display: 'block', marginTop: '4px' }}>
-                  {serviceHealth.provider === 'meta' ? 'Meta Cloud API v20.0' : 'Simulation WhatsApp Adapter'}
-                </strong>
-              </div>
-            </div>
-
-            <div style={{ padding: '14px', background: 'var(--color-surface-panel)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-gold-border)', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: 700, margin: '0 0 6px', color: 'var(--color-gold)' }}>
-                Plantillas Oficiales Registradas en Meta Business
-              </h3>
-              <ul style={{ margin: 0, paddingLeft: '18px', color: 'var(--color-text-secondary)', fontSize: '12px', lineHeight: 1.6 }}>
-                <li><code>recordatorio_vencimiento</code>: Envío anticipado a miembros próximos a expirar.</li>
-                <li><code>aviso_vencido</code>: Notificación cortés de cobertura finalizada y opción de renovación.</li>
-              </ul>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <Button
-                variant="secondary"
-                onClick={() => onNavigate?.('communications')}
-                style={{ fontSize: '13px' }}
-              >
-                <span>Abrir Centro de Monitoreo de Comunicaciones →</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+      </AccordionDetails>
+    </Accordion>}
+  </Stack>;
 }

@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { navigationItemMatches } from '../services/configurationNavigation';
 import { IconButton, Tooltip } from '@mui/material';
 import { Icon } from '../components/common/Icons';
 import { getReadableRoleLabel, getUserDisplayName, getUserInitials } from '../services/moduleCatalog';
@@ -50,7 +51,7 @@ export function Sidebar({
   useEffect(() => {
     if (!currentView) return;
     for (const group of navigationGroups) {
-      if (group.items && group.items.some((it) => it.id === currentView)) {
+      if (group.items && group.items.some((it) => navigationItemMatches(it, currentView))) {
         setExpandedGroups((prev) => {
           if (prev[group.id]) return prev;
           const next = { ...prev, [group.id]: true };
@@ -76,7 +77,7 @@ export function Sidebar({
 
   const renderSingleItem = (item, isSubItem = false) => {
     const isOpGroup = item.id === 'operations' && ['operations', 'memberships', 'coverage', 'verification'].includes(currentView);
-    const isActive = currentView === item.id || isOpGroup;
+    const isActive = navigationItemMatches(item, currentView) || isOpGroup;
     const itemClass = isSubItem ? 'sidebar-sub-item' : 'sidebar-nav-item';
 
     return (
@@ -182,7 +183,7 @@ export function Sidebar({
 
           {visibleGroups.map((group) => {
             const isExpanded = normalizedQuery ? true : !!expandedGroups[group.id];
-            const hasActiveChild = group.items.some((it) => it.id === currentView);
+            const hasActiveChild = group.items.some((it) => navigationItemMatches(it, currentView));
 
             return (
               <div key={group.id} className="sidebar-nav-group-container">
