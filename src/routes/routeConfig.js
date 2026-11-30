@@ -123,5 +123,5 @@ export function resolveViewFromPath(pathname) {
     return 'home';
   }
   const clean = pathname.toLowerCase().replace(/\/$/, '') || '/';
-  return PATH_VIEW_MAP[clean] || 'home';
+  return PATH_VIEW_MAP[clean] || 'notFound';
 }

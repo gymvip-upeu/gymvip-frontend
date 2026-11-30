@@ -1,3 +1,4 @@
+import { canAccessRoute, routeAccount } from '../routes/routePolicies.js';
 // ==============================================================================
 // GYM VIP — Plantilla: AdminLayout (Shell Principal)
 // Navegación por Dominios Funcionales y Control RBAC Estricto
@@ -17,10 +18,8 @@ export function AdminLayout({
   modulesCount = 0,
   children,
 }) {
-  const { user, logout, isAdmin, isGerente, isRecepcion } = useAuth();
-  const isSuperAdmin = Boolean(user?.roles?.some((r) => String(r).toUpperCase().replace(/^ROLE_/, '') === 'SUPER_ADMIN'));
-  const isExecutive = isSuperAdmin || isAdmin() || (isGerente && isGerente());
-  const auditorOnly = (user?.roles?.includes('AUDITOR') || user?.roles?.includes('AUDITOR_EMPRESA')) && !isExecutive && !isRecepcion();
+  const { user, logout } = useAuth();
+  const { platform: isSuperAdmin, executive: isExecutive, auditorOnly, roles } = routeAccount(user);
 
   // Preferencia de plegado persistida en localStorage
   const [isCollapsed, setIsCollapsed] = useState(() => {
@@ -52,11 +51,13 @@ export function AdminLayout({
   }, [isMobileOpen]);
 
   // Elementos directos en la raíz de navegación (COR-01: Inicio y Portal de Módulos)
-  const directItems = isPlatformSupportOnly(user) ? [{ id: 'support', label: 'Soporte', iconName: 'message-circle', title: 'Solicitudes de soporte' }] : [
+  const rawDirectItems = isPlatformSupportOnly(user) ? [{ id: 'support', label: 'Soporte', iconName: 'message-circle', title: 'Solicitudes de soporte' }] : [
     ...(modulesCount > 1 ? [{ id: 'modules', label: 'Módulos', iconName: 'grid', title: 'Portal selector de módulos autorizados' }] : []),
     { id: 'home', label: 'Inicio', iconName: 'home', title: 'Inicio y Resumen Operativo' },
     { id: 'support', label: 'Ayuda y soporte', iconName: 'message-circle', title: 'Problemas del servicio GYM VIP' },
   ];
+
+  const directItems = rawDirectItems.filter(item => canAccessRoute(user, item.id));
 
   // Grupos funcionales generados según permisos efectivos (COR-02 & COR-05)
   const rawGroups = [
@@ -90,7 +91,7 @@ export function AdminLayout({
         ...(hasPermission(user, 'plans.read') ? [{ id: 'plans', label: 'Planes y Tarifas', iconName: 'tag', title: 'Catálogo Tarifario Oficial' }] : []),
         ...((hasPermission(user, 'inventory.read') || hasPermission(user, 'supplements.stock.read')) ? [{ id: 'supplements', label: 'Suplementos y Stock', iconName: 'package', title: 'Catálogo de Suplementos y Stock' }] : []),
         ...(hasPermission(user, 'orders.dispatch') ? [{ id: 'supplementOrders', label: 'Pedidos y Despacho QR', iconName: 'package', title: 'Verificación de Pagos y Retiro QR' }] : []),
-        ...(hasPermission(user, 'inventory.adjust') || user?.roles?.includes('COMPRAS') ? [
+        ...(hasPermission(user, 'inventory.adjust') || roles.includes('COMPRAS') ? [
           { id: 'promotions', label: 'Promociones', iconName: 'percent', title: 'Descuentos y Campañas Activas' },
           { id: 'inventory', label: 'Inventario y Equipos', iconName: 'package', title: 'Stock por Sede, Kardex y Activos' },
           { id: 'purchasing', label: 'Proveedores y Compras', iconName: 'credit-card', title: 'Proveedores y Órdenes de Compra' },
@@ -140,7 +141,9 @@ export function AdminLayout({
       ],
     },
   ];
-  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user, scope);
+  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user, scope)
+    .map(group => ({ ...group, items: group.items.filter(item => canAccessRoute(user, item.id)) }))
+    .filter(group => group.items.length > 0);
 
   const viewTitles = {
     modules: 'Módulos',
