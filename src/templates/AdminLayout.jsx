@@ -140,7 +140,7 @@ export function AdminLayout({
       ],
     },
   ];
-  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0));
+  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user);
 
   const viewTitles = {
     modules: 'Módulos',

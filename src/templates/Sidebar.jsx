@@ -51,7 +51,7 @@ export function Sidebar({
   useEffect(() => {
     if (!currentView) return;
     for (const group of navigationGroups) {
-      if (group.items && group.items.some((it) => navigationItemMatches(it, currentView))) {
+      if (group.activeViews?.includes(currentView) || (group.items && group.items.some((it) => navigationItemMatches(it, currentView)))) {
         setExpandedGroups((prev) => {
           if (prev[group.id]) return prev;
           const next = { ...prev, [group.id]: true };
@@ -183,7 +183,7 @@ export function Sidebar({
 
           {visibleGroups.map((group) => {
             const isExpanded = normalizedQuery ? true : !!expandedGroups[group.id];
-            const hasActiveChild = group.items.some((it) => navigationItemMatches(it, currentView));
+            const hasActiveChild = group.activeViews?.includes(currentView) || group.items.some((it) => navigationItemMatches(it, currentView));
 
             return (
               <div key={group.id} className="sidebar-nav-group-container">

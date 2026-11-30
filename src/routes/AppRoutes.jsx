@@ -241,7 +241,7 @@ export function AppRoutes() {
         window.history.replaceState({ view: 'home' }, '', '/inicio');
         return;
       }
-      if (['communications', 'faq', 'settings'].includes(nextView) && !isExecutive && !isRecepcion()) {
+      if ((nextView === 'settings' && !canOpenConfiguration(user)) || (['communications', 'faq'].includes(nextView) && !isExecutive && !isRecepcion())) {
         setAccessError('Acceso Denegado (403): La sección requiere rol Gerente, Administrador o Recepción.');
         setCurrentView('home');
         window.history.replaceState({ view: 'home' }, '', '/inicio');

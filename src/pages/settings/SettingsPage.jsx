@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Paper, Stack, List, ListItemButton, ListItemIcon, ListItemText, Typography, Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
+import { Stack, Typography, Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -7,11 +7,10 @@ import { Alert } from '../../components/common/Alert';
 import { Icon } from '../../components/common/Icons';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { getReminderConfigApi, getReminderCutsApi, evaluateRemindersNowApi } from '../../api/reminderApi';
-import { getConfigurationEntries, canReadConfigurationRules } from '../../services/configurationNavigation';
+import { canReadConfigurationRules } from '../../services/configurationNavigation';
 
 export default function SettingsPage({ onNavigate }) {
   const { token, user, isAdmin, isGerente } = useAuth();
-  const entries=getConfigurationEntries(user);
   const canReadRules=canReadConfigurationRules(user);
   const isExecutive=isAdmin() || isGerente();
   const [loadingConfig,setLoadingConfig]=useState(true);
@@ -39,17 +38,8 @@ export default function SettingsPage({ onNavigate }) {
     finally {setEvaluating(false);}
   };
   return <Stack className="settings-page" spacing={3} sx={{maxWidth:1040,mx:'auto',pb:4}}>
-    {entries.length>0 && <Paper component="section" variant="outlined" aria-label="Módulos de configuración" sx={{overflow:'hidden'}}>
-      <List disablePadding>
-        {entries.map(entry=><ListItemButton key={entry.id} component="button" onClick={()=>onNavigate?.(entry.id)}
-          sx={{width:'100%',textAlign:'left',px:{xs:2,sm:3},py:2,gap:1,minHeight:72,borderBottom:'1px solid',borderColor:'divider','&:last-child':{borderBottom:0}}}>
-          <ListItemIcon sx={{minWidth:32,color:'primary.main'}}><Icon name={entry.iconName} size={21} /></ListItemIcon>
-          <ListItemText primary={entry.label} secondary={entry.description} slotProps={{primary:{fontWeight:600},secondary:{sx:{mt:0.5}}}} />
-          <Icon name="chevron-right" size={18} />
-        </ListItemButton>)}
-      </List>
-    </Paper>}
-    {canReadRules && <Accordion defaultExpanded={entries.length===0} disableGutters variant="outlined">
+    {!canReadRules && <Typography role="status" color="text.secondary">Selecciona un apartado de Configuración en el menú lateral.</Typography>}
+    {canReadRules && <Accordion defaultExpanded disableGutters variant="outlined">
       <AccordionSummary expandIcon={<Icon name="chevron-down" size={18} />}><Typography component="h2" variant="subtitle1">Reglas y recordatorios</Typography></AccordionSummary>
       <AccordionDetails sx={{p:{xs:2,sm:3}}}>
         <div style={{ display: 'grid', gap: '24px' }}>

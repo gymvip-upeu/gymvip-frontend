@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getConfigurationEntries, canOpenConfiguration, regroupAdministrationNavigation, navigationItemMatches } from '../src/services/configurationNavigation.js';
 
-test('configuración agrupa los cinco destinos pedidos y reserva diagnóstico para SUPER_ADMIN', () => {
+test('configuración agrupa los destinos permitidos y reserva diagnóstico para SUPER_ADMIN', () => {
   const ids = role => getConfigurationEntries({roles:[role]}).map(item=>item.id);
   assert.deepEqual(ids('SUPER_ADMIN'),['staff','branches','integrations','dataImport','monitoring','privacyRequests']);
   for(const role of ['ADMIN_EMPRESA','GERENTE_GENERAL','GERENTE_SEDE','RECEPCION','RECURSOS_HUMANOS','CONTADOR','AUDITOR_EMPRESA','SOPORTE_PLATAFORMA','ENTRENADOR','CLIENTE']) {
@@ -15,14 +15,29 @@ test('configuración agrupa los cinco destinos pedidos y reserva diagnóstico pa
 
 test('el menú separa análisis y plataforma sin duplicar destinos de Configuración', () => {
   const itemIds=['support','reports','staff','hr','branches','commercialProfile','commercialChanges','platformDashboard','platformRequests','platformLicenses','platformSimulator','dataImport','integrations','monitoring','settings'];
-  const groups=regroupAdministrationNavigation([{id:'members',items:[{id:'clients'}]},{id:'administration',items:itemIds.map(id=>({id}))}]);
+  const groups=regroupAdministrationNavigation([{id:'members',items:[{id:'clients'}]},{id:'administration',items:itemIds.map(id=>({id}))}],{roles:['SUPER_ADMIN']});
   assert.equal(groups.some(g=>g.label==='ANÁLISIS Y PLATAFORMA'),false);
   assert.deepEqual(groups.find(g=>g.id==='analysis').items.map(i=>i.id),['reports']);
   assert.equal(groups.find(g=>g.id==='platform').items.length,4);
-  assert.deepEqual(groups.find(g=>g.id==='configuration').items.map(i=>i.id),['settings']);
+  assert.deepEqual(groups.find(g=>g.id==='configuration').items.map(i=>i.id),['staff','branches','integrations','dataImport','monitoring','privacyRequests','settings']);
   const ids=groups.flatMap(g=>g.items.map(i=>i.id));assert.equal(new Set(ids).size,ids.length);
-  for(const id of ['staff','branches','dataImport','integrations','monitoring']) assert.equal(ids.includes(id),false);
-  const configuration=groups.find(g=>g.id==='configuration').items[0];
-  assert.equal(navigationItemMatches(configuration,'integrations'),true);
-  assert.equal(navigationItemMatches(configuration,'reports'),false);
+  for(const id of ['staff','branches','dataImport','integrations','monitoring','privacyRequests']) assert.equal(ids.includes(id),true);
+  const configuration=groups.find(g=>g.id==='configuration');
+  assert.equal(configuration.items.some(i=>navigationItemMatches(i,'integrations')),true);
+  assert.equal(configuration.items.some(i=>navigationItemMatches(i,'reports')),false);
+  assert.equal(configuration.items.at(-1).label,'Reglas y recordatorios');
 });
+
+ test('cada rol y sus alias reciben exclusivamente sus destinos en el sidebar',()=>{
+   const raw=[{id:'administration',items:[{id:'settings'}]}];
+   for(const role of ['SUPER_ADMIN','ADMIN_EMPRESA','GERENTE_GENERAL','GERENTE_SEDE','RECEPCION','RECURSOS_HUMANOS','CONTADOR','AUDITOR_EMPRESA','SOPORTE_PLATAFORMA','ENTRENADOR','CLIENTE','ADMIN','GERENTE','AUDITOR']) {
+     const user={roles:[role]},entries=getConfigurationEntries(user);
+     const group=regroupAdministrationNavigation(raw,user).find(g=>g.id==='configuration');
+     const expected=entries.map(e=>e.id);
+     const actual=(group?.items||[]).filter(e=>e.id!=='settings').map(e=>e.id);
+     assert.deepEqual(actual,expected,role);
+     assert.equal(new Set(group?.items.map(e=>e.id)).size,group?.items.length||0,role);
+     if(role!=='SUPER_ADMIN') for(const id of ['integrations','monitoring','privacyRequests']) assert.equal(actual.includes(id),false,role);
+   }
+   assert.equal(regroupAdministrationNavigation(raw,null).some(g=>g.id==='configuration'),false);
+ });
