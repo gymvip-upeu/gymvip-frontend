@@ -8,6 +8,7 @@ import { fetchClients } from '../services/clientService';
 export function useClients(token) {
   const [clients, setClients] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [successToast, setSuccessToast] = useState(null);
@@ -22,7 +23,7 @@ export function useClients(token) {
     setError(null);
     try {
       const data = await fetchClients(query, nextPage, 20, token);
-      if (request === sequence.current) { setClients(data.content || []); setPage(nextPage); setTotalPages(data.totalPages); setTotalElements(data.totalElements); }
+      if (request === sequence.current) { setClients(data.content || []); setAppliedQuery(query); setPage(nextPage); setTotalPages(data.totalPages); setTotalElements(data.totalElements); }
     } catch (err) {
       if (request === sequence.current) { setError(err.message); setClients([]); }
     } finally {
@@ -50,6 +51,7 @@ export function useClients(token) {
     totalPages,
     totalElements,
     searchQuery,
+    appliedQuery,
     setSearchQuery,
     loading,
     error,

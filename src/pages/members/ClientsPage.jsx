@@ -4,6 +4,8 @@
 // ==============================================================================
 
 import React, { useEffect, useState } from 'react';
+import { Typography } from '@mui/material';
+import { clientDirectoryPresentation } from '../../services/clientDirectoryPresentation';
 import { useAuth } from '../../contexts/AuthContext';
 import { useClients } from '../../hooks/useClients';
 import { memberOverview } from '../../api/memberApi';
@@ -23,13 +25,14 @@ import MemberProfilePage from './MemberProfilePage';
 import { dateLabel, stateLabel } from '../../components/members/memberUtils';
 
 export default function ClientsPage() {
-  const { token, isAdmin, isBusinessExecutive } = useAuth();
+  const { token, user, isAdmin, isBusinessExecutive } = useAuth();
   const {
     clients,
     page,
     totalPages,
     totalElements,
     searchQuery,
+    appliedQuery,
     setSearchQuery,
     loading,
     error,
@@ -39,6 +42,7 @@ export default function ClientsPage() {
     handleSearchSubmit,
     handleClearSearch,
   } = useClients(token);
+  const presentation=clientDirectoryPresentation({user,query:appliedQuery,canImport:isAdmin()});
 
   // Estados de integración de miembros
   const [overview, setOverview] = useState({});
@@ -188,16 +192,18 @@ export default function ClientsPage() {
             </Button>
           )}
 
-          <Button
+          {presentation.canCreate && <Button
             variant="primary"
             onClick={() => setAction({ kind: 'register' })}
             style={{ minHeight: '44px', fontSize: '14px' }}
           >
             <Icon name="plus" size={16} />
             <span>Nuevo Miembro</span>
-          </Button>
+          </Button>}
         </div>
       </div>
+
+      <Typography variant="body2" color="text.secondary" sx={{mb:2}}>{presentation.context}</Typography>
 
       {/* Alertas del Sistema */}
       {successToast && (
@@ -230,12 +236,8 @@ export default function ClientsPage() {
           </div>
         ) : clients.length === 0 ? (
           <EmptyState
-            title="No se encontraron miembros"
-            subtitle={
-              searchQuery
-                ? 'Prueba con otro criterio de búsqueda.'
-                : 'Presiona "Nuevo Miembro" o "Importar Miembros" para incorporar registros al padrón.'
-            }
+            title={presentation.title}
+            subtitle={presentation.subtitle}
           />
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -360,7 +362,7 @@ export default function ClientsPage() {
                             <Icon name="eye" size={16} color="var(--color-gold)" />
                           </button>
 
-                          <button
+                          {presentation.canSell && <button
                             type="button"
                             className="btn-action-icon"
                             disabled={isInactive}
@@ -369,9 +371,9 @@ export default function ClientsPage() {
                             aria-label={`Cobrar plan de ${c.firstName} ${c.lastName}`}
                           >
                             <Icon name="credit-card" size={16} color="var(--color-text-secondary)" />
-                          </button>
+                          </button>}
 
-                          <button
+                          {presentation.canEdit && <button
                             type="button"
                             className="btn-action-icon"
                             onClick={() => setAction({ kind: 'edit', client: c })}
@@ -379,7 +381,7 @@ export default function ClientsPage() {
                             aria-label={`Editar a ${c.firstName} ${c.lastName}`}
                           >
                             <Icon name="edit" size={16} color="var(--color-text-secondary)" />
-                          </button>
+                          </button>}
 
                           {isBusinessExecutive() && (
                             <button

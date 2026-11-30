@@ -124,6 +124,21 @@ try {
    assert.deepEqual(mutations,['PUT','DELETE','POST']);
    await page.getByRole('button',{name:'Cerrar',exact:true}).click();
   }
+  if(role==='GERENTE_SEDE') {
+   await navigate(page,'/miembros');
+   await page.getByText('Esta sede aún no tiene miembros registrados',{exact:true}).waitFor();
+   await page.getByText('Solo se muestran los miembros de tu sede asignada.',{exact:true}).waitFor();
+   assert.equal(await page.getByRole('button',{name:'Importar Miembros',exact:true}).count(),0);
+   const empty=page.getByRole('status').filter({hasText:'Esta sede aún no tiene miembros registrados'});
+   assert.equal((await empty.innerText()).includes('Importar'),false);
+   await page.getByRole('textbox',{name:'Buscar miembros',exact:true}).fill('MAR-9999');
+   assert.equal(await page.getByText('Esta sede aún no tiene miembros registrados',{exact:true}).count(),1,'escribir no equivale a aplicar el filtro');
+   await page.getByRole('button',{name:'Buscar',exact:true}).click();
+   await page.getByText('No hay coincidencias en este ámbito',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Limpiar',exact:true}).click();
+   await page.getByText('Esta sede aún no tiene miembros registrados',{exact:true}).waitFor();
+   await page.screenshot({path:'node_modules/.cache/gymvip-qa/relevance-evidence/directory-empty-390.png',fullPage:true,animations:'disabled'});
+  }
   assert.deepEqual(errors,[]);results.push({role,pageErrors:errors.length});await ctx.close();
  }
  const legacy=await open('GERENTE_SEDE','/empresas',{legacy:true});
@@ -131,7 +146,7 @@ try {
  assert.equal(await legacy.page.getByRole('heading',{name:'Elige una empresa'}).count(),0);
  assert.equal(legacy.requests.some(r=>r.path.includes('/platform/')),false,'responsable no llama consola de plataforma');
  assert.deepEqual(legacy.errors,[]);await legacy.ctx.close();
- const result={status:'APROBADO',legacyBranchScopeVerified:true,supportModalCrudVerified:true,roles:results,profileCaptures:results.length*2,supportCaptures:results.some(row=>row.role==='SUPER_ADMIN')?2:0,mockedApi:true,detailFailurePreservesList:results.some(row=>row.role==='SUPER_ADMIN')};
+ const result={status:'APROBADO',legacyBranchScopeVerified:true,directoryScopeEmptyVerified:results.some(row=>row.role==='GERENTE_SEDE'),supportModalCrudVerified:true,roles:results,profileCaptures:results.length*2,supportCaptures:results.some(row=>row.role==='SUPER_ADMIN')?2:0,mockedApi:true,detailFailurePreservesList:results.some(row=>row.role==='SUPER_ADMIN')};
  await writeFile('node_modules/.cache/gymvip-qa/relevance-evidence/result.json',JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
 } finally {await browser.close();}
