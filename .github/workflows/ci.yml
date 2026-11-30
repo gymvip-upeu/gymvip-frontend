@@ -55,6 +55,7 @@ jobs:
           preview_pid=$!
           trap 'kill $preview_pid' EXIT
           node scripts/qa-role-relevance.mjs
+          node scripts/qa-routing.mjs
 
       - name: Conservar evidencias de interfaz con datos simulados
         if: always()

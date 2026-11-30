@@ -30,9 +30,9 @@ test('Routing: rutas con mayúsculas y trailing slashes se normalizan de forma t
   assert.equal(resolveViewFromPath('/Cobros/'), 'memberships');
 });
 
-test('Routing: rutas desconocidas o nulas resuelven de forma segura a home', () => {
-  assert.equal(resolveViewFromPath('/ruta-inexistente'), 'home');
-  assert.equal(resolveViewFromPath('/admin/desconocido'), 'home');
+test('Routing: rutas desconocidas muestran 404 y las nulas conservan home', () => {
+  assert.equal(resolveViewFromPath('/ruta-inexistente'), 'notFound');
+  assert.equal(resolveViewFromPath('/admin/desconocido'), 'notFound');
   assert.equal(resolveViewFromPath(''), 'home');
   assert.equal(resolveViewFromPath(null), 'home');
   assert.equal(resolveViewFromPath(undefined), 'home');

@@ -38,7 +38,7 @@ Proveer la interfaz gráfica web centralizada (SPA) para la gestión operativa e
 
 ## 4. Arquitectura
 Single Page Application (SPA) basada en componentes modulares desacoplados:
-- **Enrutamiento y Guardas (`AppRoutes.jsx`):** React Router DOM v6 con rutas protegidas (`ProtectedRoute`) que evalúan autenticación y rol de usuario.
+- **Enrutamiento y Guardas:** HTML5 History API mediante `useRouteNavigation`, URLs y alias en `routeConfig` y políticas comunes de autenticación, rol y permiso en `routePolicies`. `AppRoutes` conserva los límites de sesión, primer acceso, MFA y ámbito empresarial/sede; menú y módulos utilizan las mismas políticas. No utiliza React Router DOM.
 - **Gestión de Estado Global (`contexts/`):** `AuthContext` (estado de sesión, token, claims y temporizador de inactividad) y `ThemeContext` (paleta Dark & Gold, contraste y preferencias).
 - **Plantillas y Layouts (`templates/`):** `AdminLayout` (Topbar institucional, Popover de preferencias, Drawer móvil y Sidebar canónico).
 - **Capa de Abstracción de Red (`api/`):** `httpClient.js` con inyección de cabeceras Bearer, manejo centralizado de respuestas HTTP 401, 403, 409 y propagación tipada de errores.

@@ -1,3 +1,4 @@
+import { canAccessRoute } from '../routes/routePolicies.js';
 // ==============================================================================
 
 // GYM VIP — Catálogo de Módulos y Plan de Navegación Post-Acceso
@@ -322,7 +323,7 @@ export function resolveAuthorizedModules(user) {
 
     return false;
 
-  }).map(withDestination);
+  }).map(withDestination).filter(module => canAccessRoute(user, module.targetView));
 
 }
 
