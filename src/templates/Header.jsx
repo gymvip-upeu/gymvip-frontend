@@ -3,7 +3,10 @@
 // Incluye Accesos a Notificaciones y Ajustes de Apariencia
 // ==============================================================================
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { Badge as MuiBadge } from '@mui/material';
+import { useBellNotifications } from '../components/common/useBellNotifications';
+import { gymVipDesignTokens } from '../shared/theme/gymVipMuiTheme';
 import { Icon } from '../components/common/Icons';
 import { NotificationsModal } from '../components/common/NotificationsModal';
 import { AppearanceModal } from '../components/common/AppearanceModal';
@@ -18,6 +21,9 @@ export function Header({
 }) {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
+  const bellRef = useRef(null);
+  const appearanceRef = useRef(null);
+  const feed = useBellNotifications(scope);
 
   return (
     <>
@@ -51,21 +57,23 @@ export function Header({
         {/* Acciones de Esquina Superior Derecha: Notificaciones y Apariencia */}
         <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', position: 'relative' }}>
           <button
+            ref={bellRef}
             type="button"
             className="header-icon-btn"
             onClick={() => {
               setIsNotificationsOpen((prev) => !prev);
               setIsAppearanceOpen(false);
             }}
-            aria-label="Notificaciones"
+            aria-label={`Notificaciones, ${feed.unreadCount} sin leer`}
             title="Notificaciones"
             aria-expanded={isNotificationsOpen}
             aria-haspopup="true"
           >
-            <Icon name="bell" size={19} />
+            <MuiBadge badgeContent={feed.unreadCount} color="error" max={Number.MAX_SAFE_INTEGER} overlap="circular" sx={{ '& .MuiBadge-badge': { bgcolor: gymVipDesignTokens.notificationBadge, color: 'common.white' } }}><Icon name="bell" size={19} /></MuiBadge>
           </button>
 
           <button
+            ref={appearanceRef}
             type="button"
             className="header-icon-btn"
             onClick={() => {
@@ -82,7 +90,8 @@ export function Header({
 
           {/* Panel Desplegable Anclado de Notificaciones */}
           <NotificationsModal
-            scope={scope}
+            feed={feed}
+            triggerRef={bellRef}
             isOpen={isNotificationsOpen}
             onClose={() => setIsNotificationsOpen(false)}
             onNavigate={onNavigate}
@@ -90,6 +99,8 @@ export function Header({
 
           {/* Popover Anclado de Apariencia y Preferencias Visuales */}
           <AppearanceModal
+            notifications={feed}
+            triggerRef={appearanceRef}
             isOpen={isAppearanceOpen}
             onClose={() => setIsAppearanceOpen(false)}
           />

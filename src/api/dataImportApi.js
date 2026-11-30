@@ -1,73 +1,36 @@
-// ==============================================================================
-// GYM VIP — API: dataImportApi.js
-// Cliente HTTP para el Centro de Importación y Migración Masiva Integral (Fase 5)
-// ==============================================================================
-
 import { httpClient } from './httpClient.js';
 
-export async function downloadDataImportTemplate(type = 'empty', token) {
-  const response = await httpClient(`/api/v1/data-import/templates/${type}`, {}, token);
-  if (!response.ok) {
-    throw new Error('No se pudo descargar la plantilla Excel del servidor.');
-  }
+export function importScopeQuery(scope = {}) {
+  const params = new URLSearchParams();
+  if (scope.organizationId) params.set('organizationId', scope.organizationId);
+  if (scope.branchId) params.set('branchId', scope.branchId);
+  return params.size ? `?${params}` : '';
+}
+async function read(response, fallback) {
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.message || fallback);
+  return body;
+}
+function fileBody(file, decisions) {
+  if (!file || !file.name.toLowerCase().endsWith('.xlsx') || file.size > 5 * 1024 * 1024) throw new Error('Selecciona un archivo .xlsx de hasta 5 MB.');
+  const body = new FormData(); body.append('file', file);
+  if (decisions?.length) body.append('decisions', JSON.stringify(decisions));
+  return body;
+}
+export async function downloadDataImportTemplate(type = 'empty', token, scope = {}) {
+  const response = await httpClient(`/api/v1/data-import/templates/${encodeURIComponent(type)}${importScopeQuery(scope)}`, {}, token);
+  if (!response.ok) { await read(response, 'No se pudo descargar la plantilla.'); }
   return response.blob();
 }
-
-export async function previewDataImportApi(file, token) {
-  if (!file) {
-    throw new Error('Selecciona un archivo Excel (.xlsx) o CSV para analizar.');
-  }
-  const formData = new FormData();
-  formData.append('file', file);
-
-  const response = await httpClient(
-    '/api/v1/data-import/preview',
-    {
-      method: 'POST',
-      body: formData,
-    },
-    token
-  );
-
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || 'Error al procesar la vista previa de la importación.');
-  }
-  return response.json();
+export async function previewDataImportApi(file, token, scope = {}, decisions = []) {
+  return read(await httpClient(`/api/v1/data-import/preview${importScopeQuery(scope)}`, { method: 'POST', body: fileBody(file, decisions) }, token), 'No se pudo validar el archivo.');
 }
-
-export async function confirmDataImportApi(file, mode = 'CREATE_UPDATE', decisions = [], token) {
-  if (!file) {
-    throw new Error('No se ha proporcionado el archivo para confirmar la importación.');
-  }
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('mode', mode);
-
-  if (Array.isArray(decisions) && decisions.length > 0) {
-    formData.append('decisions', JSON.stringify(decisions));
-  }
-
-  const response = await httpClient(
-    '/api/v1/data-import/confirm',
-    {
-      method: 'POST',
-      body: formData,
-    },
-    token
-  );
-
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || 'Error al persistir la importación en la base de datos.');
-  }
-  return response.json();
+export async function confirmDataImportApi(file, mode = 'CREATE_ONLY', decisions = [], token, scope = {}, previewHash, sendInvitations = false) {
+  if (!previewHash) throw new Error('Valida el archivo y sus exclusiones antes de confirmar.');
+  const body = fileBody(file, decisions); body.append('mode', mode); body.append('previewHash', previewHash);
+  body.append('sendInvitations', String(sendInvitations));
+  return read(await httpClient(`/api/v1/data-import/confirm${importScopeQuery(scope)}`, { method: 'POST', body }, token), 'No se pudo confirmar la importación.');
 }
-
-export async function getDataImportHistoryApi(token) {
-  const response = await httpClient('/api/v1/data-import/history', {}, token);
-  if (!response.ok) {
-    throw new Error('No se pudo obtener el historial de importaciones.');
-  }
-  return response.json();
+export async function getDataImportHistoryApi(token, scope = {}) {
+  return read(await httpClient(`/api/v1/data-import/history${importScopeQuery(scope)}`, {}, token), 'No se pudo cargar el historial de importaciones.');
 }

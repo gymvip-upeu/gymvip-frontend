@@ -10,6 +10,8 @@ test('configuración agrupa los destinos permitidos y reserva diagnóstico para 
   }
   assert.equal(ids('RECEPCION').includes('staff'),false);
   assert.deepEqual(ids('RECURSOS_HUMANOS'),['staff']);
+  for (const role of ['GERENTE_GENERAL', 'GERENTE_SEDE']) assert.equal(ids(role).includes('dataImport'), true, role);
+  for (const role of ['RECEPCION', 'AUDITOR_EMPRESA', 'RECURSOS_HUMANOS']) assert.equal(ids(role).includes('dataImport'), false, role);
   assert.equal(canOpenConfiguration({roles:['AUDITOR_EMPRESA']}),false);
 });
 

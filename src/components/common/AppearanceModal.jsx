@@ -21,7 +21,7 @@ function formatSavedLima(isoString) {
   })} · Lima`;
 }
 
-export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
+export function AppearanceModal({ isOpen, onClose, triggerRef = null, notifications }) {
   const { preferences, effectiveTheme, updatePreferences, resetPreferences } = useThemePreferences();
   const { user } = useAuth();
   const panelRef = useRef(null);
@@ -56,7 +56,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
 
   if (!isOpen) return null;
 
-  const currentTheme = preferences?.theme || 'dark';
+  const currentTheme = preferences?.theme || 'soft';
   const currentFontSize = preferences?.fontSize || 'system';
   const currentContrast = preferences?.contrast || 'normal';
   const currentMotion = preferences?.reducedMotion || 'system';
@@ -110,13 +110,14 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
         {/* 1. Tema Visual */}
         <section aria-labelledby="appearance-theme-title">
           <h4 id="appearance-theme-title" className="appearance-section-label">
-            Tema visual ({effectiveTheme === 'light' ? 'Claro activo' : 'Oscuro activo'})
+            Tema visual ({effectiveTheme === 'light' ? 'Claro activo' : effectiveTheme === 'soft' ? 'Oscuro suave activo' : 'Oscuro clásico activo'})
           </h4>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
             {[
-              { id: 'dark', label: 'Oscuro', icon: 'moon', desc: 'Dark & Gold' },
+              { id: 'soft', label: 'Oscuro suave', icon: 'moon', desc: 'Pizarra y oro' },
               { id: 'light', label: 'Claro', icon: 'sun', desc: 'Luminoso' },
               { id: 'system', label: 'Sistema', icon: 'monitor', desc: 'Del SO' },
+              ...(currentTheme === 'dark' ? [{ id: 'dark', label: 'Oscuro clásico', icon: 'moon', desc: 'Tu ajuste anterior' }] : []),
             ].map((opt) => {
               const isSelected = currentTheme === opt.id;
               return (
@@ -140,6 +141,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
               );
             })}
           </div>
+          <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: 8 }}>Sistema sigue el modo claro u oscuro de tu equipo. Oscuro suave usa una paleta pizarra propia.</p>
         </section>
 
         {/* 2. Tamaño de Texto (Respeta escala del sistema) */}
@@ -232,6 +234,14 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null }) {
             </div>
           </div>
         </section>
+
+        {notifications && <section aria-labelledby="appearance-notification-title">
+          <h4 id="appearance-notification-title" className="appearance-section-label">Sonido de notificaciones</h4>
+          <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginBottom: 8 }}>Solo para avisos nuevos con la sesión abierta. Requiere tu permiso y activación en este navegador.</p>
+          <button type="button" className="btn btn-secondary btn-sm" aria-pressed={preferences.notificationSound} onClick={notifications.toggleSound}>{preferences.notificationSound ? 'Desactivar sonido' : 'Activar sonido'}</button>
+          {preferences.notificationSound && <button type="button" className="btn btn-secondary btn-sm" onClick={notifications.activateSound}>Permitir sonido en esta sesión</button>}
+          {notifications.soundStatus && <p role="status" style={{ fontSize: 'var(--font-size-xs)', marginTop: 8 }}>{notifications.soundStatus}</p>}
+        </section>}
 
         {/* 4. Vista Previa en Vivo con Tokens Reales */}
         <section aria-labelledby="appearance-preview-title">

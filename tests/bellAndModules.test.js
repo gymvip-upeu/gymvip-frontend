@@ -178,3 +178,22 @@ test('BellFeed: avisos comerciales de plataforma se consultan sin empresa y sobr
   assert.equal(result.items[0].targetView, 'commercialChanges');
   assert.equal(result.requiresCompanySelection, true);
 });
+
+test('BellFeed: personal inbox is available to clients, uses server read state and deduplicates commercial notice UUIDs', async () => {
+  const user = { roles: ['ADMIN_EMPRESA'], organizationId: 'org' };
+  const result = await fetchBellNotificationFeed({ token: 'session', user, sourcesToLoad: ['inbox', 'commercialChanges'], adapters: {
+    listInbox: async () => [{ id: 'same', title: 'Condiciones', category: 'CONDICIONES_COMERCIALES', isRead: true }, { id: 'new', title: 'Aviso', isRead: false }, { id: 'archived', archived: true }],
+    listCommercialNotices: async () => [{ id: 'same', title: 'Condiciones' }],
+  } });
+  assert.equal(result.items.length, 2);
+  assert.equal(countUnreadNotifications(result.items, new Set()), 1);
+  const client = await fetchBellNotificationFeed({ token: 'client', user: { roles: ['CLIENTE'] }, adapters: { listInbox: async () => [{ id: 'client-notice', title: 'Aviso personal', isRead: false }] } });
+  assert.equal(client.items.length, 1); assert.equal(client.items[0].inboxId, 'client-notice');
+});
+test('BellFeed: follows order and coverage pagination so unread count includes entries beyond preview pages', async () => {
+  const result = await fetchBellNotificationFeed({ token: 'session', user: { roles: ['RECEPCION'] }, sourcesToLoad: ['orders', 'coverage'], adapters: {
+    listAdminOrdersApi: async ({ page }) => ({ content: [{ id: `order-${page}` }], totalPages: 3, last: page === 2 }),
+    listCoverage: async ({ page }) => ({ content: [{ clientId: `client-${page}` }], totalPages: 2, last: page === 1 }),
+  } });
+  assert.equal(countUnreadNotifications(result.items, new Set()), 5);
+});

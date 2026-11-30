@@ -1,0 +1,30 @@
+/* Soft dark uses slate surfaces; System continues to follow the operating system. */
+[data-theme="soft"] {
+  color-scheme: dark;
+  --color-bg: #20252D;
+  --color-surface-panel: #2A313C;
+  --color-surface-elevated: #343E4B;
+  --color-surface-input: #242B35;
+  --color-border: #596473;
+  --color-border-focus: #E6C56F;
+  --color-gold: #E6C56F;
+  --color-gold-hover: #F0D797;
+  --color-gold-subtle: rgb(230 197 111 / 12%);
+  --color-gold-border: rgb(230 197 111 / 40%);
+  --color-text-primary: #F7F4ED;
+  --color-text-secondary: #C6CBD3;
+  --color-text-muted: #B3BCC9;
+  --color-success: #6ED4AC;
+  --color-warning: #F3CB77;
+  --color-danger: #FF8B91;
+}
+[data-theme="soft"] .app-header,
+[data-theme="soft"] .app-sidebar,
+[data-theme="soft"] .notifications-dropdown-panel,
+[data-theme="soft"] .appearance-dropdown-panel { background: var(--color-surface-panel); }
+[data-theme="soft"] .sidebar-bottom,
+[data-theme="soft"] .notifications-dropdown-header,
+[data-theme="soft"] .notifications-footer,
+[data-theme="soft"] .appearance-dropdown-header,
+[data-theme="soft"] .appearance-dropdown-footer { background: var(--color-surface-elevated); }
+[data-theme="soft"][data-contrast="high"] { --color-border: #E2E8F0; --color-text-primary: #FFFFFF; --color-text-secondary: #EDF0F5; --color-text-muted: #D8DEE8; }

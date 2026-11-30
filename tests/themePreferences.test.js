@@ -56,7 +56,7 @@ test('ThemePreferences: sanea valores desconocidos a defaults seguros incluyendo
   const invalid = { theme: 'neon-cyberpunk', fontSize: 'giant', contrast: 'ultra', reducedMotion: 'fast', savedAt: 123 };
   const sanitized = sanitizeUiPreferences(invalid);
 
-  assert.equal(sanitized.theme, 'dark');
+  assert.equal(sanitized.theme, 'soft');
   assert.equal(sanitized.fontSize, 'system');
   assert.equal(sanitized.contrast, 'normal');
   assert.equal(sanitized.reducedMotion, 'system');
@@ -67,4 +67,11 @@ test('ThemePreferences: cuenta invitado o no autenticada usa clave default sin c
   assert.equal(getUiPreferencesStorageKey(null), 'gymvip_ui_preferences_default');
   assert.equal(getUiPreferencesStorageKey(undefined), 'gymvip_ui_preferences_default');
   assert.equal(getUiPreferencesStorageKey('   '), 'gymvip_ui_preferences_default');
+});
+
+test('ThemePreferences: soft dark is distinct from OS theme and sound defaults to explicit opt-out', () => {
+  assert.equal(sanitizeUiPreferences({ theme: 'soft' }).theme, 'soft');
+  assert.equal(sanitizeUiPreferences({ theme: 'system' }).theme, 'system');
+  assert.equal(sanitizeUiPreferences({ notificationSound: 'true' }).notificationSound, false);
+  assert.equal(sanitizeUiPreferences({ notificationSound: true }).notificationSound, true);
 });

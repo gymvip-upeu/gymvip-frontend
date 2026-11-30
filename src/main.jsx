@@ -5,6 +5,7 @@ import './index.css';
 import './themes/plans.css';
 import './themes/members.css';
 import './themes/catalog.css';
+import './themes/appearance.css';
 import { initSentry } from './config/sentry';
 
 // Inicialización centralizada de observabilidad con Sentry

@@ -10,12 +10,15 @@ import editPlanIcon from '../../assets/icons/edit-assigned-plan.svg';
 import MemberEditor from '../../components/members/MemberEditor';
 import MemberSale from '../../components/members/MemberSale';
 import MemberCredentials from '../../components/members/MemberCredentials';
+import CredentialRecoveryDialog from '../../components/common/CredentialRecoveryDialog';
+import { hasPermission } from '../../services/permissionsService';
 import MemberConfirmation from '../../components/members/MemberConfirmation';
 import { planTypeLabel, utcDateLabel, utcTimeLabel, dateLabel, methodLabel, stateLabel, periodState } from '../../components/members/memberUtils';
 import { formatCurrencyPen } from '../../utils/formatters';
 
 export default function MemberProfilePage({ clientId, onBack, onChanged }) {
-  const { token, isBusinessExecutive } = useAuth();
+  const { token, user, isBusinessExecutive } = useAuth();
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const isExecutive = isBusinessExecutive();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -120,7 +123,9 @@ export default function MemberProfilePage({ clientId, onBack, onChanged }) {
               <div><strong className="member-gold">{formatCurrencyPen(data.totalPaidPen)}</strong><span>Total pagado</span></div>
             </div>
 
+            {recoveryOpen && <CredentialRecoveryDialog key={`${token}:${clientId}`} target={{id:clientId,label:data.client.fullName,kind:'member'}} onClose={() => setRecoveryOpen(false)} />}
             <div className="member-profile-actions">
+              {data.hasAppAccess && hasPermission(user, 'members.update') && <Button variant="secondary" onClick={() => setRecoveryOpen(true)}>Ayudar con el acceso</Button>}
               <Button
                 variant="primary"
                 disabled={data.client.status !== 'ACTIVO'}

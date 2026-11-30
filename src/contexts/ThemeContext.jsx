@@ -27,19 +27,22 @@ function resolveEffectiveTheme(themePreference) {
   if (themePreference === 'system' && typeof window !== 'undefined' && window.matchMedia) {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  return themePreference === 'light' ? 'light' : 'dark';
+  return themePreference === 'light' ? 'light' : themePreference === 'soft' ? 'soft' : 'dark';
 }
 
 export function ThemeProvider({ children }) {
   const { user } = useAuth();
-  const [preferences, setPreferences] = useState(() => loadPreferences(user?.email));
+  const account = user?.email || '';
+  const [stored, setStored] = useState(() => ({ account, preferences: loadPreferences(account) }));
+  const preferences = stored.account === account ? stored.preferences : loadPreferences(account);
+  const setPreferences = useCallback(value => setStored(prev => ({ account, preferences: typeof value === 'function' ? value(prev.account === account ? prev.preferences : loadPreferences(account)) : value })), [account]);
   const [effectiveTheme, setEffectiveTheme] = useState(() => resolveEffectiveTheme(loadPreferences(user?.email).theme));
 
   useEffect(() => {
     const loaded = loadPreferences(user?.email);
     setPreferences(loaded);
     setEffectiveTheme(resolveEffectiveTheme(loaded.theme));
-  }, [user?.email]);
+  }, [user?.email, setPreferences]);
 
   const persistPreferences = useCallback((nextPrefs) => {
     try {
@@ -60,7 +63,7 @@ export function ThemeProvider({ children }) {
       persistPreferences(updated);
       return updated;
     });
-  }, [persistPreferences]);
+  }, [persistPreferences, setPreferences]);
 
   const resetPreferences = useCallback(() => {
     const resetState = {
@@ -69,7 +72,7 @@ export function ThemeProvider({ children }) {
     };
     persistPreferences(resetState);
     setPreferences(resetState);
-  }, [persistPreferences]);
+  }, [persistPreferences, setPreferences]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;

@@ -7,6 +7,8 @@ import React, { useState, useEffect } from 'react';
 import { navigationItemMatches } from '../services/configurationNavigation';
 import { IconButton, Tooltip } from '@mui/material';
 import { Icon } from '../components/common/Icons';
+import ProfileImage from '../pages/profile/ProfileImage';
+import { useAuth } from '../contexts/AuthContext';
 import { getReadableRoleLabel, getUserDisplayName, getUserInitials } from '../services/moduleCatalog';
 
 export function Sidebar({
@@ -23,6 +25,7 @@ export function Sidebar({
   onOpenProfile,
   onLogout,
 }) {
+  const { token } = useAuth();
   const [menuQuery, setMenuQuery] = useState('');
 
   const [expandedGroups, setExpandedGroups] = useState(() => {
@@ -230,7 +233,7 @@ export function Sidebar({
             >
               <span className="session-avatar-initials" aria-hidden="true">
                 {user?.avatarUrl ? (
-                  <img src={user.avatarUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                  <ProfileImage key={`${token}:${user.updatedAt || ''}`} src={user.avatarUrl} token={token} alt="" sx={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
                 ) : (
                   initials
                 )}

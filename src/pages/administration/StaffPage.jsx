@@ -18,6 +18,8 @@ import { Icon } from '../../components/common/Icons';
 import { VipTabBar } from '../../components/common/VipTabBar';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState';
 import StaffModal from '../../components/modals/StaffModal';
+import CredentialRecoveryDialog from '../../components/common/CredentialRecoveryDialog';
+import { IconButton, Tooltip } from '@mui/material';
 
 const PAGE_SIZE = 6;
 const PRIVILEGED_ROLES = ['SUPER_ADMIN', 'SOPORTE_PLATAFORMA', 'ADMIN_EMPRESA'];
@@ -57,6 +59,7 @@ export default function StaffPage({ scope, onNavigate }) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [page, setPage] = useState(1);
 
+  const [recoveryTarget, setRecoveryTarget] = useState(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState(null);
   const [inspectAccount, setInspectAccount] = useState(null);
@@ -290,6 +293,9 @@ export default function StaffPage({ scope, onNavigate }) {
                           </td>
                           <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                              {!isCurrent && isActive && acc.roles?.every(role => assignableRoles.some(allowed => allowed.code === role || role === 'GERENTE' && allowed.code === 'GERENTE_GENERAL')) && (
+                                <Tooltip title="Enviar enlace de recuperación"><IconButton color="primary" aria-label={`Ayudar a recuperar acceso de ${acc.email}`} onClick={() => setRecoveryTarget({id:acc.id,label:acc.email,kind:'staff'})}><Icon name="refresh" size={18} /></IconButton></Tooltip>
+                              )}
                               {!isCurrent && isActive && canManagePrivilegedRoles && (
                                 <Button variant="secondary" onClick={() => {
                                   setPrivilegedError(null);
@@ -497,6 +503,7 @@ export default function StaffPage({ scope, onNavigate }) {
         <StaffModal scope={scope} token={token} assignableRoles={assignableRoles} onClose={() => setIsCreateOpen(false)} onSuccess={handleCreateSuccess} />
       )}
 
+      {recoveryTarget && <CredentialRecoveryDialog key={`${token}:${scope?.organizationId}:${scope?.branchId}:${recoveryTarget.id}`} target={recoveryTarget} onClose={() => setRecoveryTarget(null)} />}
       {/* Editar Usuario + Cambiar Rol integrado */}
       {editingProfile && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="staff-edit-title">
