@@ -5,34 +5,10 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from './AuthContext';
+import { DEFAULT_UI_PREFERENCES, getUiPreferencesStorageKey, sanitizeUiPreferences } from '../services/uiPreferences';
+export { DEFAULT_UI_PREFERENCES, getUiPreferencesStorageKey, sanitizeUiPreferences } from '../services/uiPreferences';
 
 const ThemeContext = createContext(null);
-
-export const DEFAULT_UI_PREFERENCES = {
-  theme: 'dark', // 'dark' | 'light' | 'system'
-  fontSize: 'system', // 'system' | 'normal' | 'large'
-  contrast: 'normal', // 'normal' | 'high'
-  reducedMotion: 'system', // 'system' | 'reduce' | 'normal'
-  savedAt: null,
-};
-
-export function getUiPreferencesStorageKey(email) {
-  if (email && typeof email === 'string' && email.trim()) {
-    return `gymvip_ui_preferences_${email.trim().toLowerCase()}`;
-  }
-  return 'gymvip_ui_preferences_default';
-}
-
-export function sanitizeUiPreferences(raw) {
-  if (!raw || typeof raw !== 'object') return { ...DEFAULT_UI_PREFERENCES };
-  return {
-    theme: ['dark', 'light', 'system'].includes(raw.theme) ? raw.theme : DEFAULT_UI_PREFERENCES.theme,
-    fontSize: ['system', 'normal', 'large'].includes(raw.fontSize) ? raw.fontSize : DEFAULT_UI_PREFERENCES.fontSize,
-    contrast: ['normal', 'high'].includes(raw.contrast) ? raw.contrast : DEFAULT_UI_PREFERENCES.contrast,
-    reducedMotion: ['system', 'reduce', 'normal'].includes(raw.reducedMotion) ? raw.reducedMotion : DEFAULT_UI_PREFERENCES.reducedMotion,
-    savedAt: typeof raw.savedAt === 'string' && raw.savedAt.trim() ? raw.savedAt : null,
-  };
-}
 
 function loadPreferences(email) {
   try {

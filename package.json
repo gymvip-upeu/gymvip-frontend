@@ -10,7 +10,8 @@
     "build": "vite build",
     "check": "npm run lint && npm test && npm run build",
     "preview": "vite preview",
-    "test:membership": "node --experimental-vm-modules --test tests/membershipApi.test.js"
+    "test:membership": "node --experimental-vm-modules --test tests/membershipApi.test.js",
+    "postbuild": "node scripts/verify-production-artifacts.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
