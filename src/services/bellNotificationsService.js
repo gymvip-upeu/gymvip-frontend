@@ -17,6 +17,18 @@ function canOperateBellRole(user) {
   return (user?.roles || []).some((role) => OPERATIONAL_BELL_ROLES.has(normalizeRoleCode(role)));
 }
 
+async function allPages(fetchPage) {
+  const items = []; let page = 0;
+  while (true) {
+    const payload = await fetchPage(page);
+    const content = Array.isArray(payload) ? payload : payload?.content || [];
+    items.push(...content);
+    if (!content.length || Array.isArray(payload) || payload?.last !== false && !(payload?.totalPages > page + 1)) break;
+    page += 1;
+  }
+  return { content: items };
+}
+
 export function getSeenAlertsStorageKey(email) {
   if (email && typeof email === 'string' && email.trim()) {
     return `gymvip_seen_alerts_${email.trim().toLowerCase()}`;
@@ -96,6 +108,9 @@ export async function fetchBellNotificationFeed({
   const requiresCompanySelection = isGlobalPlatformActor(user) && !organizationId;
 
   const enabledSources = [];
+  if (user && typeof adapters.listInbox === 'function' && (!sourcesToLoad || sourcesToLoad.includes('inbox'))) {
+    enabledSources.push({ key: 'inbox', label: 'Bandeja personal', run: () => adapters.listInbox(token) });
+  }
   if (caps.canSeeSupport && typeof adapters.listSupportTickets === 'function' && (!sourcesToLoad || sourcesToLoad.includes('support'))) {
     enabledSources.push({ key: 'support', label: 'Solicitudes de soporte', run: () => adapters.listSupportTickets(token) });
   }
@@ -117,14 +132,14 @@ export async function fetchBellNotificationFeed({
     enabledSources.push({
       key: 'orders',
       label: 'Pedidos por verificar',
-      run: () => adapters.listAdminOrdersApi({ status: 'PAGADO_POR_VERIFICAR', page: 0, size: 5, ...(organizationId ? { organizationId } : {}), ...(branchId ? { branchId } : {}) }, token),
+      run: () => allPages(page => adapters.listAdminOrdersApi({ status: 'PAGADO_POR_VERIFICAR', page, size: 100, ...(organizationId ? { organizationId } : {}), ...(branchId ? { branchId } : {}) }, token)),
     });
   }
   if (!requiresCompanySelection && caps.canSeeCoverage && (!sourcesToLoad || sourcesToLoad.includes('coverage'))) {
     enabledSources.push({
       key: 'coverage',
       label: 'Vigencias por vencer',
-      run: () => adapters.listCoverage({ state: 'ALERTAS', page: 0, size: 6, ...(organizationId ? { organizationId } : {}), ...(branchId ? { branchId } : {}) }, token),
+      run: () => allPages(page => adapters.listCoverage({ state: 'ALERTAS', page, size: 100, ...(organizationId ? { organizationId } : {}), ...(branchId ? { branchId } : {}) }, token)),
     });
   }
 
@@ -135,6 +150,8 @@ export async function fetchBellNotificationFeed({
   const settled = await Promise.allSettled(enabledSources.map((src) => src.run()));
 
   const commercialItems = [];
+  const inboxItems = [];
+  let inboxUnreadCount = null;
   const supportItems = [];
   const classItems = [];
   const orderItems = [];
@@ -158,6 +175,14 @@ export async function fetchBellNotificationFeed({
     succeededSources.push(source.key);
     const payload = result.value;
 
+    if (source.key === 'inbox') {
+      if (Number.isSafeInteger(payload?.unreadCount) && payload.unreadCount >= 0) inboxUnreadCount = payload.unreadCount;
+      for (const item of Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : []) {
+        if (item.archived) continue;
+        inboxItems.push({ id: `inbox_${item.id}`, inboxId: item.id, isRead: item.isRead === true, source: 'inbox', kind: 'INBOX', title: item.title || 'Aviso personal', subtitle: item.message || '', badgeLabel: item.category || 'Aviso', badgeVariant: 'gold', detail: formatLimaDateTime(item.createdAt), targetView: item.category === 'SOPORTE' ? 'support' : item.category === 'CONDICIONES_COMERCIALES' ? 'commercialChanges' : undefined, actionLabel: 'Revisar' });
+      }
+    }
+
     if (source.key === 'support') {
       for (const item of Array.isArray(payload) ? payload : []) {
         const activity = item.updatedAt || item.createdAt;
@@ -175,7 +200,8 @@ export async function fetchBellNotificationFeed({
     if (source.key === 'commercialChanges') {
       for (const item of Array.isArray(payload) ? payload : []) {
         commercialItems.push({
-          id: 'commercial_' + item.id,
+          id: 'inbox_' + item.id,
+          inboxId: item.id,
           source: 'commercialChanges',
           kind: 'COMMERCIAL',
           title: item.title || 'Actualización de condiciones comerciales',
@@ -257,12 +283,16 @@ export async function fetchBellNotificationFeed({
     }
   });
 
+  const inboxIds = new Set(inboxItems.map(item => String(item.inboxId)));
+  const uniqueCommercial = commercialItems.filter(item => !inboxIds.has(String(item.inboxId)));
+  const uniqueClasses = classItems.filter(item => !inboxIds.has(item.id.slice('class_'.length)));
   return {
-    items: [...supportItems, ...commercialItems, ...classItems, ...orderItems, ...coverageItems],
+    items: [...inboxItems, ...supportItems, ...uniqueCommercial, ...uniqueClasses, ...orderItems, ...coverageItems],
     sourceErrors,
     failedSources,
     succeededSources,
     requiresCompanySelection,
+    inboxUnreadCount,
   };
 }
 
@@ -274,5 +304,5 @@ export function mergePartialRetryFeed(previousItems, failedSourceKeys, retryResu
 
 export function countUnreadNotifications(items, seenIdsSet) {
   if (!Array.isArray(items) || items.length === 0) return 0;
-  return items.filter((item) => item?.id && !seenIdsSet.has(item.id)).length;
+  return new Set(items.filter((item) => item?.id && !item.isRead && !seenIdsSet.has(item.id)).map(item => item.id)).size;
 }

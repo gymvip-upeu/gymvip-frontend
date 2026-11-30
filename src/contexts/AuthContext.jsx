@@ -3,6 +3,8 @@ import { authenticate, signOut, verifyMfaChallenge, isAdminUser, isGerenteUser, 
 import { registerUnauthorizedHandler } from '../api/httpClient';
 import { setSentryUser, clearSentryUser } from '../config/sentry';
 import { SESSION_KEY, readSession, sessionHasEnded } from '../services/browserSession';
+import { getCurrentUserApi } from '../api/authApi';
+import { mergeOwnProfile } from '../services/ownProfileSession';
 
 const AuthContext = createContext(null);
 const USER_ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
@@ -59,6 +61,18 @@ export function AuthProvider({ children }) {
   }, [logout]);
 
   const activeToken = session?.token;
+  const updateOwnProfile = useCallback((profile, token) => {
+    const merged = mergeOwnProfile(readSession(localStorage), token, profile);
+    if (!merged) return;
+    localStorage.setItem(SESSION_KEY, JSON.stringify(merged));
+    setSession(current => current?.token === token ? mergeOwnProfile(current, token, profile) || current : current);
+  }, []);
+  useEffect(() => {
+    if (!activeToken) return undefined;
+    let active = true;
+    getCurrentUserApi(activeToken).then(profile => { if (active) updateOwnProfile(profile, activeToken); }).catch(() => {});
+    return () => { active = false; };
+  }, [activeToken, updateOwnProfile]);
 
   useEffect(() => {
     if (!activeToken) return undefined;
@@ -160,6 +174,7 @@ export function AuthProvider({ children }) {
     loading,
     login,
     verifyMfaLogin,
+    updateOwnProfile,
     cancelMfaChallenge,
     logout: () => logout(activeToken),
     isAdmin: () => isAdminUser(user),

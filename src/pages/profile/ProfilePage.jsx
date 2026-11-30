@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   Card,
@@ -14,6 +13,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import ProfileIdentity from './ProfileIdentity';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePreferences } from '../../contexts/PreferencesContext';
 import { getCurrentUserApi, updateCurrentUserApi } from '../../api/authApi';
@@ -38,10 +38,10 @@ const roleLabels = {
 };
 
 const panelSx = {
-  bgcolor: 'var(--color-bg-card)',
+  bgcolor: 'background.paper',
   borderColor: 'var(--color-border)',
   color: 'var(--color-text-primary)',
-  boxShadow: 'var(--shadow-sm)',
+  boxShadow: 'none',
 };
 
 const labelSx = { color: 'var(--color-text-muted)', letterSpacing: '.04em' };
@@ -80,7 +80,7 @@ function Detail({ label, value }) {
 }
 
 export default function ProfilePage({ embedded = false, memberData = null, onClose }) {
-  const { token, user, logout } = useAuth();
+  const { token, user, logout, updateOwnProfile } = useAuth();
   const { showGuides, setShowGuides, resetGuides, syncing: savingGuides } = usePreferences();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -136,6 +136,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
         token
       );
       setProfile(updated);
+      updateOwnProfile(updated, token);
       setEditOpen(false);
       setSuccess('Tus datos personales fueron actualizados correctamente.');
     } catch (err) {
@@ -194,7 +195,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
   const coverage = memberData?.coverage;
   const activePeriod =
     memberData?.periods?.find((period) => !period.cancelled_at_utc && period.paid) || memberData?.periods?.[0];
-  const fullName = [person?.firstName, person?.lastName].filter(Boolean).join(' ') || profile?.email || user?.email;
+  const fullName = [person?.firstName, person?.lastName].filter(Boolean).join(' ') || 'Tu perfil';
   const rawRoles = profile?.roles || user?.roles || [];
   const roles = rawRoles
     .map((role) => (typeof role === 'string' ? role.replace(/^ROLE_/, '') : String(role?.authority || '').replace(/^ROLE_/, '')))
@@ -207,7 +208,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
     .toUpperCase();
 
   return (
-    <Box sx={{ maxWidth: 1050, mx: 'auto', py: embedded ? 1 : 2, color: 'var(--color-text-primary)' }}>
+    <Box sx={{ maxWidth: 1120, mx: 'auto', py: embedded ? 1 : 2, color: 'text.primary' }}>
       {embedded && <Button variant="outlined" onClick={onClose} sx={{ mb: 3 }}>Volver</Button>}
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
@@ -220,62 +221,16 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
         </Alert>
       )}
 
-      <Stack useFlexGap spacing={{ xs: 3, md: 4 }}>
+      <Stack useFlexGap spacing={3}>
         <Card variant="outlined" sx={panelSx}>
-          <CardContent sx={{ p: { xs: 2.2, sm: 3.2 } }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5} alignItems={{ sm: 'center' }}>
-              <Avatar
-                sx={{
-                  width: 82,
-                  height: 82,
-                  bgcolor: 'var(--color-gold)',
-                  color: '#111318',
-                  border: '3px solid rgba(212,175,55,0.45)',
-                  fontSize: 28,
-                  fontWeight: 900,
-                }}
-              >
-                {initials}
-              </Avatar>
-              <Box flex={1}>
-                <Typography variant="h5" sx={{ color: 'var(--color-text-primary)', fontWeight: 800 }}>
-                  {fullName}
-                </Typography>
-                <Typography sx={{ color: 'var(--color-text-secondary)' }}>
-                  {profile?.email || person?.email || user?.email}
-                </Typography>
-                <Stack direction="row" gap={1} mt={1.5} sx={{ flexWrap: 'wrap' }}>
-                  {roles.map((role) => (
-                    <Chip
-                      key={role}
-                      label={roleLabels[role] || role}
-                      sx={{
-                        color: 'var(--color-gold)',
-                        borderColor: 'rgba(212,175,55,0.5)',
-                        bgcolor: 'rgba(212,175,55,0.1)',
-                        fontWeight: 600,
-                      }}
-                      variant="outlined"
-                    />
-                  ))}
-                  <Chip
-                    label={person?.status || profile?.status || 'ACTIVO'}
-                    sx={{
-                      bgcolor: 'rgba(16,185,129,0.15)',
-                      color: 'var(--color-success)',
-                      border: '1px solid rgba(16,185,129,0.35)',
-                      fontWeight: 700,
-                    }}
-                  />
-                </Stack>
-              </Box>
-            </Stack>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
+            <ProfileIdentity profile={profile} person={person} fullName={fullName} initials={initials} roles={roles} roleLabels={roleLabels} token={token} editable={!memberData && Boolean(profile)} logout={logout} onProfileChange={setProfile} onAvatarSaved={avatarUrl => updateOwnProfile({avatarUrl,updatedAt:new Date().toISOString()},token)} />
           </CardContent>
         </Card>
 
         <Card variant="outlined" sx={panelSx}>
-          <CardContent sx={{ p: { xs: 2.2, sm: 3 } }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} gap={2} justifyContent="space-between" alignItems={{ sm: 'center' }} mb={2}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2 }}>
               <Typography variant="h6" sx={{ color: 'var(--color-gold)', fontWeight: 800 }}>
                 Datos personales
               </Typography>
@@ -363,11 +318,11 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
 
         {memberData && (
           <Card variant="outlined" sx={{ ...panelSx, borderColor: 'rgba(212,175,55,0.5)' }}>
-            <CardContent sx={{ p: { xs: 2.2, sm: 3 } }}>
+            <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={2} mb={2}>
                 <Box>
                   <Typography variant="overline" sx={{ color: 'var(--color-gold)' }}>
-                    MEMBRESÍA ACTUAL
+                    Membresía actual
                   </Typography>
                   <Typography variant="h5" sx={{ color: 'var(--color-text-primary)', fontWeight: 900 }}>
                     {coverage?.planName || 'Sin plan asignado'}
@@ -405,7 +360,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
         )}
 
         <Card variant="outlined" sx={panelSx}>
-          <CardContent sx={{ p: { xs: 2.2, sm: 3 } }}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
               <Box>
                 <Typography variant="h6" sx={{ color: 'var(--color-gold)', fontWeight: 800 }}>
@@ -439,14 +394,14 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
 
         {!embedded && (
           <Card variant="outlined" sx={panelSx}>
-            <CardContent sx={{ p: { xs: 2.2, sm: 3 } }}>
+            <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
                 <Box>
                   <Typography variant="h6" sx={{ color: 'var(--color-gold)', fontWeight: 800 }}>
-                    Autenticación Multifactor (MFA TOTP)
+                    Verificación en dos pasos
                   </Typography>
                   <Typography sx={{ color: 'var(--color-text-secondary)' }}>
-                    Protege cuentas privilegiadas mediante app autenticadora RFC 6238 y códigos de recuperación.
+                    Añade una capa de protección con una aplicación autenticadora y códigos de recuperación.
                   </Typography>
                 </Box>
                 {!profile?.mfaEnabled && !mfaSetup && (
@@ -530,7 +485,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
         )}
 
         <Card variant="outlined" sx={panelSx}>
-          <CardContent sx={{ p: { xs: 2.2, sm: 3 } }}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               justifyContent="space-between"

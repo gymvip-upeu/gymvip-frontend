@@ -169,7 +169,7 @@ export function AppRoutes() {
       setAccessError('Acceso Denegado (403): La gestión de personal está reservada para Gerentes y Administradores.');
       return;
     }
-    if (viewId === 'dataImport' && !isAdmin()) {
+    if (viewId === 'dataImport' && !hasPermission(user, 'members.import')) {
       setAccessError('Acceso Denegado (403): La importación masiva y ETL está reservada exclusivamente para el Administrador de Sistemas TI.');
       return;
     }
@@ -235,7 +235,7 @@ export function AppRoutes() {
         window.history.replaceState({ view: 'home' }, '', '/inicio');
         return;
       }
-      if (nextView === 'dataImport' && !isAdmin()) {
+      if (nextView === 'dataImport' && !hasPermission(user, 'members.import')) {
         setAccessError('Acceso Denegado (403): La importación masiva está reservada para Administradores de Sistemas TI.');
         setCurrentView('home');
         window.history.replaceState({ view: 'home' }, '', '/inicio');
@@ -398,7 +398,7 @@ export function AppRoutes() {
             {currentView === 'commercialChanges' && (canManageCommercialTerms ? <CommercialChangesPage scope={activeScope} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN', 'ADMIN_EMPRESA']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'reports' && (canReadReports ? <ReportsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'AUDITOR']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'incidents' && (canReadIncidents ? <IncidentsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'AUDITOR']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'dataImport' && (isAdmin() ? <DataImportPage onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN (Soporte TI)']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'dataImport' && (hasPermission(user, 'members.import') ? <DataImportPage scope={activeScope} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN (Soporte TI)']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'platformDashboard' && (isSuperAdmin ? <PlatformDashboardPage company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'platformRequests' && (isSuperAdmin ? <CompanyRequestsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'platformLicenses' && (isSuperAdmin ? <LicensesCommissionsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}

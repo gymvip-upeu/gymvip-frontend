@@ -1,6 +1,7 @@
 import { createTheme } from '@mui/material/styles';
 
 export const gymVipDesignTokens = {
+  notificationBadge: '#D92D3A',
   dark: {
     bgCanvas: '#0B0D12',
     bgSurface: '#141822',
@@ -35,6 +36,13 @@ export const gymVipDesignTokens = {
     error: '#B91C1C',
     info: '#1D4ED8',
   },
+  soft: {
+    bgCanvas: '#20252D', bgSurface: '#2A313C', bgElevated: '#343E4B',
+    goldPrimary: '#E6C56F', goldLight: '#F0D797', goldDark: '#C5A44C',
+    textPrimary: '#F7F4ED', textSecondary: '#C6CBD3', contrastOnGold: '#20252D',
+    borderSubtle: '#596473', borderStrong: '#E2E8F0',
+    success: '#6ED4AC', warning: '#F3CB77', error: '#FF8B91', info: '#8DBBFF',
+  },
   palette: {
     bgCanvas: '#0B0D12',
     bgSurface: '#141822',
@@ -56,7 +64,7 @@ export const gymVipDesignTokens = {
 export function createGymVipMuiTheme(mode = 'dark', contrast = 'normal') {
   const isLight = mode === 'light';
   const isHighContrast = contrast === 'high';
-  const tokens = isLight ? gymVipDesignTokens.light : gymVipDesignTokens.dark;
+  const tokens = gymVipDesignTokens[mode] || gymVipDesignTokens.dark;
   const borderColor = isHighContrast ? tokens.borderStrong : tokens.borderSubtle;
 
   return createTheme({

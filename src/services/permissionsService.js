@@ -29,6 +29,7 @@ const AUDITOR_PERMS = [
 
 const MANAGER_BRANCH_PERMS = [
   ...RECEPTION_PERMS,
+  'members.import',
   'inventory.adjust', 'inventory.transfer', 'supplements.stock.receive', 'supplements.stock.adjust', 'training.exercises.edit', 'training.classes.notifications', 'training.routines.create', 'training.routines.assign',
   'training.progress.read', 'training.classes.manage', 'reports.read', 'reports.export',
   'incidents.read', 'incidents.manage', 'employees.read', 'employees.create', 'employees.assign_role', 'communications.configure',
