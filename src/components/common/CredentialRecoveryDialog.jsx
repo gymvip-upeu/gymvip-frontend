@@ -21,7 +21,10 @@ export default function CredentialRecoveryDialog({ target, onClose }) {
     setBusy(true); setError('');
     controller.current = new AbortController();
     try {
-      const response = await httpClient(`/api/v1/security/${target.kind === 'member' ? 'members' : 'accounts'}/${encodeURIComponent(target.id)}/recovery`, {
+      const query = new URLSearchParams();
+      if(target.organizationId) query.set('organizationId',target.organizationId);
+      if(target.branchId) query.set('branchId',target.branchId);
+      const response = await httpClient(`/api/v1/security/${target.kind === 'member' ? 'members' : 'accounts'}/${encodeURIComponent(target.id)}/recovery${query.size ? '?' + query : ''}`, {
         method: 'POST', body: JSON.stringify({ password, reason }), signal: controller.current.signal,
       }, token);
       const body = await response.json().catch(() => ({}));
@@ -37,8 +40,8 @@ export default function CredentialRecoveryDialog({ target, onClose }) {
         <DialogContentText>Se enviará un enlace de un solo uso al correo registrado de {target.label}. La persona creará su propia contraseña. La solicitud quedará en el historial de seguridad.</DialogContentText>
         {error && <Alert severity="error">{error}</Alert>}
         {success ? <Alert severity="success">{success}</Alert> : <>
-          <TextField name="reason" label="Motivo de la solicitud" required multiline minRows={2} inputProps={{ minLength: 8, maxLength: 800 }} disabled={busy} autoFocus />
-          <TextField name="password" label="Tu contraseña actual" type="password" autoComplete="current-password" required disabled={busy} inputProps={{ maxLength: 200 }} helperText="Confirma tu identidad para autorizar esta acción." />
+          <TextField name="reason" label="Motivo de la solicitud" required multiline minRows={2} slotProps={{ htmlInput: { minLength: 8, maxLength: 800 } }} disabled={busy} autoFocus />
+          <TextField name="password" label="Tu contraseña actual" type="password" autoComplete="current-password" required disabled={busy} slotProps={{ htmlInput: { maxLength: 200 } }} helperText="Confirma tu identidad para autorizar esta acción." />
         </>}
       </Stack></DialogContent>
       <DialogActions sx={{ p: 3 }}><Button onClick={onClose} disabled={busy}>{success ? 'Cerrar' : 'Cancelar'}</Button>

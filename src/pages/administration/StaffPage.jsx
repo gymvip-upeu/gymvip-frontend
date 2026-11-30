@@ -294,7 +294,7 @@ export default function StaffPage({ scope, onNavigate }) {
                           <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                               {!isCurrent && isActive && acc.roles?.every(role => assignableRoles.some(allowed => allowed.code === role || role === 'GERENTE' && allowed.code === 'GERENTE_GENERAL')) && (
-                                <Tooltip title="Enviar enlace de recuperación"><IconButton color="primary" aria-label={`Ayudar a recuperar acceso de ${acc.email}`} onClick={() => setRecoveryTarget({id:acc.id,label:acc.email,kind:'staff'})}><Icon name="refresh" size={18} /></IconButton></Tooltip>
+                                <Tooltip title="Enviar enlace de recuperación"><IconButton color="primary" aria-label={`Ayudar a recuperar acceso de ${acc.email}`} onClick={() => setRecoveryTarget({id:acc.id,label:acc.email,kind:'staff',organizationId:scope?.organizationId,branchId:scope?.branchId})}><Icon name="refresh" size={18} /></IconButton></Tooltip>
                               )}
                               {!isCurrent && isActive && canManagePrivilegedRoles && (
                                 <Button variant="secondary" onClick={() => {

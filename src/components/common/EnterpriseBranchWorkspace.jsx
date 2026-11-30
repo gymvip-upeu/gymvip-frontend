@@ -41,7 +41,7 @@ export default function EnterpriseBranchWorkspace({ scope, onNavigate, children,
   useEffect(() => {
     if (!loading && !error && selectedId && onScopeChange) {
       const choice = rows.find(branch => String(branch.id) === selectedId);
-      if (choice && String(choice.organizationId) === String(organizationId)) onScopeChange(choice);
+      if (choice && (!organizationId || String(choice.organizationId) === String(organizationId))) onScopeChange(choice);
     }
   }, [organizationId, selectedId, loading, error, onScopeChange, rows]);
 

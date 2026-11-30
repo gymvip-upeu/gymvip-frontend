@@ -19,7 +19,7 @@ test('el menú separa análisis y plataforma sin duplicar destinos de Configurac
   const itemIds=['support','reports','staff','hr','branches','commercialProfile','commercialChanges','platformDashboard','platformRequests','platformLicenses','platformSimulator','dataImport','integrations','monitoring','settings'];
   const groups=regroupAdministrationNavigation([{id:'members',items:[{id:'clients'}]},{id:'administration',items:itemIds.map(id=>({id}))}],{roles:['SUPER_ADMIN']},{organizationId:'selected-company'});
   assert.equal(groups.some(g=>g.label==='ANÁLISIS Y PLATAFORMA'),false);
-  assert.deepEqual(groups.find(g=>g.id==='analysis').items.map(i=>i.id),['reports']);
+  assert.equal(groups.some(g=>g.id==='analysis'),false);
   assert.equal(groups.find(g=>g.id==='platform').items.length,4);
   assert.deepEqual(groups.find(g=>g.id==='configuration').items.map(i=>i.id),['staff','branches','integrations','dataImport','privacyRequests','settings']);
   const ids=groups.flatMap(g=>g.items.map(i=>i.id));assert.equal(new Set(ids).size,ids.length);

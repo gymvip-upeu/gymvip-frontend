@@ -120,6 +120,8 @@ export function Icon({ name, size = 18, color = 'currentColor', className = '', 
           <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
       );
+    case 'trash':
+      return <svg {...iconProps}><path d="M3 6h18M9 6V4h6v2M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg>;
     case 'edit':
       return (
         <svg {...iconProps}>

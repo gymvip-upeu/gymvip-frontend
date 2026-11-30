@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, Collapse, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { requestEmailChange, confirmEmailChange } from '../../api/profileMediaApi';
 
 export default function ProfileEmailChange({ email, token, logout }) {
@@ -11,7 +11,7 @@ export default function ProfileEmailChange({ email, token, logout }) {
   const [notice, setNotice] = useState('');
   const cancelEmail = () => {
     if (emailBusy) return;
-    setEmailOpen(false); setChallenge(null); setEmailForm({ newEmail: '', password: '', code: '' }); setError('');
+    setEmailOpen(false); setChallenge(null); setEmailForm({ newEmail: '', password: '', code: '' }); setError('');setNotice('');
   };
 
   const submitEmail = async event => {
@@ -44,12 +44,13 @@ export default function ProfileEmailChange({ email, token, logout }) {
     <Box><Typography variant="h6" component="h2" sx={{ color: 'primary.main', fontWeight: 800, mb: 1 }}>Correo de acceso</Typography>
     <Typography sx={{ overflowWrap: 'anywhere' }}>{email || 'Sin correo registrado'}</Typography>
     <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: '65ch' }}>El nuevo correo reemplaza al actual después de verificar tu identidad y el código recibido.</Typography></Box>
-    <Button variant="outlined" disabled={emailBusy} aria-expanded={emailOpen} aria-controls="profile-email-change" onClick={() => emailOpen ? cancelEmail() : setEmailOpen(true)} sx={{ alignSelf: 'flex-start' }}>{emailOpen ? 'Cancelar cambio' : 'Cambiar correo'}</Button>
-    {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
-    {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
-    <Collapse in={emailOpen} unmountOnExit>
-      <Box component="form" id="profile-email-change" onSubmit={submitEmail} sx={{ borderTop: 1, borderColor: 'divider', pt: 3 }}>
-        <Typography variant="h6" sx={{ mb: 1 }}>{challenge ? 'Verifica tu nuevo correo' : 'Actualiza tu correo de acceso'}</Typography>
+    <Button variant="outlined" disabled={emailBusy} aria-expanded={emailOpen} aria-controls="profile-email-change" onClick={() => emailOpen ? cancelEmail() : setEmailOpen(true)} sx={{ alignSelf: 'flex-start' }}>Cambiar correo</Button>
+    <Dialog open={emailOpen} onClose={emailBusy ? undefined : cancelEmail} fullWidth maxWidth="sm" aria-labelledby="email-change-title">
+      <DialogTitle id="email-change-title">{challenge ? 'Verifica tu nuevo correo' : 'Cambiar correo de acceso'}</DialogTitle>
+      <DialogContent>
+        {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+        {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
+      <Box component="form" id="profile-email-change" onSubmit={submitEmail} sx={{ pt: 1 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: '65ch' }}>{challenge ? `Ingresa el código enviado a ${emailForm.newEmail}. ${challenge.expiresInMinutes ? `Caduca en ${challenge.expiresInMinutes} minutos.` : ''}` : 'Para proteger tu cuenta, confirma tu contraseña y verifica el código que enviaremos al nuevo correo. Al finalizar tendrás que iniciar sesión nuevamente.'}</Typography>
         <Stack sx={{ gap: 2.5, maxWidth: 540 }}>
           {challenge ? <TextField disabled={emailBusy} required fullWidth label="Código de verificación" value={emailForm.code} autoComplete="one-time-code" slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]{6}', maxLength: 6 } }} onChange={event => setEmailForm(current => ({ ...current, code: event.target.value.replace(/\D/g, '') }))} /> : <>
@@ -59,7 +60,9 @@ export default function ProfileEmailChange({ email, token, logout }) {
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, flexWrap: 'wrap' }}><Button type="submit" variant="contained" disabled={emailBusy}>{emailBusy ? 'Procesando…' : challenge ? 'Verificar y cambiar correo' : 'Enviar código de verificación'}</Button>{challenge && <Button disabled={emailBusy} onClick={() => { setChallenge(null); setEmailForm(current => ({ ...current, code: '', password: '' })); setNotice(''); }}>Usar otro correo o reenviar</Button>}</Stack>
         </Stack>
       </Box>
-    </Collapse>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 3, gap: 1.5 }}><Button onClick={cancelEmail} disabled={emailBusy}>Cancelar</Button></DialogActions>
+    </Dialog>
 
   </Stack>;
 }
