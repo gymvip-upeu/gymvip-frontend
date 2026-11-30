@@ -4,9 +4,9 @@ import { getConfigurationEntries, canOpenConfiguration, regroupAdministrationNav
 
 test('configuración agrupa los cinco destinos pedidos y reserva diagnóstico para SUPER_ADMIN', () => {
   const ids = role => getConfigurationEntries({roles:[role]}).map(item=>item.id);
-  assert.deepEqual(ids('SUPER_ADMIN'),['staff','branches','integrations','dataImport','monitoring']);
+  assert.deepEqual(ids('SUPER_ADMIN'),['staff','branches','integrations','dataImport','monitoring','privacyRequests']);
   for(const role of ['ADMIN_EMPRESA','GERENTE_GENERAL','GERENTE_SEDE','RECEPCION','RECURSOS_HUMANOS','CONTADOR','AUDITOR_EMPRESA','SOPORTE_PLATAFORMA','ENTRENADOR','CLIENTE']) {
-    assert.equal(ids(role).includes('integrations'),false,role);assert.equal(ids(role).includes('monitoring'),false,role);
+    assert.equal(ids(role).includes('integrations'),false,role);assert.equal(ids(role).includes('monitoring'),false,role);assert.equal(ids(role).includes('privacyRequests'),false,role);
   }
   assert.equal(ids('RECEPCION').includes('staff'),false);
   assert.deepEqual(ids('RECURSOS_HUMANOS'),['staff']);
