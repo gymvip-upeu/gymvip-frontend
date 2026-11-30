@@ -17,7 +17,8 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
   const { token, user } = useAuth();
   const platform = isSuperAdminAccount(user);
   const organizationId = scope.organizationId || (platform ? '' : user?.organizationId) || '';
-  const canManage = Boolean(organizationId) && hasPermission(user, 'branches.manage');
+  const requiresCompany = platform && !organizationId;
+  const canManage = !requiresCompany && hasPermission(user, 'branches.manage');
   const query = organizationId ? '?' + new URLSearchParams({ organizationId }) : '';
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -39,7 +40,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
   });
 
   const loadEnterprise = useCallback(async (signal) => {
-    if (!organizationId) { setBranches([]); setLoading(false); return; }
+    if (requiresCompany) { setBranches([]); setLoading(false); return; }
     setLoading(true);
     setError('');
     try {
@@ -54,7 +55,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [token, organizationId, query]);
+  }, [token, organizationId, query, requiresCompany]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,7 +65,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
 
   const handleCreateBranch = async (e) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (requiresCompany) return;
     if (!form.code.trim() || !form.name.trim() || !form.city.trim() || !form.district.trim() || !form.address.trim()) {
       setError('Complete los campos obligatorios de la sede.');
       return;
@@ -74,7 +75,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
     try {
       const payload = {
         ...form,
-        organizationId,
+        organizationId: organizationId || undefined,
         capacity: Math.max(1, Number(form.capacity) || 100),
       };
       const res = await httpClient('/api/v1/enterprise/branches' + query, {
@@ -101,7 +102,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
     setNotice('');
     setSubmitting(true);
     try {
-      if (!organizationId) return;
+      if (requiresCompany) return;
       const path = '/api/v1/enterprise/branches/' + encodeURIComponent(branch.id) + '/' + action + query;
       const response = await httpClient(path, action === 'primary' ? { method: 'PUT' } : {
         method: 'PATCH',
@@ -120,7 +121,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
     }
   };
 
-  if (!organizationId) return <section className="card" style={{ padding: '24px', display: 'grid', gap: '16px' }}>
+  if (requiresCompany) return <section className="card" style={{ padding: '24px', display: 'grid', gap: '16px' }}>
     <h2 style={{ margin: 0 }}>Elige una empresa</h2>
     <p style={{ margin: 0 }}>Selecciona la empresa desde la consola de plataforma para consultar o registrar sus sedes.</p>
     <Button variant="primary" onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>
@@ -130,7 +131,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
     <section style={{ maxWidth: '1240px', margin: '0 auto', display: 'grid', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>
-          Registra las sedes de tu empresa, elige tu sede principal y decide cuáles aparecen en la ficha pública.
+          {canManage ? 'Registra las sedes de tu empresa, elige tu sede principal y decide cuáles aparecen en la ficha pública.' : 'Consulta los datos de las sedes autorizadas para tu cuenta. Los cambios de estructura los gestiona el administrador de empresa.'}
         </p>
         <div style={{ display: 'flex', gap: '10px' }}>
           <Button variant="secondary" onClick={() => loadEnterprise()} disabled={loading}>

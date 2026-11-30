@@ -29,3 +29,6 @@ export async function downloadSupportAttachment(ticketId, attachmentId, token, s
   }
   return response.blob();
 }
+
+export const updateSupportTicket=(id,payload,token)=>request('/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(payload)},token);
+export const deleteSupportTicket=(id,reason,token)=>request('/'+encodeURIComponent(id),{method:'DELETE',body:JSON.stringify({reason})},token);

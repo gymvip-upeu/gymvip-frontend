@@ -123,7 +123,7 @@ export default function MemberProfilePage({ clientId, onBack, onChanged }) {
               <div><strong className="member-gold">{formatCurrencyPen(data.totalPaidPen)}</strong><span>Total pagado</span></div>
             </div>
 
-            {recoveryOpen && <CredentialRecoveryDialog key={`${token}:${clientId}`} target={{id:clientId,label:data.client.fullName,kind:'member'}} onClose={() => setRecoveryOpen(false)} />}
+            {recoveryOpen && <CredentialRecoveryDialog key={`${token}:${clientId}`} target={{id:clientId,label:data.client.fullName,kind:'member',organizationId:data.client.organizationId,branchId:data.client.branchId}} onClose={() => setRecoveryOpen(false)} />}
             <div className="member-profile-actions">
               {data.hasAppAccess && hasPermission(user, 'members.update') && <Button variant="secondary" onClick={() => setRecoveryOpen(true)}>Ayudar con el acceso</Button>}
               <Button

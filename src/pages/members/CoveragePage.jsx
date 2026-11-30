@@ -108,7 +108,7 @@ export default function CoveragePage({ onNavigate }) {
     <section className="coverage-page" style={{ maxWidth: '1120px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '20px' }}>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>
-          Supervise la cobertura pagada en tiempo real y priorice a los miembros que requieren renovación.
+          Consulta la vigencia de las membresías y detecta quién necesita renovar. Los filtros combinan documento, estado, plan y fechas.
         </p>
 
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -161,7 +161,7 @@ export default function CoveragePage({ onNavigate }) {
               value={filters.state}
               onChange={change}
             >
-              <option value="ALERTAS">⚠️ Alertas (Próximas y Vencidas)</option>
+              <option value="ALERTAS">Por vencer o vencidas</option>
               <option value="TODOS">Todos los Estados</option>
               <option value="VIGENTE">Vigente</option>
               <option value="POR_VENCER">Por Vencer</option>
@@ -270,7 +270,7 @@ export default function CoveragePage({ onNavigate }) {
             <div className="card" style={{ padding: '36px', textAlign: 'center' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 6px 0' }}>No se encontraron membresías</h3>
               <p style={{ color: 'var(--color-text-muted)', fontSize: '13px', margin: 0 }}>
-                No hay registros que coincidan con los filtros aplicados.
+                No hay coincidencias con los filtros elegidos. El filtro inicial muestra solo membresías por vencer o vencidas; un documento con membresía vigente no aparecerá.
               </p>
             </div>
           ) : (
