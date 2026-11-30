@@ -10,20 +10,23 @@ export function getConfigurationEntries(user) {
   return [
     hasPermission(user,'employees.read') && !auditorOnly && {id:'staff',label:'Personal y Roles',description:'Colaboradores, asignaciones y permisos de tu ámbito.',iconName:'shield-check'},
     hasPermission(user,'branches.read') && (executive(user) || roles.includes('RECEPCION')) && {id:'branches',label:'Empresas y Sedes',description:'Sedes, horarios y datos de operación.',iconName:'monitor'},
-    isSuperAdminAccount(user) && {id:'integrations',label:'Integraciones y APIs',description:'Configuración y estado verificable de proveedores.',iconName:'send'},
+    isSuperAdminAccount(user) && {id:'integrations',label:'Integraciones y Observabilidad',description:'Proveedores, salud del servicio y diagnóstico técnico.',iconName:'send',activeViews:['monitoring']},
     hasPermission(user,'members.import') && roles.some(role=>['SUPER_ADMIN','ADMIN_EMPRESA','ADMIN','GERENTE_GENERAL','GERENTE_SEDE'].includes(role)) && {id:'dataImport',label:'Importación Masiva',description:'Validar y cargar archivos dentro de tu empresa y sede.',iconName:'file-text'},
-    isSuperAdminAccount(user) && {id:'monitoring',label:'Observabilidad',description:'Salud del servicio y diagnóstico técnico.',iconName:'bar-chart'},
     isSuperAdminAccount(user) && {id:'privacyRequests',label:'Solicitudes de privacidad',description:'Recepción, verificación de identidad y respuesta de la plataforma.',iconName:'shield-check'},
   ].filter(Boolean);
 }
 export const canOpenConfiguration = user => canReadConfigurationRules(user) || getConfigurationEntries(user).length>0;
 export const navigationItemMatches = (item,view) => item.id===view || item.activeViews?.includes(view)===true;
 
-export function regroupAdministrationNavigation(groups, user) {
+export function regroupAdministrationNavigation(groups, user, scope = {}) {
+  const global = isSuperAdminAccount(user) && !scope.organizationId;
   return groups.flatMap(group=> {
-    if(group.id!=='administration') return [group];
+    if(group.id!=='administration') {
+      if (global && ['members','operations','sales','communications'].includes(group.id)) return [];
+      return [{...group,items:group.items.map(item=>isSuperAdminAccount(user)&&item.id==='clients'?{...item,label:'Clientes y contactos'}:item)}];
+    }
     const pick=ids=>group.items.filter(item=>ids.includes(item.id));
-    const settings=[...getConfigurationEntries(user),...(canReadConfigurationRules(user) ? [{id:'settings',label:'Reglas y recordatorios',iconName:'settings',title:'Reglas operativas y recordatorios'}] : [])];
+    const settings=[...getConfigurationEntries(user),...(!global && canReadConfigurationRules(user) ? [{id:'settings',label:'Reglas y recordatorios',iconName:'settings',title:'Reglas operativas y recordatorios'}] : [])];
     const output=[
       {id:'analysis',label:'REPORTES Y CONTROL',iconName:'bar-chart',items:pick(['reports'])},
       {id:'team',label:'EQUIPO',iconName:'users',items:pick(['hr'])},
@@ -31,6 +34,6 @@ export function regroupAdministrationNavigation(groups, user) {
       {id:'platform',label:'PLATAFORMA SAAS',iconName:'shield-check',items:pick(['platformDashboard','platformRequests','platformLicenses','platformSimulator'])},
       {id:'configuration',label:'CONFIGURACIÓN',iconName:'settings',activeViews:['settings'],items:settings},
     ];
-    return output.filter(section=>section.items.length>0);
+    return output.filter(section=>section.items.length>0 && (!global || ['platform','configuration'].includes(section.id)));
   });
 }

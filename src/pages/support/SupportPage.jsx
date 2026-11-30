@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Divider, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { createSupportTicket, listSupportTickets, getSupportTicket, replySupportTicket, changeSupportTicketStatus, uploadSupportAttachment, downloadSupportAttachment } from '../../api/supportApi';
+import SupportTicketTable from './SupportTicketTable';
 import { SUPPORT_ATTACHMENT_ACCEPT, validateSupportFiles } from '../../services/supportAttachments';
 
 const statusLabel = { OPEN: 'Abierto', IN_PROGRESS: 'En atención', RESOLVED: 'Resuelto' };
@@ -16,6 +17,7 @@ function SupportWorkspace({ user, token }) {
   const [selected, setSelected] = useState('');
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,10 +35,10 @@ function SupportWorkspace({ user, token }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(''); setTickets([]);
+    setLoading(true); setListError(''); setTickets([]);
     listSupportTickets(token, controller.signal)
       .then(value => { if (!controller.signal.aborted) setTickets(Array.isArray(value) ? value : []); })
-      .catch(failure => { if (!controller.signal.aborted) setError(failure.message); })
+      .catch(failure => { if (!controller.signal.aborted) setListError(failure.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [token, revision]);
@@ -122,7 +124,7 @@ function SupportWorkspace({ user, token }) {
   }, { refresh: false, successMessage: 'Descarga iniciada.' });
   return <Stack spacing={3} sx={{ maxWidth: 1100, mx: 'auto' }}>
     <Typography>Reporta problemas al utilizar GYM VIP y consulta las respuestas del equipo de soporte. Las incidencias de equipos o instalaciones se gestionan desde la sede.</Typography>
-    {error && <Alert severity="error">{error}</Alert>}
+    {(error || listError) && <Alert severity="error">{error || listError}</Alert>}
     {notice && <Alert severity="success">{notice}</Alert>}
     {Boolean(uploadQueue.length) && <Alert severity="warning" action={<Button disabled={busy} onClick={() => perform(() => upload(uploadQueue))}>Reintentar capturas</Button>}>
       {uploadQueue.length} captura(s) pendientes: {uploadQueue.map(item => item.file.name).join(', ')}. Conserva esta página abierta para reintentar.
@@ -143,19 +145,7 @@ function SupportWorkspace({ user, token }) {
         <Button disabled={busy || Boolean(uploadQueue.length)} type="submit" variant="contained">{createAttempt.current ? 'Reintentar solicitud' : 'Enviar solicitud'}</Button>
       </Stack>
     </Paper>}
-    <Paper sx={{ p: 3 }}>
-      <Stack spacing={2}>
-        <Stack direction="row" justifyContent="space-between" flexWrap="wrap">
-          <Typography variant="h6">Solicitudes de soporte</Typography>
-          <Button onClick={() => setRevision(value => value + 1)} disabled={loading || busy}>Actualizar</Button>
-        </Stack>
-        {loading && <Typography role="status">Consultando solicitudes…</Typography>}
-        {!loading && !tickets.length && !error && <Typography>No hay solicitudes disponibles.</Typography>}
-        {tickets.map(ticket => <Button disabled={busy} key={ticket.id} variant={selected === ticket.id ? 'contained' : 'outlined'} sx={{ justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }} onClick={() => setSelected(ticket.id)}>
-          {ticket.subject} · {statusLabel[ticket.status] || ticket.status}
-        </Button>)}
-      </Stack>
-    </Paper>
+    <SupportTicketTable tickets={tickets} loading={loading} error={listError} busy={busy} selected={selected} onSelect={setSelected} onRefresh={() => setRevision(value => value + 1)} />
     {detail?.ticket && <Paper sx={{ p: 3 }}>
       <Stack spacing={2}>
         <Typography variant="h6" sx={{ overflowWrap: 'anywhere' }}>{detail.ticket.subject}</Typography>

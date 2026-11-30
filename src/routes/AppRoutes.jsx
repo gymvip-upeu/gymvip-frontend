@@ -48,8 +48,7 @@ const ProfilePage = lazy(() => import('../pages/profile/ProfilePage'));
 const DataImportPage = lazy(() => import('../pages/settings/DataImportPage'));
 const StaffPage = lazy(() => import('../pages/administration/StaffPage'));
 const EmpresasSedesPage = lazy(() => import('../pages/organization/EmpresasSedesPage'));
-const IntegracionesPage = lazy(() => import('../pages/settings/IntegracionesPage'));
-const ObservabilidadPage = lazy(() => import('../pages/settings/ObservabilidadPage'));
+const TechnicalCenterPage = lazy(() => import('../pages/settings/TechnicalCenterPage'));
 const PrivacyRequestsPage = lazy(() => import('../pages/settings/PrivacyRequestsPage'));
 const RecursosHumanosPage = lazy(() => import('../pages/administration/RecursosHumanosPage'));
 const InventarioActivosPage = lazy(() => import('../pages/inventory/InventarioActivosPage'));
@@ -127,7 +126,7 @@ export function AppRoutes() {
 
   const [accessError, setAccessError] = useState(null);
   const needsBranch = ['facilities','supplements','promotions','attendance','verification','classes'].includes(currentView);
-  const needsCompany = needsBranch || ['clients','coverage','memberships','reports','communications','staff','plans','commercialProfile','cash','inventory','purchasing','hr'].includes(currentView);
+  const needsCompany = needsBranch || ['clients','coverage','memberships','reports','communications','staff','plans','commercialProfile','cash','inventory','purchasing','hr','settings','reminders','faq','incidents','loyalty','supplementOrders'].includes(currentView);
   const workspaceReady = (!isSuperAdmin || !needsCompany || Boolean(activeScope.organizationId)) && (!needsBranch || Boolean(activeScope.branchId));
 
   useEffect(() => {
@@ -380,15 +379,15 @@ export function AppRoutes() {
             {currentView === 'reminders' && (isExecutive ? <ReminderConfigPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'faq' && (isExecutive || isRecepcion() ? <FaqPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'facilities' && (isExecutive || isRecepcion() ? <FacilitiesPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'branches' && (isExecutive || isRecepcion() ? <EmpresasSedesPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'branches' && (isExecutive || isRecepcion() ? <EmpresasSedesPage key={activeScope.organizationId || 'global'} scope={activeScope} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'hr' && (isHr ? <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <RecursosHumanosPage scope={operationScope} />}</EnterpriseBranchWorkspace> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECURSOS_HUMANOS']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'inventory' && (isInventoryStaff ? <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <InventarioActivosPage scope={operationScope} />}</EnterpriseBranchWorkspace> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'INVENTARIO']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'purchasing' && (isInventoryStaff ? <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <ComprasProveedoresPage scope={operationScope} />}</EnterpriseBranchWorkspace> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'COMPRAS']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'cash' && (isCashStaff ? <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <CajasFinanzasPage scope={operationScope} onNavigate={handleNavigate} />}</EnterpriseBranchWorkspace> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'CAJERO', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'classes' && (canUseClasses ? <ClasesEntrenamientoPage key={reservationClassId ?? 'all-classes'} initialClassId={reservationClassId} scope={activeScope} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN', 'ENTRENADOR', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'loyalty' && (isExecutive || isRecepcion() ? <FidelizacionPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'integrations' && (isSuperAdmin ? <IntegracionesPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
-            {currentView === 'monitoring' && (isSuperAdmin ? <ObservabilidadPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'integrations' && (isSuperAdmin ? <TechnicalCenterPage key="integrations" /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'monitoring' && (isSuperAdmin ? <TechnicalCenterPage key="monitoring" initialTab={1} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'privacyRequests' && (isSuperAdmin ? <PrivacyRequestsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'communications' && (isExecutive || isRecepcion() ? <CommunicationsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'staff' && (canReadStaff ? <StaffPage key={(activeScope.organizationId || 'unselected') + ':' + (activeScope.branchId || 'all')} scope={activeScope} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
