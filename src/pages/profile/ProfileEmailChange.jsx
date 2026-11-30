@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { requestEmailChange, confirmEmailChange } from '../../api/profileMediaApi';
+import { Icon } from '../../components/common/Icons';
 
 export default function ProfileEmailChange({ email, token, logout }) {
   const [emailOpen, setEmailOpen] = useState(false);
@@ -57,11 +58,14 @@ export default function ProfileEmailChange({ email, token, logout }) {
             <TextField disabled={emailBusy} required fullWidth type="email" autoComplete="email" label="Nuevo correo electrónico" value={emailForm.newEmail} slotProps={{ htmlInput: { maxLength: 150 } }} onChange={event => setEmailForm(current => ({ ...current, newEmail: event.target.value }))} />
             <TextField disabled={emailBusy} required fullWidth type="password" autoComplete="current-password" label="Contraseña actual" value={emailForm.password} onChange={event => setEmailForm(current => ({ ...current, password: event.target.value }))} />
           </>}
-          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, flexWrap: 'wrap' }}><Button type="submit" variant="contained" disabled={emailBusy}>{emailBusy ? 'Procesando…' : challenge ? 'Verificar y cambiar correo' : 'Enviar código de verificación'}</Button>{challenge && <Button disabled={emailBusy} onClick={() => { setChallenge(null); setEmailForm(current => ({ ...current, code: '', password: '' })); setNotice(''); }}>Usar otro correo o reenviar</Button>}</Stack>
+          {challenge && <Button disabled={emailBusy} sx={{ alignSelf: 'flex-start', minHeight: 40 }} onClick={() => { setChallenge(null); setEmailForm(current => ({ ...current, code: '', password: '' })); setNotice(''); }}>Usar otro correo o reenviar</Button>}
         </Stack>
       </Box>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 3, gap: 1.5 }}><Button onClick={cancelEmail} disabled={emailBusy}>Cancelar</Button></DialogActions>
+      <DialogActions sx={{ px: 3, py: 3, gap: 1.5, flexDirection: { xs: 'column-reverse', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, '& > .MuiButton-root': { m: 0, minHeight: 40 } }}>
+        <Button variant="outlined" onClick={cancelEmail} disabled={emailBusy}>Cancelar</Button>
+        <Button type="submit" form="profile-email-change" variant="contained" startIcon={<Icon name={challenge ? 'check-circle' : 'send'} />} disabled={emailBusy}>{emailBusy ? 'Procesando…' : challenge ? 'Verificar y cambiar correo' : 'Enviar código'}</Button>
+      </DialogActions>
     </Dialog>
 
   </Stack>;

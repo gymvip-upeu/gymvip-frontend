@@ -13,11 +13,13 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   Typography,
 } from '@mui/material';
 import CompanyWorkspace from './CompanyWorkspace';
+import { Icon } from '../../components/common/Icons';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   exportOrganizationPortableApi,
@@ -81,18 +83,18 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 3 } }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} mb={3}>
-        <Box>
+      <Stack direction={{ xs: 'column', lg: 'row' }} sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, mb: 3 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
           <Chip label="EXCLUSIVO SUPER_ADMIN · OPERADOR SAAS" color="primary" size="small" sx={{ mb: 1 }} />
           <Typography variant="h4">Consola Global SaaS GYM VIP 2.0</Typography>
           <Typography variant="body2" color="text.secondary">
             Supervisión multiempresa diferenciada: ingresos propios de plataforma frente al volumen operado por gimnasios afiliados.
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1.5}>
-          <Button variant="outlined" onClick={() => onNavigate?.('platformRequests')}>Solicitudes B2B</Button>
-          <Button variant="outlined" onClick={() => onNavigate?.('platformSimulator')}>Simulador Financiero</Button>
-          <Button variant="contained" onClick={loadData} disabled={loading}>Actualizar</Button>
+        <Stack role="group" aria-label="Acciones de la consola" direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, flexWrap: 'wrap', flexShrink: 0, maxWidth: '100%', width: { xs: '100%', sm: 'auto' }, '& .MuiButton-root': { minHeight: 40, whiteSpace: 'nowrap', px: 2 } }}>
+          <Button variant="outlined" startIcon={<Icon name="file-text" />} onClick={() => onNavigate?.('platformRequests')}>Solicitudes B2B</Button>
+          <Button variant="outlined" startIcon={<Icon name="bar-chart" />} onClick={() => onNavigate?.('platformSimulator')}>Simulador Financiero</Button>
+          <Button variant="contained" startIcon={<Icon name="refresh" />} onClick={loadData} disabled={loading}>Actualizar</Button>
         </Stack>
       </Stack>
 
@@ -154,7 +156,7 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
 
           <Card>
             <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+              <Stack direction={{ xs: 'column', md: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 2, mb: 2 }}>
                 <Box>
                   <Typography variant="h6">Empresas Licenciadas y Portabilidad</Typography>
                   <Typography variant="body2" color="text.secondary">
@@ -164,7 +166,8 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
                 <Button size="small" onClick={() => onNavigate?.('platformLicenses')}>Gestionar licencias y comisiones</Button>
               </Stack>
               <Divider sx={{ mb: 2 }} />
-              <Table size="small">
+              <TableContainer>
+              <Table size="small" aria-label="Empresas licenciadas y portabilidad" sx={{ minWidth: 840 }}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Empresa</TableCell>
@@ -192,14 +195,18 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
                       <TableCell>{lic.maxBranches} sedes / {lic.maxUsers} usuarios</TableCell>
                       <TableCell>{lic.expiresAt}</TableCell>
                       <TableCell align="right">
-                        {onSelectCompany && <Button size="small" onClick={() => onSelectCompany(lic)}>Abrir empresa</Button>}
+                        <Stack direction="row" sx={{ gap: 1.5, justifyContent: 'flex-end', '& .MuiButton-root': { minHeight: 40, whiteSpace: 'nowrap' } }}>
+                        {onSelectCompany && <Button size="small" variant="outlined" startIcon={<Icon name="chevron-right" />} aria-label={`Abrir empresa: ${lic.organizationName}`} onClick={() => onSelectCompany(lic)}>Abrir</Button>}
                         <Button
                           size="small"
-                          variant="text"
+                          variant="outlined"
+                          startIcon={<Icon name="download" />}
+                          aria-label={`Exportar datos de ${lic.organizationName} en JSON`}
                           onClick={() => handleExportPortable(lic.organizationId, lic.organizationName)}
                         >
-                          Exportar JSON
+                          Exportar
                         </Button>
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -210,6 +217,7 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
                   )}
                 </TableBody>
               </Table>
+              </TableContainer>
             </CardContent>
           </Card>
         </>
