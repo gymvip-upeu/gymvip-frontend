@@ -19,17 +19,17 @@ export function getConfigurationEntries(user) {
 export const canOpenConfiguration = user => canReadConfigurationRules(user) || getConfigurationEntries(user).length>0;
 export const navigationItemMatches = (item,view) => item.id===view || item.activeViews?.includes(view)===true;
 
-export function regroupAdministrationNavigation(groups) {
+export function regroupAdministrationNavigation(groups, user) {
   return groups.flatMap(group=> {
     if(group.id!=='administration') return [group];
     const pick=ids=>group.items.filter(item=>ids.includes(item.id));
-    const settings=pick(['settings']);
+    const settings=[...getConfigurationEntries(user),...(canReadConfigurationRules(user) ? [{id:'settings',label:'Reglas y recordatorios',iconName:'settings',title:'Reglas operativas y recordatorios'}] : [])];
     const output=[
       {id:'analysis',label:'REPORTES Y CONTROL',iconName:'bar-chart',items:pick(['reports'])},
       {id:'team',label:'EQUIPO',iconName:'users',items:pick(['hr'])},
       {id:'organization',label:'ORGANIZACIÓN',iconName:'globe',items:pick(['commercialProfile','commercialChanges'])},
       {id:'platform',label:'PLATAFORMA SAAS',iconName:'shield-check',items:pick(['platformDashboard','platformRequests','platformLicenses','platformSimulator'])},
-      {id:'configuration',label:'CONFIGURACIÓN',iconName:'settings',items:settings.map(item=>({...item,label:'Configuración',activeViews:['settings','staff','branches','dataImport','integrations','monitoring','privacyRequests']}))},
+      {id:'configuration',label:'CONFIGURACIÓN',iconName:'settings',activeViews:['settings'],items:settings},
     ];
     return output.filter(section=>section.items.length>0);
   });
