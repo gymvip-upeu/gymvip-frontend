@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import React, { useState, useEffect } from 'react';
+import { isSuperAdminAccount } from '../services/permissionsService';
 import { navigationItemMatches } from '../services/configurationNavigation';
 import { IconButton, Tooltip } from '@mui/material';
 import { Icon } from '../components/common/Icons';
@@ -27,6 +28,15 @@ export function Sidebar({
 }) {
   const { token } = useAuth();
   const [menuQuery, setMenuQuery] = useState('');
+  const [isMobile, setIsMobile] = useState(() => globalThis.matchMedia?.('(max-width: 768px)').matches ?? false);
+  useEffect(() => {
+    const media = globalThis.matchMedia?.('(max-width: 768px)');
+    if (!media) return undefined;
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   const [expandedGroups, setExpandedGroups] = useState(() => {
     try {
@@ -109,7 +119,9 @@ export function Sidebar({
   const displayName = getUserDisplayName(user);
   const roleLabel = getReadableRoleLabel(user);
   const initials = getUserInitials(user);
-  const contextLabel = scope?.organizationName
+  const globalPlatform = isSuperAdminAccount(user) && !scope?.organizationId;
+  const brandContext = globalPlatform ? 'PLATAFORMA PARA GIMNASIOS' : scope?.organizationName || user?.organizationName || 'GESTIÓN DE GIMNASIO';
+  const contextLabel = globalPlatform ? 'Consola de plataforma' : scope?.organizationName
     ? `${scope.organizationName}${scope.branchName ? ` · ${scope.branchName}` : ''}`
     : user?.branchName || user?.organizationName || 'Sede asignada';
 
@@ -124,6 +136,8 @@ export function Sidebar({
       )}
 
       <aside
+        inert={isMobile && !isMobileOpen ? '' : undefined}
+        aria-hidden={isMobile && !isMobileOpen ? true : undefined}
         id="app-sidebar"
         className={`app-sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}
         aria-label="Menú principal de navegación por dominios"
@@ -133,7 +147,7 @@ export function Sidebar({
             {!isCollapsed && (
               <div className="brand-text">
                 <span className="brand-title">GYM <b>VIP</b></span>
-                <span className="brand-sub">VIP CENTER FIT · LUXURY FITNESS</span>
+                <span className="brand-sub">{brandContext}</span>
               </div>
             )}
           </div>

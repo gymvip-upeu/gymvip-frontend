@@ -6,16 +6,19 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { httpClient } from '../../api/httpClient';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission, isSuperAdminAccount } from '../../services/permissionsService';
 import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Icon } from '../../components/common/Icons';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState';
 
-export default function EmpresasSedesPage() {
+export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
   const { token, user } = useAuth();
-  const canManage = hasPermission(user, 'branches.manage');
+  const platform = isSuperAdminAccount(user);
+  const organizationId = scope.organizationId || (platform ? '' : user?.organizationId) || '';
+  const canManage = Boolean(organizationId) && hasPermission(user, 'branches.manage');
+  const query = organizationId ? '?' + new URLSearchParams({ organizationId }) : '';
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,29 +38,33 @@ export default function EmpresasSedesPage() {
     capacity: 150,
   });
 
-  const loadEnterprise = useCallback(async () => {
+  const loadEnterprise = useCallback(async (signal) => {
+    if (!organizationId) { setBranches([]); setLoading(false); return; }
     setLoading(true);
     setError('');
     try {
-      const response = await httpClient('/api/v1/enterprise/branches', {}, token);
+      const response = await httpClient('/api/v1/enterprise/branches' + query, { signal }, token);
       const data = await response.json().catch(() => null);
       if (!response.ok || !Array.isArray(data)) {
         throw new Error(data?.message || 'No se pudo consultar las sedes de tu empresa.');
       }
-      setBranches(data);
+      if (!signal?.aborted) setBranches(data);
     } catch (e) {
-      setError(e.message || 'No se pudieron consultar las organizaciones y sedes.');
+      if (!signal?.aborted) setError(e.message || 'No se pudieron consultar las organizaciones y sedes.');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [token]);
+  }, [token, organizationId, query]);
 
   useEffect(() => {
-    loadEnterprise();
+    const controller = new AbortController();
+    loadEnterprise(controller.signal);
+    return () => controller.abort();
   }, [loadEnterprise]);
 
   const handleCreateBranch = async (e) => {
     e.preventDefault();
+    if (!organizationId) return;
     if (!form.code.trim() || !form.name.trim() || !form.city.trim() || !form.district.trim() || !form.address.trim()) {
       setError('Complete los campos obligatorios de la sede.');
       return;
@@ -67,10 +74,10 @@ export default function EmpresasSedesPage() {
     try {
       const payload = {
         ...form,
-        organizationId: form.organizationId || undefined,
+        organizationId,
         capacity: Math.max(1, Number(form.capacity) || 100),
       };
-      const res = await httpClient('/api/v1/enterprise/branches', {
+      const res = await httpClient('/api/v1/enterprise/branches' + query, {
         method: 'POST',
         body: JSON.stringify(payload),
       }, token);
@@ -94,7 +101,8 @@ export default function EmpresasSedesPage() {
     setNotice('');
     setSubmitting(true);
     try {
-      const path = '/api/v1/enterprise/branches/' + encodeURIComponent(branch.id) + '/' + action;
+      if (!organizationId) return;
+      const path = '/api/v1/enterprise/branches/' + encodeURIComponent(branch.id) + '/' + action + query;
       const response = await httpClient(path, action === 'primary' ? { method: 'PUT' } : {
         method: 'PATCH',
         body: JSON.stringify({ published: !branch.published }),
@@ -112,6 +120,12 @@ export default function EmpresasSedesPage() {
     }
   };
 
+  if (!organizationId) return <section className="card" style={{ padding: '24px', display: 'grid', gap: '16px' }}>
+    <h2 style={{ margin: 0 }}>Elige una empresa</h2>
+    <p style={{ margin: 0 }}>Selecciona la empresa desde la consola de plataforma para consultar o registrar sus sedes.</p>
+    <Button variant="primary" onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>
+  </section>;
+
   return (
     <section style={{ maxWidth: '1240px', margin: '0 auto', display: 'grid', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
@@ -119,12 +133,12 @@ export default function EmpresasSedesPage() {
           Registra las sedes de tu empresa, elige tu sede principal y decide cuáles aparecen en la ficha pública.
         </p>
         <div style={{ display: 'flex', gap: '10px' }}>
-          <Button variant="secondary" onClick={loadEnterprise} disabled={loading}>
+          <Button variant="secondary" onClick={() => loadEnterprise()} disabled={loading}>
             <Icon name="refresh" size={15} />
             <span>Actualizar</span>
           </Button>
           {canManage && (
-            <Button variant="primary" onClick={() => setShowCreate((v) => !v)}>
+            <Button variant="primary" disabled={submitting} onClick={() => setShowCreate((v) => !v)}>
               <Icon name="plus" size={15} />
               <span>{showCreate ? 'Cancelar' : 'Nueva Sede'}</span>
             </Button>
@@ -178,6 +192,8 @@ export default function EmpresasSedesPage() {
 
       {loading ? (
         <div className="card" style={{ padding: '24px' }}><LoadingState message="Consultando empresas y sedes..." /></div>
+      ) : error ? (
+        <div className="card" style={{ padding: '24px' }}><Button onClick={() => loadEnterprise()}>Reintentar consulta</Button></div>
       ) : branches.length === 0 ? (
         <div className="card" style={{ padding: '24px' }}>
           <EmptyState title="Sin sedes registradas" description="Registre la primera sucursal para habilitar operación multi-sede." />

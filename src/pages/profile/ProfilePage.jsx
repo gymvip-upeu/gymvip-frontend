@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import ProfileIdentity from './ProfileIdentity';
+import ProfileEmailChange from './ProfileEmailChange';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePreferences } from '../../contexts/PreferencesContext';
 import { getCurrentUserApi, updateCurrentUserApi } from '../../api/authApi';
@@ -30,7 +31,7 @@ const roleLabels = {
   ENTRENADOR_JEFE: 'Entrenador',
   ENTRENADOR: 'Entrenador',
   AUDITOR_EMPRESA: 'Auditor Empresarial',
-  ADMIN: 'Administrador (Soporte TI)',
+  ADMIN: 'Administrador de Empresa',
   GERENTE: 'Gerente General',
   RECEPCION: 'Colaborador',
   AUDITOR: 'Auditor',
@@ -79,7 +80,12 @@ function Detail({ label, value }) {
   );
 }
 
-export default function ProfilePage({ embedded = false, memberData = null, onClose }) {
+export default function ProfilePage(props) {
+  const { token, user } = useAuth();
+  return <ProfileWorkspace key={String(user?.id || '') + ':' + token} {...props} />;
+}
+
+function ProfileWorkspace({ embedded = false, memberData = null, onClose }) {
   const { token, user, logout, updateOwnProfile } = useAuth();
   const { showGuides, setShowGuides, resetGuides, syncing: savingGuides } = usePreferences();
   const [profile, setProfile] = useState(null);
@@ -224,7 +230,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
       <Stack useFlexGap spacing={3}>
         <Card variant="outlined" sx={panelSx}>
           <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
-            <ProfileIdentity profile={profile} person={person} fullName={fullName} initials={initials} roles={roles} roleLabels={roleLabels} token={token} editable={!memberData && Boolean(profile)} logout={logout} onProfileChange={setProfile} onAvatarSaved={avatarUrl => updateOwnProfile({avatarUrl,updatedAt:new Date().toISOString()},token)} />
+            <ProfileIdentity profile={profile} person={person} fullName={fullName} initials={initials} roles={roles} roleLabels={roleLabels} token={token} editable={!memberData && Boolean(profile)} onProfileChange={setProfile} onAvatarSaved={avatarUrl => updateOwnProfile({avatarUrl,updatedAt:new Date().toISOString()},token)} />
           </CardContent>
         </Card>
 
@@ -262,7 +268,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
                   border: '1px solid var(--color-border)',
                 }}
               >
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, mb: 2 }}>
                   <TextField
                     fullWidth
                     label="Nombres"
@@ -316,6 +322,12 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
           </CardContent>
         </Card>
 
+        {!memberData && profile && <Card variant="outlined" sx={panelSx}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
+            <ProfileEmailChange key={token} email={profile.email} token={token} logout={logout} />
+          </CardContent>
+        </Card>}
+
         {memberData && (
           <Card variant="outlined" sx={{ ...panelSx, borderColor: 'rgba(212,175,55,0.5)' }}>
             <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
@@ -361,7 +373,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
 
         <Card variant="outlined" sx={panelSx}>
           <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+            <Stack sx={{ gap: 2.5, alignItems: 'flex-start' }}>
               <Box>
                 <Typography variant="h6" sx={{ color: 'var(--color-gold)', fontWeight: 800 }}>
                   Preferencias de Experiencia y Guías
@@ -370,7 +382,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
                   Modo actual: <strong>{showGuides ? 'Modo Guiado (con explicaciones)' : 'Modo Compacto (sin consejos opcionales)'}</strong>.
                 </Typography>
               </Box>
-              <Stack direction="row" gap={1.2} sx={{ flexWrap: 'wrap' }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, flexWrap: 'wrap' }}>
                 <Button
                   variant={showGuides ? 'contained' : 'outlined'}
                   disabled={savingGuides}
@@ -395,7 +407,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
         {!embedded && (
           <Card variant="outlined" sx={panelSx}>
             <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}>
+              <Stack sx={{ gap: 2.5, alignItems: 'flex-start' }}>
                 <Box>
                   <Typography variant="h6" sx={{ color: 'var(--color-gold)', fontWeight: 800 }}>
                     Verificación en dos pasos
@@ -425,7 +437,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
                   <Typography variant="caption" sx={{ color: 'var(--color-text-secondary)', display: 'block', mb: 1.5 }}>
                     Guarda tus códigos de recuperación de un solo uso: {(mfaSetup.recoveryCodes || []).join(' · ')}
                   </Typography>
-                  <Stack direction="row" gap={1.2} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                     <TextField
                       sx={inputFieldSx}
                       size="small"
@@ -459,7 +471,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
 
               {profile?.mfaEnabled && (
                 <Box sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)' }}>
-                  <Stack direction="row" gap={1.2} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                     <TextField sx={inputFieldSx} size="small" type="password" label="Contraseña actual" value={mfaPassword} onChange={(e) => setMfaPassword(e.target.value)} />
                     <TextField sx={inputFieldSx} size="small" label="Código TOTP o recuperación" value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} />
                     <Button
@@ -487,10 +499,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
         <Card variant="outlined" sx={panelSx}>
           <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ sm: 'center' }}
-              gap={2}
+              sx={{ gap: 2.5, alignItems: 'flex-start' }}
             >
               <Box>
                 <Typography variant="h6" sx={{ color: 'var(--color-gold)', fontWeight: 800 }}>
@@ -500,7 +509,7 @@ export default function ProfilePage({ embedded = false, memberData = null, onClo
                   Cierra otros dispositivos conectados o cambia tu contraseña periódicamente.
                 </Typography>
               </Box>
-              <Stack direction="row" gap={1.5} sx={{ flexWrap: 'wrap' }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, flexWrap: 'wrap' }}>
                 <Button
                   variant="outlined"
                   disabled={revokingSessions}

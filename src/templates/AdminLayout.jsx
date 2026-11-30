@@ -140,12 +140,12 @@ export function AdminLayout({
       ],
     },
   ];
-  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user);
+  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user, scope);
 
   const viewTitles = {
     modules: 'Módulos',
     home: isSuperAdmin ? 'Inicio · Consola de plataforma' : 'Inicio · Resumen Operativo',
-    clients: 'Directorio de Miembros',
+    clients: isSuperAdmin ? 'Clientes y contactos' : 'Directorio de Miembros',
     operations: 'Membresías y Cobros',
     memberships: 'Membresías y Cobros',
     coverage: 'Vigencias y Alertas de Vencimiento',
@@ -163,8 +163,8 @@ export function AdminLayout({
     cash: 'Control de Cajas y Movimientos PEN',
     classes: 'Clases Grupales y Entrenamiento',
     loyalty: 'Programa de Fidelización Opt-in',
-    integrations: 'Centro de Integraciones y APIs',
-    monitoring: 'Observabilidad y Telemetría',
+    integrations: 'Integraciones y Observabilidad',
+    monitoring: 'Integraciones y Observabilidad',
     privacyRequests: 'Solicitudes de privacidad',
     reminders: 'Recordatorios Automáticos',
     faq: 'Respuestas Frecuentes',
@@ -216,7 +216,7 @@ export function AdminLayout({
       <div className="app-main-wrapper">
         <Header
           title={currentItem.title}
-          subtitle={isSuperAdmin ? 'GYM VIP 2.0 · CONSOLA SAAS GLOBAL' : 'GYM VIP · GESTIÓN DE GIMNASIO'}
+          subtitle={isSuperAdmin ? scope?.organizationId ? 'GYM VIP · OPERACIÓN DE EMPRESA' : 'GYM VIP 2.0 · CONSOLA SAAS GLOBAL' : 'GYM VIP · GESTIÓN DE GIMNASIO'}
           onOpenMobileMenu={() => setIsMobileOpen(true)}
           onNavigate={handleNavigate}
           scope={scope}

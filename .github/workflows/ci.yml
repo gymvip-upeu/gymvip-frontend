@@ -45,6 +45,26 @@ jobs:
       - name: Compilación de Paquete de Producción
         run: npm run build
 
+      - name: Instalar Chromium para regresiones de interfaz
+        run: npx playwright install --with-deps chromium
+
+      - name: Verificar interfaz y accesibilidad por rol
+        shell: bash
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 5175 > /tmp/gymvip-role-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill $preview_pid' EXIT
+          node scripts/qa-role-relevance.mjs
+
+      - name: Conservar evidencias de interfaz con datos simulados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: role-ui-evidence
+          include-hidden-files: true
+          path: node_modules/.cache/gymvip-qa/relevance-evidence/
+          if-no-files-found: ignore
+
       - name: Publicar Artefacto de Distribución Web
         uses: actions/upload-artifact@v4
         with:
