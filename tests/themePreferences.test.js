@@ -5,6 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getUiPreferencesStorageKey, sanitizeUiPreferences } from '../src/services/uiPreferences.js';
 
 class LocalStorageMock {
   constructor() {
@@ -25,32 +26,6 @@ class LocalStorageMock {
 }
 
 globalThis.localStorage = new LocalStorageMock();
-
-const DEFAULT_UI_PREFERENCES = {
-  theme: 'dark',
-  fontSize: 'system',
-  contrast: 'normal',
-  reducedMotion: 'system',
-  savedAt: null,
-};
-
-function getUiPreferencesStorageKey(email) {
-  if (email && typeof email === 'string' && email.trim()) {
-    return `gymvip_ui_preferences_${email.trim().toLowerCase()}`;
-  }
-  return 'gymvip_ui_preferences_default';
-}
-
-function sanitizeUiPreferences(raw) {
-  if (!raw || typeof raw !== 'object') return { ...DEFAULT_UI_PREFERENCES };
-  return {
-    theme: ['dark', 'light', 'system'].includes(raw.theme) ? raw.theme : DEFAULT_UI_PREFERENCES.theme,
-    fontSize: ['system', 'normal', 'large'].includes(raw.fontSize) ? raw.fontSize : DEFAULT_UI_PREFERENCES.fontSize,
-    contrast: ['normal', 'high'].includes(raw.contrast) ? raw.contrast : DEFAULT_UI_PREFERENCES.contrast,
-    reducedMotion: ['system', 'reduce', 'normal'].includes(raw.reducedMotion) ? raw.reducedMotion : DEFAULT_UI_PREFERENCES.reducedMotion,
-    savedAt: typeof raw.savedAt === 'string' && raw.savedAt.trim() ? raw.savedAt : null,
-  };
-}
 
 test('ThemePreferences: almacena y recupera preferencias aisladas por cuenta con contraste y savedAt', () => {
   localStorage.clear();
