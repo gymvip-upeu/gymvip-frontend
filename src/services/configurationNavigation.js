@@ -13,6 +13,7 @@ export function getConfigurationEntries(user) {
     isSuperAdminAccount(user) && {id:'integrations',label:'Integraciones y APIs',description:'Configuración y estado verificable de proveedores.',iconName:'send'},
     hasPermission(user,'members.import') && roles.some(role=>['SUPER_ADMIN','ADMIN_EMPRESA','ADMIN'].includes(role)) && {id:'dataImport',label:'Importación Masiva',description:'Validar y cargar archivos de datos.',iconName:'file-text'},
     isSuperAdminAccount(user) && {id:'monitoring',label:'Observabilidad',description:'Salud del servicio y diagnóstico técnico.',iconName:'bar-chart'},
+    isSuperAdminAccount(user) && {id:'privacyRequests',label:'Solicitudes de privacidad',description:'Recepción, verificación de identidad y respuesta de la plataforma.',iconName:'shield-check'},
   ].filter(Boolean);
 }
 export const canOpenConfiguration = user => canReadConfigurationRules(user) || getConfigurationEntries(user).length>0;
@@ -28,7 +29,7 @@ export function regroupAdministrationNavigation(groups) {
       {id:'team',label:'EQUIPO',iconName:'users',items:pick(['hr'])},
       {id:'organization',label:'ORGANIZACIÓN',iconName:'globe',items:pick(['commercialProfile','commercialChanges'])},
       {id:'platform',label:'PLATAFORMA SAAS',iconName:'shield-check',items:pick(['platformDashboard','platformRequests','platformLicenses','platformSimulator'])},
-      {id:'configuration',label:'CONFIGURACIÓN',iconName:'settings',items:settings.map(item=>({...item,label:'Configuración',activeViews:['settings','staff','branches','dataImport','integrations','monitoring']}))},
+      {id:'configuration',label:'CONFIGURACIÓN',iconName:'settings',items:settings.map(item=>({...item,label:'Configuración',activeViews:['settings','staff','branches','dataImport','integrations','monitoring','privacyRequests']}))},
     ];
     return output.filter(section=>section.items.length>0);
   });

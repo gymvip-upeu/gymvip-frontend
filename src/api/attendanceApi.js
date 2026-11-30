@@ -48,8 +48,8 @@ export async function deactivateTerminalApi(terminalId, token = null) {
 /**
  * Obtiene el desafío QR dinámico actual con TTL (20 segundos) para la terminal.
  */
-export async function getTerminalChallengeApi(terminalId, token = null) {
-  const response = await httpClient(`/api/v1/attendance/terminals/${terminalId}/challenge`, {}, token);
+export async function getTerminalChallengeApi(terminalId, token = null, signal) {
+  const response = await httpClient(`/api/v1/attendance/terminals/${terminalId}/challenge`, {signal}, token);
   if (!response.ok) {
     const errJson = await response.json().catch(() => ({}));
     throw new Error(errJson.message || 'Error al generar el desafío QR de la terminal.');

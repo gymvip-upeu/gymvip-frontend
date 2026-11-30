@@ -50,6 +50,7 @@ const StaffPage = lazy(() => import('../pages/administration/StaffPage'));
 const EmpresasSedesPage = lazy(() => import('../pages/organization/EmpresasSedesPage'));
 const IntegracionesPage = lazy(() => import('../pages/settings/IntegracionesPage'));
 const ObservabilidadPage = lazy(() => import('../pages/settings/ObservabilidadPage'));
+const PrivacyRequestsPage = lazy(() => import('../pages/settings/PrivacyRequestsPage'));
 const RecursosHumanosPage = lazy(() => import('../pages/administration/RecursosHumanosPage'));
 const InventarioActivosPage = lazy(() => import('../pages/inventory/InventarioActivosPage'));
 const ComprasProveedoresPage = lazy(() => import('../pages/inventory/ComprasProveedoresPage'));
@@ -177,7 +178,7 @@ export function AppRoutes() {
       return;
     }
     if ((viewId === 'branches' && !isExecutive && !isRecepcion())
-      || (['integrations', 'monitoring'].includes(viewId) && !canReadDiagnostics)) {
+      || (['integrations', 'monitoring', 'privacyRequests'].includes(viewId) && !canReadDiagnostics)) {
       setAccessError('Acceso Denegado (403): Esta vista de plataforma requiere privilegios operativos o ejecutivos.');
       return;
     }
@@ -223,7 +224,7 @@ export function AppRoutes() {
       }
 
       const nextView = resolveViewFromPath(window.location.pathname);
-      if (['integrations', 'monitoring'].includes(nextView) && !isSuperAdmin) {
+      if (['integrations', 'monitoring', 'privacyRequests'].includes(nextView) && !isSuperAdmin) {
         setCurrentView(nextView);
         return;
       }
@@ -388,6 +389,7 @@ export function AppRoutes() {
             {currentView === 'loyalty' && (isExecutive || isRecepcion() ? <FidelizacionPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'integrations' && (isSuperAdmin ? <IntegracionesPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'monitoring' && (isSuperAdmin ? <ObservabilidadPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
+            {currentView === 'privacyRequests' && (isSuperAdmin ? <PrivacyRequestsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['SUPER_ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'communications' && (isExecutive || isRecepcion() ? <CommunicationsPage /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'staff' && (canReadStaff ? <StaffPage key={(activeScope.organizationId || 'unselected') + ':' + (activeScope.branchId || 'all')} scope={activeScope} onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN']} onGoHome={() => handleNavigate('home')} />)}
             {currentView === 'settings' && (canOpenConfiguration(user) ? <SettingsPage initialTab="rules" onNavigate={handleNavigate} /> : <Error403Page userRole={user?.roles?.[0]} requiredRoles={['GERENTE', 'ADMIN', 'RECEPCION']} onGoHome={() => handleNavigate('home')} />)}

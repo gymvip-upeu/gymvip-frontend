@@ -12,6 +12,7 @@ import {
   getTerminalFeedApi,
 } from '../../api/attendanceApi.js';
 import QrCodeSvg from '../common/QrCodeSvg.jsx';
+import {startChallengeCountdown} from '../../services/challengeCountdown.js';
 import { Button } from '../common/Button.jsx';
 import { Alert } from '../common/Alert.jsx';
 import { Icon } from '../common/Icons.jsx';
@@ -57,7 +58,7 @@ export default function ReceptionTerminalModal({
 
   // Limpiar todos los temporizadores y peticiones abortables
   const clearAllTimersAndRequests = () => {
-    if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+    countdownTimerRef.current?.();
     if (feedTimeoutRef.current) clearTimeout(feedTimeoutRef.current);
     if (feedAbortControllerRef.current) feedAbortControllerRef.current.abort();
     if (challengeAbortControllerRef.current) challengeAbortControllerRef.current.abort();
@@ -123,24 +124,21 @@ export default function ReceptionTerminalModal({
 
   async function fetchNewChallenge(terminalId) {
     if (!terminalId) return;
+    challengeAbortControllerRef.current?.abort();
+    const controller=new AbortController();
+    challengeAbortControllerRef.current=controller;
     try {
-      const data = await getTerminalChallengeApi(terminalId, token);
+      const data = await getTerminalChallengeApi(terminalId, token, controller.signal);
+      if(controller.signal.aborted)return;
       setChallengeData(data);
       const ttl = data.refreshIntervalSeconds || 20;
       setSecondsRemaining(ttl);
 
       // Reiniciar cuenta regresiva
-      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
-      countdownTimerRef.current = setInterval(() => {
-        setSecondsRemaining((prev) => {
-          if (prev <= 1) {
-            fetchNewChallenge(terminalId);
-            return 20;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+      countdownTimerRef.current?.();
+      countdownTimerRef.current = startChallengeCountdown(ttl,{onTick:setSecondsRemaining,onExpire:()=>fetchNewChallenge(terminalId)});
     } catch (err) {
+      if(controller.signal.aborted || err.name==='AbortError')return;
       setError(err.message || 'Error al rotar el desafío QR.');
     }
   }

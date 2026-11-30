@@ -165,6 +165,7 @@ export function AdminLayout({
     loyalty: 'Programa de Fidelización Opt-in',
     integrations: 'Centro de Integraciones y APIs',
     monitoring: 'Observabilidad y Telemetría',
+    privacyRequests: 'Solicitudes de privacidad',
     reminders: 'Recordatorios Automáticos',
     faq: 'Respuestas Frecuentes',
     communications: 'Historial de Comunicaciones',
