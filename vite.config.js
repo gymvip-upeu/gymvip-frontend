@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     build: {
-      sourcemap: true,
+      sourcemap: authToken ? 'hidden' : false,
       rollupOptions: {
         output: {
           manualChunks(id) {
