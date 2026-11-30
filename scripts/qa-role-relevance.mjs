@@ -41,7 +41,7 @@ async function open(role,path,{legacy=false}={}){
 }
 async function navigate(page,path){await page.evaluate(path=>{history.pushState({},'',path);dispatchEvent(new PopStateEvent('popstate'));},path);}
 async function selectBranch(page,name){await page.getByRole('combobox',{name:'Sede de operación',exact:true}).click();await page.getByRole('option',{name,exact:true}).click();}
-async function company(page,name){await navigate(page,'/plataforma/resumen');const back=page.getByRole('button',{name:'Volver a empresas',exact:true});if(await back.count())await back.click();await page.getByRole('row').filter({hasText:name}).getByRole('button',{name:'Abrir empresa',exact:true}).click();}
+async function company(page,name){await navigate(page,'/plataforma/resumen');const back=page.getByRole('button',{name:'Volver a empresas',exact:true});if(await back.count())await back.click();await page.getByRole('row').filter({hasText:name}).getByRole('button',{name:'Abrir empresa: '+name,exact:true}).click();}
 try {
  await mkdir('node_modules/.cache/gymvip-qa/relevance-evidence',{recursive:true});
  for(const role of (process.env.GYMVIP_QA_ROLES?.split(',') || ['SUPER_ADMIN','ADMIN_EMPRESA','GERENTE_SEDE','ENTRENADOR'])) {
@@ -63,6 +63,29 @@ try {
    await page.getByRole('dialog',{name:'Cambiar correo de acceso',exact:true}).waitFor();
    await page.screenshot({path:'node_modules/.cache/gymvip-qa/relevance-evidence/'+role+'-profile-'+width+'.png',fullPage:true,animations:'disabled'});
    await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  }
+  if(role==='SUPER_ADMIN') {
+   await navigate(page,'/plataforma/resumen');
+   for(const width of [1440,1024,800,768,600,390]) {
+    await page.setViewportSize({width,height:1000});
+    const openButton=page.getByRole('button',{name:'Abrir empresa: Empresa A',exact:true});await openButton.waitFor();
+    const exportButton=page.getByRole('button',{name:'Exportar datos de Empresa A en JSON',exact:true});
+    assert.equal((await openButton.innerText()).trim(),'Abrir');
+    assert.equal((await exportButton.innerText()).trim(),'Exportar');
+    assert.equal(await openButton.locator('svg').count(),1);assert.equal(await exportButton.locator('svg').count(),1);
+    const toolbar=page.getByRole('group',{name:'Acciones de la consola'});
+    const boxes=await toolbar.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{const r=button.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}));
+    for(const box of boxes)assert.ok(box.height>=40&&box.height<=56,'botones con altura compacta y área táctil suficiente');
+    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert.ok(b.x>=a.x+a.width+10||b.y>=a.y+a.height+10,'acciones separadas al menos 10px');}
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'consola sin overflow de página');
+    const downloadPromise=page.waitForEvent('download');await exportButton.click();const download=await downloadPromise;
+    assert.ok(download.suggestedFilename().endsWith('.json'),'exportación mantiene formato JSON');
+    await page.getByRole('alert').filter({hasText:'Exportación histórica portable generada'}).waitFor();
+    await page.screenshot({path:'node_modules/.cache/gymvip-qa/relevance-evidence/platform-actions-'+width+'.png',fullPage:true,animations:'disabled'});
+   }
+   await page.getByRole('button',{name:'Solicitudes B2B',exact:true}).click();await page.waitForURL('**/plataforma/solicitudes');
+   await navigate(page,'/plataforma/resumen');await page.getByRole('button',{name:'Simulador Financiero',exact:true}).click();await page.waitForURL('**/plataforma/simulador');
+   await navigate(page,'/plataforma/resumen');await page.getByRole('button',{name:'Abrir empresa: Empresa A',exact:true}).click();await page.getByRole('button',{name:'Volver a empresas',exact:true}).click();
   }
   if(role==='SUPER_ADMIN') {
    assert.equal(await page.getByText('MIEMBROS',{exact:true}).count(),0);
@@ -146,7 +169,27 @@ try {
  assert.equal(await legacy.page.getByRole('heading',{name:'Elige una empresa'}).count(),0);
  assert.equal(legacy.requests.some(r=>r.path.includes('/platform/')),false,'responsable no llama consola de plataforma');
  assert.deepEqual(legacy.errors,[]);await legacy.ctx.close();
- const result={status:'APROBADO',legacyBranchScopeVerified:true,directoryScopeEmptyVerified:results.some(row=>row.role==='GERENTE_SEDE'),supportModalCrudVerified:true,roles:results,profileCaptures:results.length*2,supportCaptures:results.some(row=>row.role==='SUPER_ADMIN')?2:0,mockedApi:true,detailFailurePreservesList:results.some(row=>row.role==='SUPER_ADMIN')};
+ const emailQa=await open('SUPER_ADMIN','/mi-perfil');
+ let emailAttempts=0;let confirmed=false;
+ await emailQa.page.route('**/api/v1/auth/me/email-change',r=>{emailAttempts++;return r.fulfill(emailAttempts===1?{status:502,json:{message:'No pudimos enviar el código. Conservamos tu correo actual; inténtalo más tarde.'}}:{json:{challengeId:'qa-email-change',expiresInMinutes:10}});});
+ await emailQa.page.route('**/api/v1/auth/me/email-change/qa-email-change/confirm',r=>{assert.deepEqual(r.request().postDataJSON(),{code:'123456'});confirmed=true;return r.fulfill({json:{updated:true}});});
+ await emailQa.page.setViewportSize({width:390,height:1000});
+ await emailQa.page.getByRole('button',{name:'Cambiar correo',exact:true}).click();
+ const emailDialog=emailQa.page.getByRole('dialog',{name:'Cambiar correo de acceso',exact:true});
+ await emailDialog.getByRole('textbox',{name:/^Nuevo correo/}).fill('new-qa@example.test');
+ await emailDialog.getByLabel('Contraseña actual',{exact:false}).fill('synthetic-test-password');
+ await emailDialog.getByRole('button',{name:'Enviar código',exact:true}).click();
+ await emailDialog.getByRole('alert').filter({hasText:'Conservamos tu correo actual'}).waitFor();
+ assert.equal(await emailDialog.getByLabel('Contraseña actual',{exact:false}).inputValue(),'','error borra contraseña');
+ await emailQa.page.screenshot({path:'node_modules/.cache/gymvip-qa/relevance-evidence/profile-email-error-390.png',fullPage:true,animations:'disabled'});
+ await emailDialog.getByLabel('Contraseña actual',{exact:false}).fill('synthetic-test-password');
+ await emailDialog.getByRole('button',{name:'Enviar código',exact:true}).click();
+ const verification=emailQa.page.getByRole('dialog',{name:'Verifica tu nuevo correo',exact:true});
+ await verification.getByRole('textbox',{name:/^Código de verificación/}).fill('123456');
+ await verification.getByRole('button',{name:'Verificar y cambiar correo',exact:true}).click();
+ await emailQa.page.waitForFunction(()=>localStorage.getItem('gymvip_session')===null);await emailQa.page.getByRole('button',{name:/^Iniciar sesión$/i}).waitFor();assert.equal(confirmed,true);assert.equal(emailAttempts,2);
+ assert.deepEqual(emailQa.errors,[]);await emailQa.ctx.close();
+ const result={status:'APROBADO',platformActionsVerified:results.some(row=>row.role==='SUPER_ADMIN'),emailModalVerificationMocked:true,legacyBranchScopeVerified:true,directoryScopeEmptyVerified:results.some(row=>row.role==='GERENTE_SEDE'),supportModalCrudVerified:true,roles:results,profileCaptures:results.length*2,supportCaptures:results.some(row=>row.role==='SUPER_ADMIN')?2:0,mockedApi:true,detailFailurePreservesList:results.some(row=>row.role==='SUPER_ADMIN')};
  await writeFile('node_modules/.cache/gymvip-qa/relevance-evidence/result.json',JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
 } finally {await browser.close();}
