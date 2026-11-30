@@ -87,7 +87,7 @@ try {
   }
   assert.deepEqual(errors,[]);results.push({role,pageErrors:errors.length});await ctx.close();
  }
- const result={status:'APROBADO',roles:results,profileCaptures:results.length*2,supportCaptures:results.some(row=>row.role==='SUPER_ADMIN')?2:0,mockedApi:true,detailFailurePreservesList:true};
+ const result={status:'APROBADO',roles:results,profileCaptures:results.length*2,supportCaptures:results.some(row=>row.role==='SUPER_ADMIN')?2:0,mockedApi:true,detailFailurePreservesList:results.some(row=>row.role==='SUPER_ADMIN')};
  await writeFile('node_modules/.cache/gymvip-qa/relevance-evidence/result.json',JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
 } finally {await browser.close();}
