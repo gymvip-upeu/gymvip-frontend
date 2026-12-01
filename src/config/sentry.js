@@ -192,6 +192,9 @@ export function initSentry() {
       dsn,
       environment,
       release,
+      // SDK 11 defaults to streaming, which ignores beforeSendTransaction.
+      // Preserve the consent filter and the existing transaction contract.
+      traceLifecycle: 'static',
       integrations: [
         Sentry.browserTracingIntegration(),
         Sentry.replayIntegration({
@@ -208,7 +211,13 @@ export function initSentry() {
       replaysSessionSampleRate,
       replaysOnErrorSampleRate,
       beforeSend: (event, hint) => hasTelemetryConsent() ? beforeSendFilter(event, hint) : null,
-      beforeSendTransaction: event => hasTelemetryConsent() ? event : null,
+      beforeSendTransaction: event => {
+        const sensitiveSpan = (Array.isArray(event.spans) ? event.spans : []).some(span =>
+          emailChangePath.test(span?.description || '') ||
+          Object.values(span?.data || {}).some(value => typeof value === 'string' && emailChangePath.test(value)));
+        if (!hasTelemetryConsent() || emailChangePath.test(event.request?.url || '') || sensitiveSpan) return null;
+        return beforeSendFilter(event, {});
+      },
       beforeBreadcrumb: beforeBreadcrumbFilter,
     });
 

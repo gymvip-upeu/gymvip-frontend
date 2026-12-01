@@ -29,6 +29,9 @@ test('revocar consentimiento detiene Replay sin envío pendiente antes de cerrar
   allowed = true;
   await module.namespace.syncSentryConsent();
   assert.deepEqual(calls, ['init']);
+  assert.equal(configuration.traceLifecycle, 'static', 'el SDK debe respetar el filtro de consentimiento de transacciones');
+  assert.equal(configuration.beforeSendTransaction({spans:[{description:'POST /api/v1/auth/me/email-change/qa-challenge/confirm'}]}), null);
+  assert.equal(configuration.beforeSendTransaction({spans:[{data:{'http.url':'https://api.example.test/api/v1/auth/me/email-change/qa-challenge/confirm'}}]}), null);
   allowed = false;
   await module.namespace.syncSentryConsent();
   assert.equal(calls[1][0], 'stop');
