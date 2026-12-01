@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasPermission, resolveEffectivePermissions } from '../src/services/permissionsService.js';
+import { hasPermission, resolveEffectivePermissions } from '../src/security/permissionsService.js';
 import { readBrowserConsent, saveBrowserConsent, CONSENT_KEY } from '../src/services/browserConsent.js';
 import { resolveViewFromPath } from '../src/routes/routeConfig.js';
 

@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { httpClient } from '../../api/httpClient';
-import { hasPermission, isSuperAdminAccount } from '../../services/permissionsService';
+import { hasPermission, isSuperAdminAccount } from '../../security/permissionsService';
 import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';

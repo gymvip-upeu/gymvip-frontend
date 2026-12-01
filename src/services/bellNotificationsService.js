@@ -3,7 +3,7 @@
 // Garantiza aislamiento de fallos por fuente, timestamps America/Lima y lectura por usuario
 // ==============================================================================
 
-import { hasPermission, normalizeRoleCode, ROLE_PERMISSION_MAP } from './permissionsService.js';
+import { hasPermission, normalizeRoleCode, ROLE_PERMISSION_MAP } from '../security/permissionsService.js';
 
 const OPERATIONAL_BELL_ROLES = new Set([
   'SUPER_ADMIN', 'ADMIN', 'ADMIN_EMPRESA', 'GERENTE', 'GERENTE_GENERAL', 'GERENTE_SEDE', 'RECEPCION', 'CAJERO',

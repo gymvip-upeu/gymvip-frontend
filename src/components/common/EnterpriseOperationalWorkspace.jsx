@@ -1,7 +1,7 @@
 import React, { useLayoutEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import EnterpriseBranchWorkspace from './EnterpriseBranchWorkspace';
-import { setOperationalRequestScope } from '../../services/operationalRequestScope';
+import { setOperationalRequestScope } from '../../security/operationalRequestScope';
 
 function RequestBoundary({ scope, children }) {
   const { token } = useAuth();

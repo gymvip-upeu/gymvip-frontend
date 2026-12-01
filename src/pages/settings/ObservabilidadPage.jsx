@@ -9,7 +9,7 @@ import { Button as MuiButton } from '@mui/material';
 import { config } from '../../config/environment';
 import { useAuth } from '../../contexts/AuthContext';
 import { httpClient } from '../../api/httpClient';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 import { getStaffAuditHistoryApi } from '../../api/staffApi';
 import { hasTelemetryConsent } from '../../services/browserConsent';
 import { triggerSentryTestVerification } from '../../config/sentry';

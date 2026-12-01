@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { config } from '../../config/environment';
-import '../../themes/accountActivation.css';
+import '../../theme/accountActivation.css';
 
 function RecoveryLinkRequest() {
   const [email, setEmail] = useState('');

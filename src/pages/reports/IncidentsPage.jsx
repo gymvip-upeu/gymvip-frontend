@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { hasAnyPermission, hasPermission } from '../../services/permissionsService.js';
+import { hasAnyPermission, hasPermission } from '../../security/permissionsService.js';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { listIncidentsApi, createIncidentApi, closeIncidentApi } from '../../api/incidentsApi.js';
 import { Alert, Box, Button, Chip, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
-import { operationalTheme } from '../../shared/theme/operationalTheme.js';
+import { operationalTheme } from '../../theme/operationalTheme.js';
 
 function limaTime(raw) {
   if (!raw) return '—';

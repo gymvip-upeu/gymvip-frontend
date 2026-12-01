@@ -1,5 +1,5 @@
 import EnterpriseBranchWorkspace from '../components/common/EnterpriseBranchWorkspace';
-import OperationalRequestBoundary from '../components/common/OperationalRequestBoundary';
+import OperationalRequestBoundary from '../guards/OperationalRequestBoundary';
 import FirstPasswordPage from '../pages/auth/FirstPasswordPage';
 import RequiredMfaPage from '../pages/auth/RequiredMfaPage';
 import DirectoryAccessPage from '../pages/auth/DirectoryAccessPage';
@@ -10,19 +10,19 @@ import DirectoryAccessPage from '../pages/auth/DirectoryAccessPage';
 
 import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { AdminLayout } from '../templates/AdminLayout';
+import { AdminLayout } from '../layouts/AdminLayout';
 import HomePage from '../pages/dashboard/HomePage';
 import ModulePortalPage from '../pages/dashboard/ModulePortalPage';
 import LoginModal from '../components/modals/LoginModal';
 import { SentryErrorBoundary } from '../components/common/SentryErrorBoundary';
 import { addSentryBreadcrumb } from '../config/sentry';
-import '../themes/jorge.css';
-import '../themes/memberships.css';
-import '../themes/members.css';
-import '../themes/catalog.css';
+import '../theme/jorge.css';
+import '../theme/memberships.css';
+import '../theme/members.css';
+import '../theme/catalog.css';
 
 import useRouteNavigation from './useRouteNavigation';
-import { routeAccount, routeScope } from './routePolicies';
+import { routeAccount, routeScope } from '../security/routePolicies';
 import { resolveModuleNavigationPlan } from '../services/moduleCatalog';
 
 // Carga diferida (code splitting) de páginas secundarias para reducir el bundle inicial

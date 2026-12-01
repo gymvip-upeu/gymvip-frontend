@@ -1,4 +1,4 @@
-import { canAccessRoute, routeAccount } from '../routes/routePolicies.js';
+import { canAccessRoute, routeAccount } from '../security/routePolicies.js';
 // ==============================================================================
 // GYM VIP — Plantilla: AdminLayout (Shell Principal)
 // Navegación por Dominios Funcionales y Control RBAC Estricto
@@ -6,7 +6,7 @@ import { canAccessRoute, routeAccount } from '../routes/routePolicies.js';
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { hasPermission, isPlatformSupportOnly } from '../services/permissionsService';
+import { hasPermission, isPlatformSupportOnly } from '../security/permissionsService';
 import { canOpenConfiguration, regroupAdministrationNavigation } from '../services/configurationNavigation';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { httpClient, registerUnauthorizedHandler } from '../src/api/httpClient.js';
-import { INACTIVITY_MS, readSession, sessionHasEnded } from '../src/services/browserSession.js';
+import { INACTIVITY_MS, readSession, sessionHasEnded } from '../src/security/browserSession.js';
 
 test('la inactividad persiste tras la recarga y el JWT puede vencer antes', () => {
   const token = 'header.' + Buffer.from(JSON.stringify({ exp: 1200 })).toString('base64url') + '.signature';

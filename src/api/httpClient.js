@@ -4,7 +4,7 @@
 
 import { config } from '../config/environment.js';
 import { addSentryBreadcrumb, captureSentryException } from '../config/sentry.js';
-import { scopeOperationalRequest, assertOperationalRequestCurrent } from '../services/operationalRequestScope.js';
+import { scopeOperationalRequest, assertOperationalRequestCurrent } from '../security/operationalRequestScope.js';
 
 let unauthorizedHandler = null;
 

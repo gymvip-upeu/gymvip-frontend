@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { VIEW_PATH_MAP, resolveViewFromPath } from './routeConfig.js';
-import { resolveRouteDecision } from './routePolicies.js';
+import { resolveRouteDecision } from '../security/routePolicies.js';
 
 const readLocation = () => ({ pathname: window.location.pathname, search: window.location.search });
 

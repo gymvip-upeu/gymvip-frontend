@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { httpClient } from '../../api/httpClient';
-import { isSuperAdminAccount } from '../../services/permissionsService';
-import { filterOperationalBranches, initialOperationalBranch, isCorporateOperator } from '../../services/enterpriseScope';
+import { isSuperAdminAccount } from '../../security/permissionsService';
+import { filterOperationalBranches, initialOperationalBranch, isCorporateOperator } from '../../security/enterpriseScope';
 
 export default function EnterpriseBranchWorkspace({ scope, onNavigate, children, allowAll = false, onScopeChange }) {
   const { user, token } = useAuth();

@@ -8,7 +8,7 @@ import { changePrivilegedStaffRoleApi } from '../../api/staffApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStaff } from '../../hooks/useStaff';
 import { STAFF_ROLES, RETIRED_STAFF_ROLES } from '../../validators/staffValidator';
-import { hasPermission, resolveEffectivePermissions, isSuperAdminAccount } from '../../services/permissionsService';
+import { hasPermission, resolveEffectivePermissions, isSuperAdminAccount } from '../../security/permissionsService';
 import { formatDate } from '../../utils/formatters';
 import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';

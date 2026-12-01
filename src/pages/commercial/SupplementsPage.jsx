@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { getBranchesApi } from '../../api/staffApi';
 import StockEntriesPanel from './StockEntriesPanel';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 import { useAuth } from '../../contexts/AuthContext';
 import { listSupplements, listCatalogProducts, getSupplement } from '../../api/catalogApi';
 import { Alert } from '../../components/common/Alert';

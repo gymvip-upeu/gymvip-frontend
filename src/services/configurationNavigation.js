@@ -1,4 +1,4 @@
-import { hasPermission, hasAnyPermission, isSuperAdminAccount, normalizeRoleCode } from './permissionsService.js';
+import { hasPermission, hasAnyPermission, isSuperAdminAccount, normalizeRoleCode } from '../security/permissionsService.js';
 
 const roleCodes = user => (user?.roles || []).map(normalizeRoleCode);
 const executive = user => roleCodes(user).some(role => ['SUPER_ADMIN','ADMIN_EMPRESA','ADMIN','GERENTE_GENERAL','GERENTE','GERENTE_SEDE'].includes(role));

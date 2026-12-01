@@ -1,5 +1,5 @@
 import { canOpenConfiguration } from '../services/configurationNavigation.js';
-import { hasPermission, isSuperAdminAccount, isPlatformSupportOnly, normalizeRoleCode } from '../services/permissionsService.js';
+import { hasPermission, isSuperAdminAccount, isPlatformSupportOnly, normalizeRoleCode } from './permissionsService.js';
 
 export function routeAccount(user) {
   const roles = (user?.roles || []).map(normalizeRoleCode);

@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { httpClient } from '../../api/httpClient';
 import { reconcileMembershipFee, recordMembershipRefund } from '../../api/commercialChangesApi';
 import { listCommissionSettlementsApi } from '../../api/saasPlatformApi';
-import { hasPermission, isSuperAdminAccount } from '../../services/permissionsService';
+import { hasPermission, isSuperAdminAccount } from '../../security/permissionsService';
 
 const amount = value => value == null ? 'Pendiente' : Number(value).toLocaleString('es-PE', { style: 'currency', currency: 'PEN' });
 const statusLabel = { PENDING_TERMS: 'Condiciones pendientes', PENDING_FEE: 'Coste de pasarela pendiente', READY: 'Calculado para conciliar' };

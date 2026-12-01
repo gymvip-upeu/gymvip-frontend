@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Box, Stack, Tab, Tabs } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
-import { isSuperAdminAccount } from '../../services/permissionsService';
+import { isSuperAdminAccount } from '../../security/permissionsService';
 import IntegracionesPage from './IntegracionesPage';
 import ObservabilidadPage from './ObservabilidadPage';
 

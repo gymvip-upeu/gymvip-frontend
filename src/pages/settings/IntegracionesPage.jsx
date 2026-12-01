@@ -6,7 +6,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { isPlatformSupportOnly } from '../../services/permissionsService';
+import { isPlatformSupportOnly } from '../../security/permissionsService';
 import { getChannelStatusApi } from '../../api/facilityApi';
 import { getMembershipPaymentConfig } from '../../api/membershipApi';
 import { httpClient } from '../../api/httpClient';

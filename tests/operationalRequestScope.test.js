@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setOperationalRequestScope, scopeOperationalRequest, assertOperationalRequestCurrent } from '../src/services/operationalRequestScope.js';
+import { setOperationalRequestScope, scopeOperationalRequest, assertOperationalRequestCurrent } from '../src/security/operationalRequestScope.js';
 
 test('peticiones legacy GET y POST llevan contexto seleccionado y conservan filtros', () => {
   const clear = setOperationalRequestScope('sesion-a', { organizationId: 'empresa-a', branchId: 'sede-a' });

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { ROLE_PERMISSION_MAP } from '../src/services/permissionsService.js';
-import { resolveRouteDecision } from '../src/routes/routePolicies.js';
+import { ROLE_PERMISSION_MAP } from '../src/security/permissionsService.js';
+import { resolveRouteDecision } from '../src/security/routePolicies.js';
 import { resolveModuleNavigationPlan } from '../src/services/moduleCatalog.js';
 
 const base = process.env.QA_BASE_URL || 'http://127.0.0.1:5175';
