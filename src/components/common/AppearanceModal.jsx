@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import React, { useEffect, useRef } from 'react';
+import { Box, Button, Portal, useMediaQuery } from '@mui/material';
 import { useThemePreferences } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Icon } from './Icons';
@@ -25,6 +26,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null, notificati
   const { preferences, effectiveTheme, updatePreferences, resetPreferences } = useThemePreferences();
   const { user } = useAuth();
   const panelRef = useRef(null);
+  const isMobile = useMediaQuery('(max-width: 600px)');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -62,6 +64,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null, notificati
   const currentMotion = preferences?.reducedMotion || 'system';
 
   return (
+    <Portal disablePortal={!isMobile}>
     <div
       ref={panelRef}
       className="appearance-dropdown-panel"
@@ -110,22 +113,24 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null, notificati
         {/* 1. Tema Visual */}
         <section aria-labelledby="appearance-theme-title">
           <h4 id="appearance-theme-title" className="appearance-section-label">
-            Tema visual ({effectiveTheme === 'light' ? 'Claro activo' : effectiveTheme === 'soft' ? 'Oscuro suave activo' : 'Oscuro clásico activo'})
+            Tema visual ({effectiveTheme === 'light' ? 'Claro activo' : effectiveTheme === 'soft' ? 'Oscuro suave activo' : effectiveTheme === 'mobile' ? 'Azul móvil activo' : 'Oscuro clásico activo'})
           </h4>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
             {[
               { id: 'soft', label: 'Oscuro suave', icon: 'moon', desc: 'Pizarra y oro' },
+              { id: 'mobile', label: 'Azul móvil', icon: 'monitor', desc: 'Paleta de la app' },
               { id: 'light', label: 'Claro', icon: 'sun', desc: 'Luminoso' },
               { id: 'system', label: 'Sistema', icon: 'monitor', desc: 'Del SO' },
               ...(currentTheme === 'dark' ? [{ id: 'dark', label: 'Oscuro clásico', icon: 'moon', desc: 'Tu ajuste anterior' }] : []),
             ].map((opt) => {
               const isSelected = currentTheme === opt.id;
               return (
-                <button
+                <Button
                   key={opt.id}
                   type="button"
                   onClick={() => updatePreferences({ theme: opt.id })}
-                  className={`theme-option-card ${isSelected ? 'active' : ''}`}
+                  variant="outlined"
+                  sx={{ flexDirection: 'column', gap: 0.5, p: 1, minHeight: 76, textTransform: 'none', borderColor: isSelected ? 'primary.light' : 'divider', bgcolor: isSelected ? 'background.default' : 'background.paper', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.light', outlineOffset: 2 } }}
                   aria-pressed={isSelected}
                 >
                   <span style={{ color: isSelected ? 'var(--color-gold)' : 'var(--color-text-secondary)' }}>
@@ -137,11 +142,11 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null, notificati
                   <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
                     {opt.desc}
                   </span>
-                </button>
+                </Button>
               );
             })}
-          </div>
-          <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: 8 }}>Sistema sigue el modo claro u oscuro de tu equipo. Oscuro suave usa una paleta pizarra propia.</p>
+          </Box>
+          <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: 8 }}>Sistema sigue el modo claro u oscuro de tu equipo. Oscuro suave usa una paleta pizarra propia. Azul móvil comparte los colores de la app.</p>
         </section>
 
         {/* 2. Tamaño de Texto (Respeta escala del sistema) */}
@@ -290,6 +295,7 @@ export function AppearanceModal({ isOpen, onClose, triggerRef = null, notificati
         </button>
       </div>
     </div>
+    </Portal>
   );
 }
 
