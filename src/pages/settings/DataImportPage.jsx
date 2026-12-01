@@ -1,104 +1,312 @@
-import React, { useState } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, Divider, LinearProgress, MenuItem, Stack, Step, StepLabel, Stepper, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
-import { downloadDataImportTemplate, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi } from '../../api/dataImportApi';
+import {
+  confirmDataImportApi, downloadDataImportTemplate, getDataImportBatchApi,
+  getDataImportHistoryApi, getDataImportScopesApi, previewDataImportApi,
+} from '../../api/dataImportApi';
+import { ImportBatches, ImportReview, importStatus, importStatusColor, saveImportFile } from './DataImportReview';
+
+const scopeLabels = {
+  GLOBAL_MULTIEMPRESA: 'Global multiempresa',
+  EMPRESA: 'Por empresa',
+  SEDE: 'Por sede',
+};
 
 export default function DataImportPage({ scope = {} }) {
-  return <ImportWorkspace key={`${scope.organizationId || 'own'}:${scope.branchId || 'all'}`} scope={scope} />;
-}
-function ImportWorkspace({ scope }) {
   const { token, user } = useAuth();
+  return <ImportCenter key={JSON.stringify([token, user?.id, scope.organizationId, scope.branchId])} token={token} context={scope} />;
+}
+
+function ImportCenter({ token, context }) {
+  const [catalog, setCatalog] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getDataImportScopesApi(token, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setCatalog(data);
+          setLoadError('');
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError('No se pudieron consultar tus ámbitos autorizados.');
+      });
+    return () => controller.abort();
+  }, [token, attempt]);
+
+  if (loadError) return <Alert severity="error" action={<Button color="inherit" onClick={() => { setLoadError(''); setAttempt(value => value + 1); }}>Reintentar</Button>}>{loadError}</Alert>;
+  if (!catalog) return <LinearProgress aria-label="Consultando ámbitos autorizados" />;
+  if (!catalog.scopes?.length) return <Alert severity="info">Tu cuenta no tiene ámbitos disponibles para importar.</Alert>;
+  return <ImportScopeSelector catalog={catalog} token={token} context={context} />;
+}
+
+function ImportScopeSelector({ catalog, token, context }) {
+  const companies = catalog.companies ?? [];
+  const [selectedScope, setSelectedScope] = useState(catalog.scopes.includes(catalog.defaultScope) ? catalog.defaultScope : catalog.scopes[0]);
+  const [companyId, setCompanyId] = useState(() => (
+    companies.find(item => item.organizationId === context.organizationId)?.organizationId || (companies.length === 1 ? companies[0].organizationId : '')
+  ));
+  const company = companies.find(item => item.organizationId === companyId);
+  const branches = company?.branches ?? [];
+  const [branchId, setBranchId] = useState(() => (
+    branches.find(item => item.branchId === context.branchId)?.branchId || (branches.length === 1 ? branches[0].branchId : '')
+  ));
+  const branch = branches.find(item => item.branchId === branchId);
+  const global = selectedScope === 'GLOBAL_MULTIEMPRESA';
+  const atBranch = selectedScope === 'SEDE';
+  const ready = global || (company && (!atBranch || branch));
+  const scope = global
+    ? { scope: selectedScope }
+    : { scope: selectedScope, organizationId: company?.organizationId, branchId: atBranch ? branch?.branchId : undefined };
+
+  return <Stack sx={{ gap: 3, minWidth: 0 }}>
+    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+      <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Ámbito de importación</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {global ? 'El servidor identifica la empresa y la sede de cada fila por sus códigos.' :
+          atBranch ? 'Las filas deben pertenecer a la sede autorizada.' :
+            'El archivo puede abarcar varias sedes de la empresa autorizada.'}
+      </Typography>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
+        <TextField select fullWidth label="Alcance" value={selectedScope} onChange={event => setSelectedScope(event.target.value)}>
+          {catalog.scopes.map(value => <MenuItem key={value} value={value}>{scopeLabels[value] || value}</MenuItem>)}
+        </TextField>
+        {!global && <TextField select fullWidth label="Empresa de importación" value={companyId} onChange={event => {
+          const id = event.target.value;
+          setCompanyId(id);
+          const options = companies.find(item => item.organizationId === id)?.branches ?? [];
+          setBranchId(options.length === 1 ? options[0].branchId : '');
+        }}>
+          <MenuItem value="">Selecciona una empresa</MenuItem>
+          {companies.map(item => <MenuItem key={item.organizationId} value={item.organizationId}>{item.name} · {item.code}</MenuItem>)}
+        </TextField>}
+        {atBranch && <TextField select fullWidth label="Sede de importación" value={branchId} disabled={!company} onChange={event => setBranchId(event.target.value)}>
+          <MenuItem value="">Selecciona una sede</MenuItem>
+          {branches.map(item => <MenuItem key={item.branchId} value={item.branchId}>{item.name} · {item.code}</MenuItem>)}
+        </TextField>}
+      </Box>
+    </Paper>
+    {ready ? <ImportWorkspace key={JSON.stringify(scope)} scope={scope} token={token} /> :
+      <Alert severity="info">{!company ? 'Selecciona una empresa para ver la plantilla y el historial de ese ámbito.' :
+        branches.length ? 'Selecciona una sede para ver su plantilla y su historial.' : 'La empresa seleccionada no tiene sedes disponibles para importar.'}</Alert>}
+  </Stack>;
+}
+
+function ImportWorkspace({ scope, token }) {
   const [tab, setTab] = useState(0);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [sheet, setSheet] = useState('');
   const [decisions, setDecisions] = useState([]);
   const [needsValidation, setNeedsValidation] = useState(false);
   const [result, setResult] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [resuming, setResuming] = useState(null);
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [confirmed, setConfirmed] = useState(false);
-  const roles = (user?.roles || []).map(role => String(role).replace(/^ROLE_/, ''));
-  const platform = roles.includes('SUPER_ADMIN');
-  const branchOnly = roles.includes('GERENTE_SEDE') && !roles.some(role => ['SUPER_ADMIN', 'ADMIN_EMPRESA', 'ADMIN', 'GERENTE_GENERAL'].includes(role));
-  const included = preview?.validRecords || 0;
-  const rows = preview?.sampleRowsBySheet?.[sheet] || [];
-  const changed = () => { setNeedsValidation(true); setConfirmed(false); setResult(null); };
-  const exclusion = (name, row) => decisions.some(item => item.sheetName === name && item.rowNumber === row);
-  const toggle = (name, row) => { setDecisions(current => exclusion(name, row) ? current.filter(item => item.sheetName !== name || item.rowNumber !== row) : [...current, { sheetName: name, rowNumber: row, action: 'EXCLUDE' }]); changed(); };
+  const pending = useRef(null);
+  const picker = useRef(null);
 
-  async function download(type) {
-    setBusy(true); setError('');
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, []);
+
+  async function run(label, task) {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(label);
+    setError('');
     try {
-      const blob = await downloadDataImportTemplate(type, token, scope); const url = URL.createObjectURL(blob);
-      const link = document.createElement('a'); link.href = url; link.download = `GYMVIP_${type}.xlsx`; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
-  }
-  async function analyze() {
-    if (!file || busy) return;
-    setBusy(true); setError(''); setConfirmed(false); setResult(null);
-    try { const response = await previewDataImportApi(file, token, scope, decisions); setPreview(response); setSheet(current => response.sheetSummaries?.some(item => item.sheetName === current) ? current : response.sheetSummaries?.[0]?.sheetName || ''); setNeedsValidation(false); }
-    catch (err) { setError(err.message); setPreview(null); } finally { setBusy(false); }
-  }
-  async function apply() {
-    if (!preview?.readyForImport || needsValidation || !confirmed || busy) return;
-    setBusy(true); setError('');
-    try { setResult(await confirmDataImportApi(file, 'CREATE_ONLY', decisions, token, scope, preview.previewHash, true)); setConfirmed(false); }
-    catch (err) { setError(err.message); setNeedsValidation(true); setConfirmed(false); } finally { setBusy(false); }
-  }
-  async function loadHistory() {
-    setTab(1); setBusy(true); setError('');
-    try { setHistory(await getDataImportHistoryApi(token, scope) || []); } catch (err) { setError(err.message); } finally { setBusy(false); }
+      await task(controller.signal);
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(failure.message);
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        setBusy('');
+      }
+    }
   }
 
-  return <Box sx={{ maxWidth: 1280, mx: 'auto', py: 2 }}>
-    <Typography component="h1" variant="h4" fontWeight={750}>Importación de datos</Typography>
-    <Typography color="text.secondary" mt={1} mb={3} maxWidth="72ch">Prepara una plantilla, revisa los datos y confirma su creación. El archivo se valida de nuevo antes de aplicar el lote completo.</Typography>
-    <Alert severity="info" sx={{ mb: 3 }}>{branchOnly ? 'Importarás únicamente personal, miembros y clases de tu sede asignada. Los datos de empresa no se modifican.' : scope.organizationId ? 'El archivo se limitará a la empresa seleccionada y, si corresponde, a la sede seleccionada.' : platform ? 'Puedes trabajar con varias empresas aprobadas usando sus códigos. Las empresas nuevas quedan pendientes de afiliación y aprobación.' : 'El archivo se limitará a tu empresa y a las sedes autorizadas.'}</Alert>
-    <Tabs value={tab} onChange={(_, value) => value === 1 ? loadHistory() : setTab(0)} sx={{ mb: 3 }} aria-label="Importación e historial"><Tab label="Importar archivo" /><Tab label="Historial" /></Tabs>
-    {busy && <LinearProgress aria-label="Procesando importación" sx={{ mb: 2 }} />}
-    {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-    {tab === 0 && <Stack spacing={3}>
-      <Stepper activeStep={result ? 3 : preview ? 1 : 0} alternativeLabel sx={{ display: { xs: 'none', sm: 'flex' } }}>{['Preparar archivo', 'Revisar y validar', 'Confirmar lote', 'Resultado'].map(label => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}</Stepper>
-      <Box sx={{ bgcolor: 'background.paper', borderRadius: 3, p: { xs: 2, sm: 3 } }}>
-        <Typography variant="h6" mb={1}>Prepara tu archivo</Typography>
-        <Typography variant="body2" color="text.secondary" mb={2}>La plantilla incluye instrucciones y códigos de empresas y sedes de tu ámbito. Las filas existentes se omiten; no se sobrescriben datos.</Typography>
-        <Stack direction="row" gap={1.5} flexWrap="wrap" mb={3}><Button variant="outlined" disabled={busy} onClick={() => download('empty')}>Descargar plantilla vacía</Button><Button disabled={busy} onClick={() => download('example')}>Ver ejemplo completo</Button><Button disabled={busy} onClick={() => download('demo')}>Descargar datos de ejemplo</Button></Stack>
-        <Stack direction={{ xs: 'column', sm: 'row' }} gap={2} alignItems={{ sm: 'center' }}>
-          <Button component="label" variant="outlined" disabled={busy}>Seleccionar archivo XLSX<input hidden type="file" accept=".xlsx" disabled={busy} onChange={event => { const next = event.target.files?.[0]; event.target.value = ''; if (!next) return; setFile(next); setPreview(null); setDecisions([]); setResult(null); setConfirmed(false); setError(''); }} /></Button>
-          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{file ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB` : 'Hasta 5 MB y 2000 filas. Sin fórmulas ni macros.'}</Typography>
-          <Button variant="contained" disabled={!file || busy || Boolean(result)} onClick={analyze}>{needsValidation ? 'Volver a validar' : 'Validar archivo'}</Button>
+  function chooseFile(next) {
+    setError('');
+    if (next && (!/\.xlsx$/i.test(next.name) || !next.size || next.size > 5 * 1024 * 1024)) {
+      setError('Selecciona un archivo XLSX de hasta 5 MB.');
+      return;
+    }
+    if (resuming && next && next.name !== resuming.filename) {
+      setError('Selecciona el archivo original del lote o abre una importación nueva.');
+      return;
+    }
+    setFile(next);
+    setPreview(null);
+    setDecisions(resuming?.decisions ?? []);
+    setResult(null);
+    setConfirmed(false);
+    setNeedsValidation(false);
+  }
+
+  function toggleRow(sheetName, rowNumber) {
+    setDecisions(current => current.some(item => item.sheetName === sheetName && item.rowNumber === rowNumber)
+      ? current.filter(item => item.sheetName !== sheetName || item.rowNumber !== rowNumber)
+      : [...current, { sheetName, rowNumber, action: 'EXCLUDE' }]);
+    setNeedsValidation(true);
+    setConfirmed(false);
+  }
+
+  function analyze() {
+    if (!file) return;
+    run('Validando archivo', async signal => {
+      setConfirmed(false);
+      setNeedsValidation(true);
+      const response = await previewDataImportApi(file, token, scope, decisions, signal);
+      if (signal.aborted) return;
+      if (resuming && response?.resumedBatchId !== resuming.id) {
+        setPreview(null);
+        throw new Error('El archivo o las exclusiones no coinciden con el lote original.');
+      }
+      setPreview(response);
+      setNeedsValidation(false);
+    });
+  }
+
+  const canConfirm = Boolean(preview?.readyForImport && preview?.previewHash && !needsValidation && !busy);
+
+  function apply() {
+    if (!canConfirm || !confirmed || !file) return;
+    run('Confirmando lote', async signal => {
+      setConfirmed(false);
+      setNeedsValidation(true);
+      const response = await confirmDataImportApi(file, 'CREATE_ONLY', decisions, token, scope, preview.previewHash, undefined, signal);
+      if (!signal.aborted) setResult(response);
+    });
+  }
+
+  function download(type) {
+    run('Preparando plantilla', async signal => {
+      const blob = await downloadDataImportTemplate(type, token, scope, signal);
+      if (!signal.aborted) saveImportFile(blob, 'GYMVIP_' + scope.scope + '_' + type + '.xlsx');
+    });
+  }
+
+  function loadHistory() {
+    setTab(1);
+    run('Consultando historial', async signal => {
+      const response = await getDataImportHistoryApi(token, scope, signal);
+      if (!signal.aborted) setHistory(Array.isArray(response) ? response : []);
+    });
+  }
+
+  function openBatch(item) {
+    run('Consultando detalle', async signal => {
+      const response = await getDataImportBatchApi(item.id, token, scope, signal);
+      if (!signal.aborted) setDetail({ ...item, ...response });
+    });
+  }
+
+  function resumeBatch() {
+    setResuming(detail);
+    setFile(null);
+    setPreview(null);
+    setDecisions(detail.decisions ?? []);
+    setResult(null);
+    setConfirmed(false);
+    setNeedsValidation(false);
+    setError('');
+    setTab(0);
+  }
+
+  return <Stack sx={{ gap: 2.5, minWidth: 0 }}>
+    <Tabs value={tab} onChange={(_, value) => value === 1 ? loadHistory() : setTab(0)} aria-label="Centro de importación">
+      <Tab id="import-file-tab" aria-controls="import-file-panel" label="Importar archivo" disabled={Boolean(busy)} />
+      <Tab id="import-history-tab" aria-controls="import-history-panel" label="Historial" disabled={Boolean(busy)} />
+    </Tabs>
+    {busy && <LinearProgress aria-label={busy} />}
+    {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+    {tab === 0 ? <Stack role="tabpanel" id="import-file-panel" aria-labelledby="import-file-tab" sx={{ gap: 2.5, minWidth: 0 }}>
+      {resuming && <Alert severity="info" action={<Button color="inherit" disabled={Boolean(busy)} onClick={() => {
+        setResuming(null);
+        chooseFile(null);
+        setDecisions([]);
+      }}>Nuevo lote</Button>} sx={{ overflowWrap: 'anywhere' }}>
+        Continuar {resuming.filename}. Selecciona el archivo original. Exclusiones recuperadas para volver a validar {resuming.decisions?.length ?? 0}.
+      </Alert>}
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+        <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Prepara el archivo</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Usa la plantilla de este ámbito. Se omiten los registros existentes y se conservan sus datos.</Typography>
+        <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', mb: 2 }}>
+          <Button variant="outlined" disabled={Boolean(busy)} onClick={() => download('empty')}>Descargar plantilla</Button>
+          <Button disabled={Boolean(busy)} onClick={() => download('example')}>Descargar ejemplo</Button>
+          <Button disabled={Boolean(busy)} onClick={() => download('demo')}>Descargar datos de demostración</Button>
         </Stack>
-      </Box>
-      {preview && !result && <Box sx={{ bgcolor: 'background.paper', borderRadius: 3, p: { xs: 2, sm: 3 }, minWidth: 0 }}>
-        <Typography variant="h6" mb={2}>Revisa las filas antes de importar</Typography>
-        <Stack direction="row" gap={1} flexWrap="wrap" mb={2}><Chip label={`${preview.totalRecords} filas analizadas`} variant="outlined" /><Chip label={`${included} válidas o existentes`} color="success" variant="outlined" /><Chip label={`${preview.invalidRecords} con errores`} color={preview.invalidRecords ? 'error' : 'default'} variant="outlined" />{preview.stagedRecords > 0 && <Chip label={`${preview.stagedRecords} empresas pendientes`} color="warning" variant="outlined" />}</Stack>
-        {preview.dependencyIssues?.map((issue, index) => <Alert key={index} severity="error" sx={{ mb: 1 }}>{issue}</Alert>)}
-        {needsValidation && <Alert severity="warning" sx={{ mb: 2 }}>Cambiaste las exclusiones. Vuelve a validar para comprobar las dependencias antes de confirmar.</Alert>}
-        <TextField select fullWidth size="small" label="Hoja" value={sheet} onChange={event => setSheet(event.target.value)} sx={{ mb: 2 }}>{preview.sheetSummaries?.map(summary => <MenuItem key={summary.sheetName} value={summary.sheetName}>{summary.sheetName} · {summary.totalRows} filas · {summary.invalidRows} errores</MenuItem>)}</TextField>
-        <TableContainer sx={{ maxHeight: 480 }}><Table stickyHeader size="small" aria-label={`Filas de ${sheet}`}><TableHead><TableRow><TableCell>Incluir</TableCell><TableCell>Fila</TableCell><TableCell>Estado</TableCell><TableCell>Datos y validación</TableCell></TableRow></TableHead><TableBody>
-          {rows.map(row => <TableRow key={row.rowNumber}><TableCell><Checkbox checked={!exclusion(sheet, row.rowNumber)} disabled={busy} onChange={() => toggle(sheet, row.rowNumber)} inputProps={{ 'aria-label': `Incluir fila ${row.rowNumber} de ${sheet}` }} /></TableCell><TableCell>{row.rowNumber}</TableCell><TableCell><Chip size="small" color={row.status === 'ERROR' ? 'error' : row.status === 'PENDING_APPROVAL' ? 'warning' : 'default'} label={exclusion(sheet, row.rowNumber) ? 'Excluida' : { VALID: 'Válida', ERROR: 'Error', EXISTING: 'Existente', PENDING_APPROVAL: 'Pendiente de aprobación' }[row.status] || row.status} /></TableCell><TableCell sx={{ minWidth: 220, overflowWrap: 'anywhere' }}><Typography variant="body2">{Object.entries(row.data || {}).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(' · ')}</Typography>{row.issues?.map((issue, index) => <Typography key={index} variant="body2" color={row.status === 'ERROR' ? 'error.main' : 'text.secondary'} mt={0.5}>{issue}</Typography>)}</TableCell></TableRow>)}
-        </TableBody></Table></TableContainer>
-        {!rows.length && <Typography color="text.secondary" py={2}>No hay filas para mostrar en esta hoja.</Typography>}
-        <Divider sx={{ my: 3 }} />
-        <Alert severity="info" sx={{ mb: 2 }}>El personal recibirá una invitación individual de activación. Las clases necesitan un entrenador activo: importa personal, activa las invitaciones y después importa las clases. Las fichas de miembros no generan cuentas de app ni aceptaciones legales.</Alert>
-        <Stack direction="row" alignItems="flex-start" gap={1}><Checkbox checked={confirmed} disabled={busy || !preview.readyForImport || needsValidation} onChange={(_, value) => setConfirmed(value)} inputProps={{ 'aria-label': 'Confirmo el ámbito y las filas que se crearán' }} /><Typography variant="body2" pt={1}>Revisé el ámbito y las filas incluidas. Confirmo su creación y las invitaciones de activación del personal. Las empresas nuevas seguirán pendientes de afiliación y aprobación.</Typography></Stack>
-        <Stack direction="row" gap={1.5} mt={2} flexWrap="wrap"><Button variant="outlined" disabled={busy} onClick={analyze}>Volver a validar</Button><Button variant="contained" disabled={busy || !preview.readyForImport || needsValidation || !confirmed} onClick={apply}>Confirmar importación</Button></Stack>
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2, alignItems: { sm: 'center' } }}>
+          <Button variant="outlined" disabled={Boolean(busy)} onClick={() => picker.current?.click()}>Seleccionar XLSX</Button>
+          <input ref={picker} type="file" hidden accept=".xlsx" disabled={Boolean(busy)} onChange={event => {
+            const next = event.target.files?.[0];
+            event.target.value = '';
+            if (next) chooseFile(next);
+          }} />
+          <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            {file ? file.name + ' · ' + Math.ceil(file.size / 1024) + ' KB' : 'Hasta 5 MB y 2000 filas. Usa valores sin fórmulas ni macros.'}
+          </Typography>
+          <Button variant="contained" disabled={!file || Boolean(busy) || Boolean(result)} onClick={analyze}>{preview ? 'Volver a validar' : 'Validar archivo'}</Button>
+        </Stack>
+      </Paper>
+      {preview && !result && <>
+        <ImportReview preview={preview} decisions={decisions} busy={Boolean(busy)} onToggle={toggleRow} />
+        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+          <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Confirmar lote</Typography>
+          {needsValidation && <Alert severity="warning" sx={{ mb: 2 }}>Vuelve a validar para aplicar las exclusiones o revisar un intento anterior.</Alert>}
+          {!preview.readyForImport && !needsValidation && <Alert severity="warning" sx={{ mb: 2 }}>Corrige las filas del Excel o exclúyelas antes de confirmar.</Alert>}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>El personal se registra pendiente de activación. Las empresas nuevas requieren aprobación y las clases necesitan un entrenador activo.</Typography>
+          <FormControlLabel control={<Checkbox checked={confirmed} disabled={!canConfirm} onChange={(_, value) => setConfirmed(value)} />} label="Revisé el ámbito y las filas incluidas." />
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, mt: 2 }}>
+            <Button variant="outlined" disabled={Boolean(busy)} onClick={analyze}>Volver a validar</Button>
+            <Button variant="contained" disabled={!canConfirm || !confirmed} onClick={apply}>Confirmar importación</Button>
+          </Stack>
+        </Paper>
+      </>}
+      {result && <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+        <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Resultado del lote</Typography>
+        <Alert severity={importStatusColor(result.status, result)} sx={{ mb: 2 }}>{importStatus(result.status, result)}</Alert>
+        <Typography variant="body2" sx={{ mb: 2 }}>{result.totalInserted ?? 0} creados · {result.totalSkipped ?? 0} omitidos · {result.totalErrors ?? 0} con error</Typography>
+        {!!result.totalStaged && <Typography variant="body2" sx={{ mb: 2 }}>{result.totalStaged} empresas pendientes de aprobación</Typography>}
+        <ImportBatches batches={result.batches} />
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, mt: 2 }}>
+          <Button variant="outlined" onClick={() => { setResuming(null); chooseFile(null); setDecisions([]); }}>Importar otro archivo</Button>
+          <Button onClick={loadHistory}>Ver historial</Button>
+        </Stack>
+      </Paper>}
+    </Stack> : <Paper variant="outlined" role="tabpanel" id="import-history-panel" aria-labelledby="import-history-tab" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: { sm: 'center' }, justifyContent: 'space-between', mb: 2 }}>
+        <Typography component="h2" variant="h6">Historial del ámbito</Typography>
+        <Button variant="outlined" disabled={Boolean(busy)} onClick={loadHistory}>Actualizar historial</Button>
+      </Stack>
+      {history?.length === 0 && <Typography color="text.secondary">Aún no hay lotes en este ámbito.</Typography>}
+      <Stack sx={{ gap: 1.5 }}>
+        {history?.map(item => <Box key={item.id} sx={{ py: 1.5, borderBottom: 1, borderColor: 'divider', minWidth: 0 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1, justifyContent: 'space-between' }}>
+            <Typography sx={{ fontWeight: 650, overflowWrap: 'anywhere' }}>{item.filename}</Typography>
+            <Chip label={importStatus(item.status, item)} size="small" color={importStatusColor(item.status, item)} variant="outlined" />
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{item.summary}</Typography>
+          {item.timestamp && <Typography variant="caption" color="text.secondary">{new Date(item.timestamp).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</Typography>}
+          <Button disabled={Boolean(busy)} onClick={() => openBatch(item)} aria-label={'Ver lote ' + item.filename}>Ver lote</Button>
+        </Box>)}
+      </Stack>
+      {detail && <Box sx={{ pt: 3 }} aria-live="polite">
+        <Typography component="h3" variant="subtitle1" sx={{ mb: 1, overflowWrap: 'anywhere' }}>{detail.filename}</Typography>
+        <ImportBatches batches={detail.batches} />
+        {detail.resumable === true &&
+          <Button sx={{ mt: 2 }} color="primary" variant="contained" disabled={Boolean(busy)} onClick={resumeBatch}>Continuar lote</Button>}
       </Box>}
-      {result && <Box sx={{ bgcolor: 'background.paper', borderRadius: 3, p: { xs: 2, sm: 3 } }}>
-        <Alert severity={result.totalStaged ? 'warning' : 'success'} sx={{ mb: 3 }}>{result.totalStaged ? 'Lote procesado con empresas pendientes de aprobación.' : 'Importación confirmada.'}</Alert>
-        <Typography variant="h6" mb={2}>Resultado del lote</Typography>
-        <Typography>{result.totalInserted} registros creados · {result.totalSkipped} omitidos · {result.totalStaged || 0} empresas pendientes · {result.totalErrors} errores</Typography>
-        {Object.entries(result.insertedByEntity || {}).map(([entity, count]) => <Typography key={entity} color="text.secondary" mt={1}>{entity}: {count}</Typography>)}
-        {result.executionLogs?.map((message, index) => <Typography key={index} variant="body2" color="text.secondary" mt={1.5}>{message}</Typography>)}
-        <Stack direction="row" gap={1.5} mt={3}><Button variant="outlined" onClick={() => { setFile(null); setPreview(null); setDecisions([]); setResult(null); setError(''); }}>Importar otro archivo</Button><Button onClick={loadHistory}>Ver historial</Button></Stack>
-      </Box>}
-    </Stack>}
-    {tab === 1 && <Box sx={{ bgcolor: 'background.paper', borderRadius: 3, p: { xs: 2, sm: 3 } }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}><Typography variant="h6">Historial de tu ámbito</Typography><Button disabled={busy} onClick={loadHistory}>Actualizar</Button></Stack>
-      {!history.length && !busy && <Typography color="text.secondary">Aún no hay lotes registrados en este ámbito.</Typography>}
-      <Stack spacing={3}>{history.map(item => <Box key={item.id} sx={{ pb: 2, borderBottom: 1, borderColor: 'divider' }}><Stack direction="row" gap={1.5} justifyContent="space-between" flexWrap="wrap"><Typography fontWeight={650} sx={{ overflowWrap: 'anywhere' }}>{item.filename}</Typography><Chip label={item.status} size="small" color={item.status === 'FAILED' ? 'error' : item.status.includes('PENDING') ? 'warning' : 'success'} variant="outlined" /></Stack><Typography variant="body2" color="text.secondary" mt={1}>{item.actor} · {item.timestamp}</Typography><Typography variant="body2" mt={1}>{item.summary}</Typography></Box>)}</Stack>
-    </Box>}
-  </Box>;
+    </Paper>}
+  </Stack>;
 }

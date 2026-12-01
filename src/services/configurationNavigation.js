@@ -11,7 +11,7 @@ export function getConfigurationEntries(user) {
     hasPermission(user,'employees.read') && !auditorOnly && {id:'staff',label:'Personal y Roles',description:'Colaboradores, asignaciones y permisos de tu ámbito.',iconName:'shield-check'},
     hasPermission(user,'branches.read') && (executive(user) || roles.includes('RECEPCION')) && {id:'branches',label:'Empresas y Sedes',description:'Sedes, horarios y datos de operación.',iconName:'monitor'},
     isSuperAdminAccount(user) && {id:'integrations',label:'Integraciones y Observabilidad',description:'Proveedores, salud del servicio y diagnóstico técnico.',iconName:'send',activeViews:['monitoring']},
-    hasPermission(user,'members.import') && roles.some(role=>['SUPER_ADMIN','ADMIN_EMPRESA','ADMIN','GERENTE_GENERAL','GERENTE_SEDE'].includes(role)) && {id:'dataImport',label:'Importación Masiva',description:'Validar y cargar archivos dentro de tu empresa y sede.',iconName:'file-text'},
+    hasPermission(user,'members.import') && roles.some(role=>['SUPER_ADMIN','ADMIN_EMPRESA','ADMIN','GERENTE','GERENTE_GENERAL','GERENTE_SEDE'].includes(role)) && {id:'dataImport',label:'Importación Masiva',description:'Validar archivos y consultar lotes de importación en tu ámbito autorizado.',iconName:'file-text'},
     isSuperAdminAccount(user) && {id:'privacyRequests',label:'Solicitudes de privacidad',description:'Recepción, verificación de identidad y respuesta de la plataforma.',iconName:'shield-check'},
   ].filter(Boolean);
 }
