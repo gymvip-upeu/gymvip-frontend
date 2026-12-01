@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { requestEmailChange } from '../src/api/profileMediaApi.js';
 import { emailChangeError, validateNewEmail } from '../src/pages/profile/emailChangeValidation.js';
 
 test('normalizes the new and current addresses before comparing them', () => {
@@ -15,4 +16,19 @@ test('email change errors never reproduce the server body or distinguish unavail
   assert.doesNotMatch(unavailable, /private|098722|exists/i);
   assert.match(emailChangeError({ status: 429 }, false), /espera/i);
   assert.match(emailChangeError({ status: 503, message: privateBody }, false), /correo actual/i);
+});
+
+test('a pending email delivery can be verified only when the server returns its challenge', async () => {
+  const previous = globalThis.fetch;
+  const payload = { newEmail: 'new@example.test', password: 'test-password' };
+  const challengeId = '843500cd-9d02-4e56-9ee3-f8b07f170212';
+  const failure = { code: 'EMAIL_CHANGE_DELIVERY_UNKNOWN', message: 'provider private text' };
+  try {
+    globalThis.fetch = async () => Response.json({ ...failure, challengeId, expiresInMinutes: 3 }, { status: 409 });
+    assert.deepEqual(await requestEmailChange(payload, 'session'), { challengeId, expiresInMinutes: 3, deliveryState: 'UNKNOWN' });
+    globalThis.fetch = async () => Response.json(failure, { status: 409 });
+    await assert.rejects(requestEmailChange(payload, 'session'), error => error.code === failure.code && !error.message.includes(failure.message));
+  } finally {
+    globalThis.fetch = previous;
+  }
 });

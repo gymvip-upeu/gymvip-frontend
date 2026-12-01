@@ -52,7 +52,9 @@ async function open(browser, role, width, path, behavior = {}) {
         json = { code: 'EMAIL_CHANGE_DESTINATION_UNAVAILABLE', message: 'private@example.test OTP=559100' };
       } else {
         await awaitDelay(160);
-        json = { challengeId: 'challenge-fixture', expiresInMinutes: 3 };
+        status = behavior.pendingDelivery ? 409 : 200;
+        json = { challengeId: 'challenge-fixture', expiresInMinutes: 3,
+          ...(behavior.pendingDelivery ? { code: 'EMAIL_CHANGE_DELIVERY_UNKNOWN' } : {}) };
       }
     } else if (path.endsWith('/challenge-fixture/confirm')) {
       if (JSON.parse(body).code === '123456') json = { reauthenticationRequired: true };
@@ -171,7 +173,7 @@ async function testDiagnostics(browser, width) {
 }
 
 async function testEmail(browser, width) {
-  const behavior = { requestFailure: true };
+  const behavior = { requestFailure: true, pendingDelivery: width === 390 };
   const { page, context, pageErrors, calls } = await open(browser, 'SUPER_ADMIN', width, '/mi-perfil', behavior);
   try {
     await page.getByRole('button', { name: 'Cambiar correo' }).click();
@@ -195,7 +197,8 @@ async function testEmail(browser, width) {
       form.requestSubmit();
       form.requestSubmit();
     });
-    await dialog.getByText('Solicitamos el envío del código.', { exact: false }).waitFor();
+    const notice = behavior.pendingDelivery ? 'El envío aún no se confirma.' : 'Solicitamos el envío del código.';
+    await dialog.getByText(notice, { exact: false }).waitFor();
     const attempts = calls.filter(call => call.path.endsWith('/email-change'));
     assert.equal(attempts.length, 2, 'una solicitud por interacción aunque se emitan dos submits');
     assert.equal(JSON.parse(attempts.at(-1).body).newEmail, 'new@example.test');

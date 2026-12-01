@@ -36,19 +36,25 @@ export async function loadProfileImage(path, token, organizationId, signal) {
   return URL.createObjectURL(await response.blob());
 }
 
-async function readEmailChange(response) {
+async function readEmailChange(response, allowPendingDelivery = false) {
   const body = await response.json().catch(() => null);
+  const code = body?.code || body?.errorCode;
+  if (allowPendingDelivery && response.status === 409 && code === 'EMAIL_CHANGE_DELIVERY_UNKNOWN' &&
+      typeof body.challengeId === 'string' && body.challengeId && Number.isInteger(body.expiresInMinutes) && body.expiresInMinutes > 0) {
+    return { challengeId: body.challengeId, expiresInMinutes: body.expiresInMinutes, deliveryState: 'UNKNOWN' };
+  }
   if (!response.ok) {
     throw Object.assign(new Error('No se pudo completar la verificación de correo.'), {
       status: response.status,
-      code: body?.code || body?.errorCode,
+      code,
     });
   }
   return body;
 }
 
 export async function requestEmailChange(payload, token, signal) {
-  return readEmailChange(await httpClient('/api/v1/auth/me/email-change', { method: 'POST', body: JSON.stringify(payload), signal }, token));
+  const response = await httpClient('/api/v1/auth/me/email-change', { method: 'POST', body: JSON.stringify(payload), signal }, token);
+  return readEmailChange(response, true);
 }
 
 export async function confirmEmailChange(challengeId, code, token, signal) {

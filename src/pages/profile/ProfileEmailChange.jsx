@@ -58,7 +58,9 @@ export default function ProfileEmailChange({ email, token, logout }) {
         if (!result?.challengeId) throw new Error('No se confirmó una verificación.');
         setChallenge(result);
         setEmailForm({ newEmail: validation.email, password: '', code: '' });
-        setNotice('Solicitamos el envío del código. Revisa tu bandeja de entrada y el correo no deseado.');
+        setNotice(result.deliveryState === 'UNKNOWN'
+          ? 'El envío aún no se confirma. Si recibes el código, puedes ingresarlo. Espera a que venza para solicitar otro.'
+          : 'Solicitamos el envío del código. Revisa tu bandeja de entrada y el correo no deseado.');
       }
     } catch (failure) {
       if (controller.signal.aborted) return;
@@ -82,7 +84,7 @@ export default function ProfileEmailChange({ email, token, logout }) {
       <DialogTitle id="email-change-title">{challenge ? 'Verifica tu nuevo correo' : 'Cambiar correo de acceso'}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-        {notice && <Alert severity="info" sx={{ mb: 2 }}>{notice}</Alert>}
+        {notice && <Alert severity={challenge?.deliveryState === 'UNKNOWN' ? 'warning' : 'info'} sx={{ mb: 2 }}>{notice}</Alert>}
       <Box component="form" id="profile-email-change" onSubmit={submitEmail} sx={{ pt: 1 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: '65ch', overflowWrap: 'anywhere' }}>{challenge ? `Ingresa el código para ${emailForm.newEmail}. ${challenge.expiresInMinutes ? `Caduca en ${challenge.expiresInMinutes} minutos.` : ''}` : 'Para proteger tu cuenta, confirma tu contraseña y verifica el código que enviaremos al nuevo correo. Al finalizar tendrás que iniciar sesión nuevamente.'}</Typography>
         <Stack sx={{ gap: 2.5, maxWidth: 540 }}>
