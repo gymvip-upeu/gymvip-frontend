@@ -171,15 +171,15 @@ try {
  assert.deepEqual(legacy.errors,[]);await legacy.ctx.close();
  const emailQa=await open('SUPER_ADMIN','/mi-perfil');
  let emailAttempts=0;let confirmed=false;
- await emailQa.page.route('**/api/v1/auth/me/email-change',r=>{emailAttempts++;return r.fulfill(emailAttempts===1?{status:502,json:{message:'No pudimos enviar el código. Conservamos tu correo actual; inténtalo más tarde.'}}:{json:{challengeId:'qa-email-change',expiresInMinutes:10}});});
- await emailQa.page.route('**/api/v1/auth/me/email-change/qa-email-change/confirm',r=>{assert.deepEqual(r.request().postDataJSON(),{code:'123456'});confirmed=true;return r.fulfill({json:{updated:true}});});
+ await emailQa.page.route('**/api/v1/auth/me/email-change',r=>{emailAttempts++;return r.fulfill(emailAttempts===1?{status:409,json:{code:'EMAIL_CHANGE_DELIVERY_UNAVAILABLE',message:'No pudimos enviar el código.'}}:{json:{challengeId:'qa-email-change',expiresInMinutes:10}});});
+ await emailQa.page.route('**/api/v1/auth/me/email-change/qa-email-change/confirm',r=>{assert.deepEqual(r.request().postDataJSON(),{code:'123456'});confirmed=true;return r.fulfill({json:{reauthenticationRequired:true}});});
  await emailQa.page.setViewportSize({width:390,height:1000});
  await emailQa.page.getByRole('button',{name:'Cambiar correo',exact:true}).click();
  const emailDialog=emailQa.page.getByRole('dialog',{name:'Cambiar correo de acceso',exact:true});
  await emailDialog.getByRole('textbox',{name:/^Nuevo correo/}).fill('new-qa@example.test');
  await emailDialog.getByLabel('Contraseña actual',{exact:false}).fill('synthetic-test-password');
  await emailDialog.getByRole('button',{name:'Enviar código',exact:true}).click();
- await emailDialog.getByRole('alert').filter({hasText:'Conservamos tu correo actual'}).waitFor();
+ await emailDialog.getByRole('alert').filter({hasText:'Se conserva tu correo actual'}).waitFor();
  assert.equal(await emailDialog.getByLabel('Contraseña actual',{exact:false}).inputValue(),'','error borra contraseña');
  await emailQa.page.screenshot({path:'node_modules/.cache/gymvip-qa/relevance-evidence/profile-email-error-390.png',fullPage:true,animations:'disabled'});
  await emailDialog.getByLabel('Contraseña actual',{exact:false}).fill('synthetic-test-password');
