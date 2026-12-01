@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { requestEmailChange, confirmEmailChange } from '../../api/profileMediaApi';
 import { Icon } from '../../components/common/Icons';
+import { emailChangeError, validateNewEmail } from './emailChangeValidation';
 
 export default function ProfileEmailChange({ email, token, logout }) {
   const [emailOpen, setEmailOpen] = useState(false);
@@ -10,34 +11,65 @@ export default function ProfileEmailChange({ email, token, logout }) {
   const [emailBusy, setEmailBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const request = useRef(null);
+  useEffect(() => () => {
+    request.current?.abort();
+    request.current = null;
+  }, []);
+
   const cancelEmail = () => {
-    if (emailBusy) return;
-    setEmailOpen(false); setChallenge(null); setEmailForm({ newEmail: '', password: '', code: '' }); setError('');setNotice('');
+    if (request.current) return;
+    setEmailOpen(false);
+    setChallenge(null);
+    setEmailForm({ newEmail: '', password: '', code: '' });
+    setError('');
+    setNotice('');
   };
 
   const submitEmail = async event => {
     event.preventDefault();
-    if (emailBusy) return;
-    setError(''); setNotice(''); setEmailBusy(true);
+    if (request.current) return;
+    const validation = challenge ? null : validateNewEmail(emailForm.newEmail, email);
+    if (validation?.error) {
+      setError(validation.error);
+      setEmailForm(current => ({ ...current, password: '' }));
+      return;
+    }
+    if (!challenge && !emailForm.password.length) {
+      setError('Ingresa tu contraseña actual.');
+      return;
+    }
+    const controller = new AbortController();
+    request.current = controller;
+    setError('');
+    setNotice('');
+    setEmailBusy(true);
     try {
       if (challenge) {
-        await confirmEmailChange(challenge.challengeId, emailForm.code.trim(), token);
-        setEmailForm({ newEmail: '', password: '', code: '' }); setChallenge(null); setEmailOpen(false);
-        setNotice('Correo actualizado. Inicia sesión nuevamente con tu nuevo correo.');
-        logout();
+        await confirmEmailChange(challenge.challengeId, emailForm.code.trim(), token, controller.signal);
+        if (controller.signal.aborted) return;
+        setEmailForm({ newEmail: '', password: '', code: '' });
+        setChallenge(null);
+        setEmailOpen(false);
+        logout(token);
       } else {
-        if (emailForm.newEmail.trim().toLowerCase() === email?.toLowerCase()) throw new Error('Escribe un correo diferente al actual.');
-        const result = await requestEmailChange({ newEmail: emailForm.newEmail.trim(), password: emailForm.password }, token);
-        if (!result?.challengeId) throw new Error('No se pudo iniciar la verificación. Inténtalo nuevamente.');
+        const result = await requestEmailChange({ newEmail: validation.email, password: emailForm.password }, token, controller.signal);
+        if (controller.signal.aborted) return;
+        if (!result?.challengeId) throw new Error('No se confirmó una verificación.');
         setChallenge(result);
-        setEmailForm(current => ({ ...current, password: '', code: '' }));
-        setNotice(`Enviamos un código de verificación a ${emailForm.newEmail.trim()}. Revisa también la carpeta de correo no deseado.`);
+        setEmailForm({ newEmail: validation.email, password: '', code: '' });
+        setNotice('Solicitamos el envío del código. Revisa tu bandeja de entrada y el correo no deseado.');
       }
-    } catch (err) {
+    } catch (failure) {
+      if (controller.signal.aborted) return;
       setEmailForm(current => ({ ...current, password: '', code: '' }));
-      setError(err.message || 'No se pudo cambiar el correo. Inténtalo nuevamente.');
+      setError(emailChangeError(failure, Boolean(challenge)));
+    } finally {
+      if (request.current === controller) {
+        request.current = null;
+        setEmailBusy(false);
+      }
     }
-    finally { setEmailBusy(false); }
   };
 
 
@@ -50,15 +82,15 @@ export default function ProfileEmailChange({ email, token, logout }) {
       <DialogTitle id="email-change-title">{challenge ? 'Verifica tu nuevo correo' : 'Cambiar correo de acceso'}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-        {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
+        {notice && <Alert severity="info" sx={{ mb: 2 }}>{notice}</Alert>}
       <Box component="form" id="profile-email-change" onSubmit={submitEmail} sx={{ pt: 1 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: '65ch' }}>{challenge ? `Ingresa el código enviado a ${emailForm.newEmail}. ${challenge.expiresInMinutes ? `Caduca en ${challenge.expiresInMinutes} minutos.` : ''}` : 'Para proteger tu cuenta, confirma tu contraseña y verifica el código que enviaremos al nuevo correo. Al finalizar tendrás que iniciar sesión nuevamente.'}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: '65ch', overflowWrap: 'anywhere' }}>{challenge ? `Ingresa el código para ${emailForm.newEmail}. ${challenge.expiresInMinutes ? `Caduca en ${challenge.expiresInMinutes} minutos.` : ''}` : 'Para proteger tu cuenta, confirma tu contraseña y verifica el código que enviaremos al nuevo correo. Al finalizar tendrás que iniciar sesión nuevamente.'}</Typography>
         <Stack sx={{ gap: 2.5, maxWidth: 540 }}>
           {challenge ? <TextField disabled={emailBusy} required fullWidth label="Código de verificación" value={emailForm.code} autoComplete="one-time-code" slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]{6}', maxLength: 6 } }} onChange={event => setEmailForm(current => ({ ...current, code: event.target.value.replace(/\D/g, '') }))} /> : <>
-            <TextField disabled={emailBusy} required fullWidth type="email" autoComplete="email" label="Nuevo correo electrónico" value={emailForm.newEmail} slotProps={{ htmlInput: { maxLength: 150 } }} onChange={event => setEmailForm(current => ({ ...current, newEmail: event.target.value }))} />
+            <TextField disabled={emailBusy} required fullWidth type="text" autoComplete="off" label="Nuevo correo electrónico" value={emailForm.newEmail} slotProps={{ htmlInput: { maxLength: 150, inputMode: 'email' } }} onChange={event => setEmailForm(current => ({ ...current, newEmail: event.target.value }))} />
             <TextField disabled={emailBusy} required fullWidth type="password" autoComplete="current-password" label="Contraseña actual" value={emailForm.password} onChange={event => setEmailForm(current => ({ ...current, password: event.target.value }))} />
           </>}
-          {challenge && <Button disabled={emailBusy} sx={{ alignSelf: 'flex-start', minHeight: 40 }} onClick={() => { setChallenge(null); setEmailForm(current => ({ ...current, code: '', password: '' })); setNotice(''); }}>Usar otro correo o reenviar</Button>}
+          {challenge && <Button disabled={emailBusy} sx={{ alignSelf: 'flex-start', minHeight: 40 }} onClick={() => { setChallenge(null); setEmailForm(current => ({ ...current, code: '', password: '' })); setNotice(''); setError(''); }}>Usar otro correo o reenviar</Button>}
         </Stack>
       </Box>
       </DialogContent>

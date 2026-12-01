@@ -36,10 +36,26 @@ export async function loadProfileImage(path, token, organizationId, signal) {
   return URL.createObjectURL(await response.blob());
 }
 
-export async function requestEmailChange(payload, token) {
-  return readResponse(await httpClient('/api/v1/auth/me/email-change', { method: 'POST', body: JSON.stringify(payload) }, token));
+async function readEmailChange(response) {
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw Object.assign(new Error('No se pudo completar la verificación de correo.'), {
+      status: response.status,
+      code: body?.code || body?.errorCode,
+    });
+  }
+  return body;
 }
 
-export async function confirmEmailChange(challengeId, code, token) {
-  return readResponse(await httpClient(`/api/v1/auth/me/email-change/${encodeURIComponent(challengeId)}/confirm`, { method: 'POST', body: JSON.stringify({ code }) }, token));
+export async function requestEmailChange(payload, token, signal) {
+  return readEmailChange(await httpClient('/api/v1/auth/me/email-change', { method: 'POST', body: JSON.stringify(payload), signal }, token));
+}
+
+export async function confirmEmailChange(challengeId, code, token, signal) {
+  const response = await httpClient(`/api/v1/auth/me/email-change/${encodeURIComponent(challengeId)}/confirm`, { method: 'POST', body: JSON.stringify({ code }), signal }, token);
+  const result = await readEmailChange(response);
+  if (response.status !== 204 && result?.reauthenticationRequired !== true) {
+    throw new Error('La respuesta no confirmó el cambio de correo.');
+  }
+  return result;
 }

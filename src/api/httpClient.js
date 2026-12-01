@@ -32,6 +32,7 @@ export async function httpClient(endpoint, options = {}, token = null) {
   const url = `${config.apiBaseUrl}${requestScope.endpoint}`;
   const telemetryPath = endpoint.split('?')[0]
     .replace(/(\/orders\/pickup\/)[^/]+/g, '$1:ticket')
+    .replace(/(\/auth\/me\/email-change\/)[^/]+/g, '$1:challenge')
     .replace(/(\/public\/company-requests\/)[^/]+/g, '$1:trackingCode');
   const headers = {
     ...(typeof FormData !== 'undefined' && options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
