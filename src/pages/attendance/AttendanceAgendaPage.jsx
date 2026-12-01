@@ -31,7 +31,7 @@ import {
   Typography,
 } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
-import { operationalTheme } from '../../shared/theme/operationalTheme.js';
+import { operationalTheme } from '../../theme/operationalTheme.js';
 
 function formatLimaTime(utcString) {
   if (!utcString) return '-';

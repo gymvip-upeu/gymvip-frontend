@@ -21,7 +21,11 @@ const SENSITIVE_KEYS = [
   'cookie',
   'access_token',
   'refresh_token',
+  'otp',
+  'newemail',
+  'challengeid',
 ];
+const emailChangePath = /\/api\/v1\/auth\/me\/email-change(?:[/?#]|$)/;
 
 /**
  * Sanitiza recursivamente objetos o estructuras para eliminar información confidencial.
@@ -81,6 +85,10 @@ function beforeSendFilter(event, hint) {
 
   // 4. Sanitizar información en headers de request
   if (event.request) {
+    if (emailChangePath.test(event.request.url || '')) {
+      delete event.request.data;
+      event.request.url = '/api/v1/auth/me/email-change';
+    }
     if (event.request.headers) {
       event.request.headers = sanitizeData(event.request.headers);
     }
@@ -114,6 +122,7 @@ function beforeBreadcrumbFilter(breadcrumb) {
   // Enmascarar información sensible en categorías fetch o xhr
   if (breadcrumb.category === 'fetch' || breadcrumb.category === 'xhr') {
     if (breadcrumb.data?.url) {
+      if (emailChangePath.test(breadcrumb.data.url)) return null;
       try {
         const parsedUrl = new URL(breadcrumb.data.url, window.location.origin);
         // Si la URL contiene query params con token o password, ofuscarlos
@@ -183,6 +192,9 @@ export function initSentry() {
       dsn,
       environment,
       release,
+      // SDK 11 defaults to streaming, which ignores beforeSendTransaction.
+      // Preserve the consent filter and the existing transaction contract.
+      traceLifecycle: 'static',
       integrations: [
         Sentry.browserTracingIntegration(),
         Sentry.replayIntegration({
@@ -199,7 +211,13 @@ export function initSentry() {
       replaysSessionSampleRate,
       replaysOnErrorSampleRate,
       beforeSend: (event, hint) => hasTelemetryConsent() ? beforeSendFilter(event, hint) : null,
-      beforeSendTransaction: event => hasTelemetryConsent() ? event : null,
+      beforeSendTransaction: event => {
+        const sensitiveSpan = (Array.isArray(event.spans) ? event.spans : []).some(span =>
+          emailChangePath.test(span?.description || '') ||
+          Object.values(span?.data || {}).some(value => typeof value === 'string' && emailChangePath.test(value)));
+        if (!hasTelemetryConsent() || emailChangePath.test(event.request?.url || '') || sensitiveSpan) return null;
+        return beforeSendFilter(event, {});
+      },
       beforeBreadcrumb: beforeBreadcrumbFilter,
     });
 

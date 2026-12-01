@@ -4,7 +4,7 @@
 
 import { config } from '../config/environment.js';
 import { addSentryBreadcrumb, captureSentryException } from '../config/sentry.js';
-import { scopeOperationalRequest, assertOperationalRequestCurrent } from '../services/operationalRequestScope.js';
+import { scopeOperationalRequest, assertOperationalRequestCurrent } from '../security/operationalRequestScope.js';
 
 let unauthorizedHandler = null;
 
@@ -32,6 +32,7 @@ export async function httpClient(endpoint, options = {}, token = null) {
   const url = `${config.apiBaseUrl}${requestScope.endpoint}`;
   const telemetryPath = endpoint.split('?')[0]
     .replace(/(\/orders\/pickup\/)[^/]+/g, '$1:ticket')
+    .replace(/(\/auth\/me\/email-change\/)[^/]+/g, '$1:challenge')
     .replace(/(\/public\/company-requests\/)[^/]+/g, '$1:trackingCode');
   const headers = {
     ...(typeof FormData !== 'undefined' && options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
@@ -48,6 +49,8 @@ export async function httpClient(endpoint, options = {}, token = null) {
   try {
     response = await fetch(url, {
       ...options,
+      // La sesión usa Bearer; ninguna cookie implícita viaja a la API.
+      credentials: 'omit',
       headers,
     });
     assertOperationalRequestCurrent(requestScope);

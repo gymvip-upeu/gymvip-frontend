@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { fetchStaffAccounts, modifyStaffRole, modifyStaffProfile, inactivateStaffAccount } from '../services/staffService';
 import { listRolesCatalogApi, listPermissionsCatalogApi, getStaffAuditHistoryApi, listAssignableStaffRolesApi } from '../api/staffApi';
-import { isStaffAccount } from '../services/permissionsService';
+import { isStaffAccount } from '../security/permissionsService';
 
 export function useStaff(token, canManageStaff, scope = {}) {
   const organizationId = scope?.organizationId || '';

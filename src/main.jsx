@@ -2,10 +2,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
-import './themes/plans.css';
-import './themes/members.css';
-import './themes/catalog.css';
-import './themes/appearance.css';
+import './theme/plans.css';
+import './theme/members.css';
+import './theme/catalog.css';
+import './theme/appearance.css';
 import { initSentry } from './config/sentry';
 
 // Inicialización centralizada de observabilidad con Sentry

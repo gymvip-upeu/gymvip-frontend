@@ -36,10 +36,32 @@ export async function loadProfileImage(path, token, organizationId, signal) {
   return URL.createObjectURL(await response.blob());
 }
 
-export async function requestEmailChange(payload, token) {
-  return readResponse(await httpClient('/api/v1/auth/me/email-change', { method: 'POST', body: JSON.stringify(payload) }, token));
+async function readEmailChange(response, allowPendingDelivery = false) {
+  const body = await response.json().catch(() => null);
+  const code = body?.code || body?.errorCode;
+  if (allowPendingDelivery && response.status === 409 && code === 'EMAIL_CHANGE_DELIVERY_UNKNOWN' &&
+      typeof body.challengeId === 'string' && body.challengeId && Number.isInteger(body.expiresInMinutes) && body.expiresInMinutes > 0) {
+    return { challengeId: body.challengeId, expiresInMinutes: body.expiresInMinutes, deliveryState: 'UNKNOWN' };
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error('No se pudo completar la verificación de correo.'), {
+      status: response.status,
+      code,
+    });
+  }
+  return body;
 }
 
-export async function confirmEmailChange(challengeId, code, token) {
-  return readResponse(await httpClient(`/api/v1/auth/me/email-change/${encodeURIComponent(challengeId)}/confirm`, { method: 'POST', body: JSON.stringify({ code }) }, token));
+export async function requestEmailChange(payload, token, signal) {
+  const response = await httpClient('/api/v1/auth/me/email-change', { method: 'POST', body: JSON.stringify(payload), signal }, token);
+  return readEmailChange(response, true);
+}
+
+export async function confirmEmailChange(challengeId, code, token, signal) {
+  const response = await httpClient(`/api/v1/auth/me/email-change/${encodeURIComponent(challengeId)}/confirm`, { method: 'POST', body: JSON.stringify({ code }), signal }, token);
+  const result = await readEmailChange(response);
+  if (response.status !== 204 && result?.reauthenticationRequired !== true) {
+    throw new Error('La respuesta no confirmó el cambio de correo.');
+  }
+  return result;
 }

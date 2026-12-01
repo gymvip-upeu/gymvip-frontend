@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canAccessRoute, resolveRouteDecision, routeScope } from '../src/routes/routePolicies.js';
-import { ROLE_PERMISSION_MAP } from '../src/services/permissionsService.js';
+import { canAccessRoute, resolveRouteDecision, routeScope } from '../src/security/routePolicies.js';
+import { ROLE_PERMISSION_MAP } from '../src/security/permissionsService.js';
 import { PATH_VIEW_MAP, resolveViewFromPath } from '../src/routes/routeConfig.js';
 
 for (const role of Object.keys(ROLE_PERMISSION_MAP)) {

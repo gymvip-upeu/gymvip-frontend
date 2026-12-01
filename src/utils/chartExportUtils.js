@@ -1,3 +1,4 @@
+import { config } from '../config/environment.js';
 // ==============================================================================
 // GYM VIP — Utilidades Nativas de Exportación y Copia de Gráficos
 // Soporte PNG Retina (2x), Portapapeles (ClipboardItem) y CSV Sanitizado
@@ -91,7 +92,7 @@ async function renderChartToCanvas(containerElement, title, theme = 'dark', scal
   // Pie institucional
   ctx.fillStyle = isDark ? '#64748B' : '#94A3B8';
   ctx.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.fillText('Confidencial · Uso interno exclusivo · https://gymvip.vercel.app', 20, totalHeight - 14);
+  ctx.fillText(`Confidencial · Uso interno exclusivo · ${config.publicSiteUrl}`, 20, totalHeight - 14);
 
   // Clonar y serializar SVG
   const clonedSvg = svgElement.cloneNode(true);

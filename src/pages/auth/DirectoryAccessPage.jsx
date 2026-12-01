@@ -1,3 +1,4 @@
+import { config } from '../../config/environment.js';
 import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -10,7 +11,7 @@ export default function DirectoryAccessPage() {
         <Stack spacing={2}>
           <Typography component="h1" variant="h5">Explora gimnasios</Typography>
           <Typography>Tu cuenta está lista para explorar el directorio. Los módulos del socio requieren una membresía activa.</Typography>
-          <Button component="a" href="https://gymvip.vercel.app/gimnasios/" variant="contained">
+          <Button component="a" href={config.publicDirectoryUrl} variant="contained">
             Abrir directorio
           </Button>
           <Button onClick={logout}>Cerrar sesión</Button>

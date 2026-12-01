@@ -1,5 +1,5 @@
-import { hasPermission } from './permissionsService.js';
-import { isCorporateOperator } from './enterpriseScope.js';
+import { hasPermission } from '../security/permissionsService.js';
+import { isCorporateOperator } from '../security/enterpriseScope.js';
 export function clientDirectoryPresentation({user,query='',canImport=false}) {
  const branchOnly=!isCorporateOperator(user);
  const canCreate=hasPermission(user,'members.create');

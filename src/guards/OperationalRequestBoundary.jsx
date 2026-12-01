@@ -1,6 +1,6 @@
 import React, { useLayoutEffect } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { setOperationalRequestScope } from '../../services/operationalRequestScope';
+import { useAuth } from '../contexts/AuthContext';
+import { setOperationalRequestScope } from '../security/operationalRequestScope';
 
 // Bind before child effects issue requests; remount discards previous workspace state.
 export default function OperationalRequestBoundary({ scope, children }) {

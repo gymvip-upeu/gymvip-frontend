@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '../common/Button';
 import { useFaqCatalog } from '../../hooks/useFaqCatalog';
 import { FAQ_CATEGORIES, filterFaqCatalog, matchFaqMessage } from '../../services/faqCatalog';
-import '../../themes/faq.css';
+import '../../theme/faq.css';
 
 export function FaqChannel({ mode }) {
   const whatsapp = mode === 'whatsapp';

@@ -12,7 +12,7 @@ import {
   closeCashRegisterApi,
 } from '../../api/enterpriseOpsApi';
 import { formatCurrencyPen } from '../../utils/formatters';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';

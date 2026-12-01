@@ -9,7 +9,7 @@ import searchIcon from '../../assets/icons/faq-search.svg';
 import filterIcon from '../../assets/icons/faq-filter.svg';
 import switchOn from '../../assets/icons/faq-switch-on.svg';
 import switchOff from '../../assets/icons/faq-switch-off.svg';
-import '../../themes/faq.css';
+import '../../theme/faq.css';
 
 const STATUS_OPTIONS = [['', 'Todos'], ['active', 'Activa'], ['inactive', 'Inactiva'], ['pending', 'Pendiente']];
 const EMPTY_FORM = { category: '', question: '', answer: '' };

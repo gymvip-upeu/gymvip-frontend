@@ -8,7 +8,7 @@ import { getBranchesApi } from '../../api/staffApi';
 import { listClassReservationsApi, listClassTrainersApi } from '../../api/enterpriseOpsApi';
 import ExerciseManagementPanel from './ExerciseManagementPanel';
 import { useAuth } from '../../contexts/AuthContext';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 import {
   listTrainingClassesApi,
   createTrainingClassApi,

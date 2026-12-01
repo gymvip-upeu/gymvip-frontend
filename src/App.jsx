@@ -12,7 +12,7 @@ import { AppRoutes } from './routes/AppRoutes';
 import { SentryErrorBoundary } from './components/common/SentryErrorBoundary';
 import BrowserPrivacy from './components/common/BrowserPrivacy';
 import AccountActivationPage from './pages/auth/AccountActivationPage';
-import gymVipMuiTheme, { createGymVipMuiTheme } from './shared/theme/gymVipMuiTheme';
+import gymVipMuiTheme, { createGymVipMuiTheme } from './theme/gymVipMuiTheme';
 
 function ThemedWorkspaceShell() {
   const { effectiveTheme, preferences } = useThemePreferences();

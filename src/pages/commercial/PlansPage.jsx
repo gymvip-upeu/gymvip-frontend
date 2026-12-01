@@ -12,7 +12,7 @@ import { Button } from '../../components/common/Button';
 import { Icon } from '../../components/common/Icons';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState';
 import PlanModal from '../../components/modals/PlanModal';
-import { hasPermission, isSuperAdminAccount } from '../../services/permissionsService';
+import { hasPermission, isSuperAdminAccount } from '../../security/permissionsService';
 
 export default function PlansPage({ scope, onNavigate }) {
   const { token, user } = useAuth();

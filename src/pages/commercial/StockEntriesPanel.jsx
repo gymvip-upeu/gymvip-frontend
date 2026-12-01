@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { getBranchesApi } from '../../api/staffApi';
 import { listBranchSupplementStockApi, receiveSupplementStockApi } from '../../api/supplementStockApi';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 
 export default function StockEntriesPanel({ token, user, selectedId, initialBranchId, onStockChanged }) {
   const canReceive = hasPermission(user, 'supplements.stock.receive');

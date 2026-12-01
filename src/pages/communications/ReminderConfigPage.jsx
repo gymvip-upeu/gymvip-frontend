@@ -13,7 +13,7 @@ import {
 } from '../../api/reminderApi';
 import ReminderHistory from '../../components/common/ReminderHistory';
 import { Icon } from '../../components/common/Icons';
-import '../../themes/commsAndReminders.css';
+import '../../theme/commsAndReminders.css';
 
 const AVAILABLE_ANTICIPATION_DAYS = [3, 5, 7, 15];
 const AVAILABLE_POST_EXPIRY_DAYS = [1, 2, 3, 4, 5];

@@ -1,10 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { authenticate, signOut, verifyMfaChallenge, isAdminUser, isGerenteUser, isRecepcionUser, isAuditorUser, isBusinessExecutive } from '../services/authService';
+import { authenticate, signOut, verifyMfaChallenge, isAdminUser, isGerenteUser, isRecepcionUser, isAuditorUser, isBusinessExecutive } from '../security/authService';
 import { registerUnauthorizedHandler } from '../api/httpClient';
 import { setSentryUser, clearSentryUser } from '../config/sentry';
-import { SESSION_KEY, readSession, sessionHasEnded } from '../services/browserSession';
+import { SESSION_KEY, readSession, sessionHasEnded } from '../security/browserSession';
 import { getCurrentUserApi } from '../api/authApi';
-import { mergeOwnProfile } from '../services/ownProfileSession';
+import { mergeOwnProfile } from '../security/ownProfileSession';
 
 const AuthContext = createContext(null);
 const USER_ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];

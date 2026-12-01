@@ -12,7 +12,7 @@ import {
   createGroupPromotionApi,
 } from '../src/api/saasPlatformApi.js';
 import { registerUnauthorizedHandler } from '../src/api/httpClient.js';
-import { hasPermission } from '../src/services/permissionsService.js';
+import { hasPermission } from '../src/security/permissionsService.js';
 import { resolveViewFromPath } from '../src/routes/routeConfig.js';
 
 test('RBAC SaaS: SUPER_ADMIN gobierna plataforma; ADMIN de empresa NO tiene platform.manage', () => {

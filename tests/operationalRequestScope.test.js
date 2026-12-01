@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setOperationalRequestScope, scopeOperationalRequest, assertOperationalRequestCurrent } from '../src/services/operationalRequestScope.js';
+import { setOperationalRequestScope, scopeOperationalRequest, assertOperationalRequestCurrent } from '../src/security/operationalRequestScope.js';
 
 test('peticiones legacy GET y POST llevan contexto seleccionado y conservan filtros', () => {
   const clear = setOperationalRequestScope('sesion-a', { organizationId: 'empresa-a', branchId: 'sede-a' });
@@ -11,6 +11,8 @@ test('peticiones legacy GET y POST llevan contexto seleccionado y conservan filt
     assert.equal(params.get('query'), 'Ana'); assert.equal(params.get('page'), '2');
     assert.match(scopeOperationalRequest('/api/v1/facilities', 'sesion-a').endpoint, /organizationId=empresa-a/);
     assert.match(scopeOperationalRequest('/api/v1/catalog/supplements?branchId=otra', 'sesion-a').endpoint, /branchId=sede-a/);
+    assert.match(scopeOperationalRequest('/api/v1/communications?status=FALLIDO', 'sesion-a').endpoint, /organizationId=empresa-a/);
+    assert.match(scopeOperationalRequest('/api/v1/reminders/communications', 'sesion-a').endpoint, /branchId=sede-a/);
     assert.equal(params.getAll('organizationId').length, 1);
   } finally { clear(); }
 });

@@ -2,35 +2,42 @@ import { httpClient } from './httpClient.js';
 
 export function importScopeQuery(scope = {}) {
   const params = new URLSearchParams();
-  if (scope.organizationId) params.set('organizationId', scope.organizationId);
-  if (scope.branchId) params.set('branchId', scope.branchId);
+  if (scope.scope) params.set('scope', scope.scope);
+  if (scope.scope !== 'GLOBAL_MULTIEMPRESA' && scope.organizationId) params.set('organizationId', scope.organizationId);
+  if (scope.scope !== 'GLOBAL_MULTIEMPRESA' && scope.scope !== 'EMPRESA' && scope.branchId) params.set('branchId', scope.branchId);
   return params.size ? `?${params}` : '';
 }
 async function read(response, fallback) {
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.message || fallback);
+  if (!response.ok || !body || typeof body !== 'object') throw Object.assign(new Error(fallback), { status: response.status, code: body?.code });
   return body;
 }
 function fileBody(file, decisions) {
-  if (!file || !file.name.toLowerCase().endsWith('.xlsx') || file.size > 5 * 1024 * 1024) throw new Error('Selecciona un archivo .xlsx de hasta 5 MB.');
+  if (!file || !file.name.toLowerCase().endsWith('.xlsx') || !file.size || file.size > 5 * 1024 * 1024) throw new Error('Selecciona un archivo .xlsx de hasta 5 MB.');
   const body = new FormData(); body.append('file', file);
   if (decisions?.length) body.append('decisions', JSON.stringify(decisions));
   return body;
 }
-export async function downloadDataImportTemplate(type = 'empty', token, scope = {}) {
-  const response = await httpClient(`/api/v1/data-import/templates/${encodeURIComponent(type)}${importScopeQuery(scope)}`, {}, token);
+export async function getDataImportScopesApi(token, signal) {
+  return read(await httpClient('/api/v1/data-import/scopes', { signal }, token), 'No se pudieron consultar tus ámbitos de importación.');
+}
+export async function downloadDataImportTemplate(type = 'empty', token, scope = {}, signal) {
+  const response = await httpClient(`/api/v1/data-import/templates/${encodeURIComponent(type)}${importScopeQuery(scope)}`, { signal }, token);
   if (!response.ok) { await read(response, 'No se pudo descargar la plantilla.'); }
   return response.blob();
 }
-export async function previewDataImportApi(file, token, scope = {}, decisions = []) {
-  return read(await httpClient(`/api/v1/data-import/preview${importScopeQuery(scope)}`, { method: 'POST', body: fileBody(file, decisions) }, token), 'No se pudo validar el archivo.');
+export async function previewDataImportApi(file, token, scope = {}, decisions = [], signal) {
+  return read(await httpClient(`/api/v1/data-import/preview${importScopeQuery(scope)}`, { method: 'POST', body: fileBody(file, decisions), signal }, token), 'No se pudo validar el archivo. Revisa que uses una plantilla de este ámbito sin fórmulas ni macros.');
 }
-export async function confirmDataImportApi(file, mode = 'CREATE_ONLY', decisions = [], token, scope = {}, previewHash, sendInvitations = false) {
+export async function confirmDataImportApi(file, mode = 'CREATE_ONLY', decisions = [], token, scope = {}, previewHash, sendInvitations, signal) {
   if (!previewHash) throw new Error('Valida el archivo y sus exclusiones antes de confirmar.');
   const body = fileBody(file, decisions); body.append('mode', mode); body.append('previewHash', previewHash);
-  body.append('sendInvitations', String(sendInvitations));
-  return read(await httpClient(`/api/v1/data-import/confirm${importScopeQuery(scope)}`, { method: 'POST', body }, token), 'No se pudo confirmar la importación.');
+  if (typeof sendInvitations === 'boolean') body.append('sendInvitations', String(sendInvitations));
+  return read(await httpClient(`/api/v1/data-import/confirm${importScopeQuery(scope)}`, { method: 'POST', body, signal }, token), 'No se pudo confirmar la importación. Consulta el historial y vuelve a validar antes de reintentar.');
 }
-export async function getDataImportHistoryApi(token, scope = {}) {
-  return read(await httpClient(`/api/v1/data-import/history${importScopeQuery(scope)}`, {}, token), 'No se pudo cargar el historial de importaciones.');
+export async function getDataImportHistoryApi(token, scope = {}, signal) {
+  return read(await httpClient(`/api/v1/data-import/history${importScopeQuery(scope)}`, { signal }, token), 'No se pudo cargar el historial de importaciones.');
+}
+export async function getDataImportBatchApi(id, token, scope = {}, signal) {
+  return read(await httpClient(`/api/v1/data-import/history/${encodeURIComponent(id)}${importScopeQuery(scope)}`, { signal }, token), 'No se pudo cargar el detalle del lote.');
 }

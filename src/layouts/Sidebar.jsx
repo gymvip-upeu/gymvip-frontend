@@ -4,7 +4,7 @@
 // ==============================================================================
 
 import React, { useState, useEffect } from 'react';
-import { isSuperAdminAccount } from '../services/permissionsService';
+import { isSuperAdminAccount } from '../security/permissionsService';
 import { navigationItemMatches } from '../services/configurationNavigation';
 import { IconButton, Tooltip } from '@mui/material';
 import { Icon } from '../components/common/Icons';

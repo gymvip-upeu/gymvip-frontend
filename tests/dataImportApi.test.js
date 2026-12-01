@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importScopeQuery, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi } from '../src/api/dataImportApi.js';
+import { importScopeQuery, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi, getDataImportScopesApi, getDataImportBatchApi } from '../src/api/dataImportApi.js';
+
+test('global scope strips operating context and company scope strips branch', () => {
+  assert.equal(importScopeQuery({ scope: 'GLOBAL_MULTIEMPRESA', organizationId: 'company-a', branchId: 'branch-a' }), '?scope=GLOBAL_MULTIEMPRESA');
+  assert.equal(importScopeQuery({ scope: 'EMPRESA', organizationId: 'company-a', branchId: 'branch-a' }), '?scope=EMPRESA&organizationId=company-a');
+});
 
 test('import requests always carry the explicitly selected company and branch', async () => {
   assert.equal(importScopeQuery({ organizationId: 'company-a', branchId: 'branch-a' }), '?organizationId=company-a&branchId=branch-a');
@@ -20,6 +25,12 @@ test('import requests always carry the explicitly selected company and branch', 
     assert.equal(calls[1].options.headers['Content-Type'], undefined);
     await getDataImportHistoryApi('session', scope);
     assert.match(calls[2].url, /history\?organizationId=company-a&branchId=branch-a$/);
+    await getDataImportScopesApi('session');
+    assert.match(calls[3].url, /data-import\/scopes$/);
+    await getDataImportBatchApi('batch-1', 'session', { scope: 'GLOBAL_MULTIEMPRESA' });
+    assert.match(calls[4].url, /history\/batch-1\?scope=GLOBAL_MULTIEMPRESA$/);
+    await confirmDataImportApi(file, 'CREATE_ONLY', [], 'session', { scope: 'GLOBAL_MULTIEMPRESA' }, 'verified');
+    assert.equal(calls[5].options.body.has('sendInvitations'), false);
   } finally { globalThis.fetch = previous; }
 });
 

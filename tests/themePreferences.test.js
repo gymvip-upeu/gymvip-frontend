@@ -75,3 +75,14 @@ test('ThemePreferences: soft dark is distinct from OS theme and sound defaults t
   assert.equal(sanitizeUiPreferences({ notificationSound: 'true' }).notificationSound, false);
   assert.equal(sanitizeUiPreferences({ notificationSound: true }).notificationSound, true);
 });
+
+test('ThemePreferences: el tema móvil conserva preferencias de accesibilidad y cuenta', () => {
+  const raw = { theme: 'mobile', fontSize: 'large', contrast: 'high', reducedMotion: 'reduce', notificationSound: true };
+  const next = sanitizeUiPreferences(raw);
+  assert.equal(next.theme, 'mobile');
+  assert.equal(next.fontSize, raw.fontSize);
+  assert.equal(next.contrast, raw.contrast);
+  assert.equal(next.reducedMotion, raw.reducedMotion);
+  assert.equal(next.notificationSound, true);
+  assert.notEqual(getUiPreferencesStorageKey('cuenta-a@example.test'), getUiPreferencesStorageKey('cuenta-b@example.test'));
+});

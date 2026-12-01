@@ -6,7 +6,7 @@
 import React, { useRef, useState } from 'react';
 import { Badge as MuiBadge } from '@mui/material';
 import { useBellNotifications } from '../components/common/useBellNotifications';
-import { gymVipDesignTokens } from '../shared/theme/gymVipMuiTheme';
+import { gymVipDesignTokens } from '../theme/gymVipMuiTheme';
 import { Icon } from '../components/common/Icons';
 import { NotificationsModal } from '../components/common/NotificationsModal';
 import { AppearanceModal } from '../components/common/AppearanceModal';

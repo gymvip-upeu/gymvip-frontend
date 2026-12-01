@@ -28,3 +28,24 @@
 [data-theme="soft"] .appearance-dropdown-header,
 [data-theme="soft"] .appearance-dropdown-footer { background: var(--color-surface-elevated); }
 [data-theme="soft"][data-contrast="high"] { --color-border: #E2E8F0; --color-text-primary: #FFFFFF; --color-text-secondary: #EDF0F5; --color-text-muted: #D8DEE8; }
+
+/* Shared structural surfaces follow the additional mobile preference. */
+[data-theme="mobile"] { color-scheme: dark; }
+[data-theme="mobile"] .app-header,
+[data-theme="mobile"] .app-sidebar,
+[data-theme="mobile"] .notifications-dropdown-panel,
+[data-theme="mobile"] .appearance-dropdown-panel { background: var(--color-surface-panel); }
+[data-theme="mobile"] .sidebar-bottom,
+[data-theme="mobile"] .notifications-dropdown-header,
+[data-theme="mobile"] .notifications-footer,
+[data-theme="mobile"] .appearance-dropdown-header,
+[data-theme="mobile"] .appearance-dropdown-footer { background: var(--color-surface-elevated); }
+[data-theme="mobile"] .btn-primary,
+[data-theme="mobile"] .appearance-preview-pill { background: var(--color-action-primary); color: var(--color-bg); border-color: var(--color-action-primary); }
+[data-theme="mobile"] .btn-primary:hover:not(:disabled) { background: var(--color-gold-hover); border-color: var(--color-gold-hover); }
+[data-theme="mobile"] ::selection { background: var(--color-gold); color: var(--color-bg); }
+
+/* Keep the action footer clear of the persistent browser-privacy shortcut. */
+@media (max-width: 600px) {
+  .appearance-dropdown-panel { bottom: 56px; max-height: calc(100dvh - 80px); }
+}

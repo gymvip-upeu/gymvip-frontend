@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Alert, Button, Chip, Stack, Typography } from '@mui/material';
 import { Icon } from './Icons';
 import { useAuth } from '../../contexts/AuthContext';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 
 export function NotificationsModal({ isOpen, onClose, onNavigate, feed, triggerRef }) {
   const panelRef = useRef(null);

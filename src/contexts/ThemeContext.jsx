@@ -8,6 +8,8 @@ import { useAuth } from './AuthContext';
 import { DEFAULT_UI_PREFERENCES, getUiPreferencesStorageKey, sanitizeUiPreferences } from '../services/uiPreferences';
 export { DEFAULT_UI_PREFERENCES, getUiPreferencesStorageKey, sanitizeUiPreferences } from '../services/uiPreferences';
 
+import { mobileCssVariables, mobilePreferenceVariables } from '../theme/mobileTokens.js';
+
 const ThemeContext = createContext(null);
 
 function loadPreferences(email) {
@@ -27,7 +29,7 @@ function resolveEffectiveTheme(themePreference) {
   if (themePreference === 'system' && typeof window !== 'undefined' && window.matchMedia) {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  return themePreference === 'light' ? 'light' : themePreference === 'soft' ? 'soft' : 'dark';
+  return ['light', 'soft', 'mobile'].includes(themePreference) ? themePreference : 'dark';
 }
 
 export function ThemeProvider({ children }) {
@@ -83,6 +85,11 @@ export function ThemeProvider({ children }) {
       setEffectiveTheme(effective);
       root.setAttribute('data-theme', effective);
       root.setAttribute('data-color-mode', preferences.theme);
+      const variables = effective === 'mobile' ? mobilePreferenceVariables(preferences.contrast) : null;
+      for (const key of Object.keys(mobileCssVariables)) {
+        if (variables) root.style.setProperty(key, variables[key]);
+        else root.style.removeProperty(key);
+      }
     };
 
     applyTheme();

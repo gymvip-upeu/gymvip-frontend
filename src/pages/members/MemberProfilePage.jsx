@@ -11,7 +11,7 @@ import MemberEditor from '../../components/members/MemberEditor';
 import MemberSale from '../../components/members/MemberSale';
 import MemberCredentials from '../../components/members/MemberCredentials';
 import CredentialRecoveryDialog from '../../components/common/CredentialRecoveryDialog';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 import MemberConfirmation from '../../components/members/MemberConfirmation';
 import { planTypeLabel, utcDateLabel, utcTimeLabel, dateLabel, methodLabel, stateLabel, periodState } from '../../components/members/memberUtils';
 import { formatCurrencyPen } from '../../utils/formatters';

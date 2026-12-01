@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AnnouncementDraftsPanel from './AnnouncementDraftsPanel.jsx';
-import { hasPermission } from '../../services/permissionsService.js';
+import { hasPermission } from '../../security/permissionsService.js';
 import { Button } from '../../components/common/Button';
 import {
   WhatsAppDialog, WhatsAppDispatchDetail, WhatsAppTemplateEditor,
@@ -13,7 +13,7 @@ import {
 import chevron from '../../assets/icons/whatsapp-chevron.svg';
 import editIcon from '../../assets/icons/whatsapp-edit.svg';
 import statusIcon from '../../assets/icons/whatsapp-status.svg';
-import '../../themes/whatsappCommunications.css';
+import '../../theme/whatsappCommunications.css';
 
 const DAYS_FILTERS = [0, 3, 7, 15];
 const PAGE_SIZE = 15;

@@ -1,5 +1,5 @@
 import { canOpenConfiguration } from '../services/configurationNavigation.js';
-import { hasPermission, isSuperAdminAccount, isPlatformSupportOnly, normalizeRoleCode } from '../services/permissionsService.js';
+import { hasPermission, isSuperAdminAccount, isPlatformSupportOnly, normalizeRoleCode } from './permissionsService.js';
 
 export function routeAccount(user) {
   const roles = (user?.roles || []).map(normalizeRoleCode);
@@ -64,7 +64,7 @@ export function resolveRouteDecision(user, view, pathname = '') {
 }
 
 const BRANCH_VIEWS = new Set(['facilities', 'supplements', 'promotions', 'attendance', 'verification', 'classes']);
-const COMPANY_VIEWS = new Set(['clients', 'coverage', 'memberships', 'reports', 'communications', 'staff', 'plans', 'commercialProfile', 'cash', 'inventory', 'purchasing', 'hr', 'settings', 'reminders', 'faq', 'incidents', 'loyalty', 'supplementOrders', 'dataImport', 'commercialChanges']);
+const COMPANY_VIEWS = new Set(['clients', 'coverage', 'memberships', 'reports', 'communications', 'staff', 'plans', 'commercialProfile', 'cash', 'inventory', 'purchasing', 'hr', 'settings', 'reminders', 'faq', 'incidents', 'loyalty', 'supplementOrders', 'commercialChanges']);
 export function routeScope(view) {
   return { branch: BRANCH_VIEWS.has(view), company: BRANCH_VIEWS.has(view) || COMPANY_VIEWS.has(view) };
 }

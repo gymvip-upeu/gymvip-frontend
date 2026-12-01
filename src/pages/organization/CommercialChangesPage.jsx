@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { listLicensesApi } from '../../api/saasPlatformApi';
-import { isSuperAdminAccount } from '../../services/permissionsService';
+import { isSuperAdminAccount } from '../../security/permissionsService';
 import { acceptCommercialChange, listCommercialChanges, proposeCommercialChange, questionCommercialChange } from '../../api/commercialChangesApi';
 
 const labels = { PROPOSED: 'Pendiente de aceptación', QUESTIONED: 'Consulta enviada', ACCEPTED: 'Aceptada', APPLIED: 'Aplicada', SUPERSEDED: 'Reemplazada' };

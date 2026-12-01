@@ -1,4 +1,4 @@
-import { canAccessRoute } from '../routes/routePolicies.js';
+import { canAccessRoute } from '../security/routePolicies.js';
 // ==============================================================================
 
 // GYM VIP — Catálogo de Módulos y Plan de Navegación Post-Acceso
@@ -9,7 +9,7 @@ import { canAccessRoute } from '../routes/routePolicies.js';
 
 // ==============================================================================
 
-import { normalizeRoleCode, resolveEffectivePermissions } from './permissionsService.js';
+import { normalizeRoleCode, resolveEffectivePermissions } from '../security/permissionsService.js';
 
 // ---------------------------------------------------------------------------
 

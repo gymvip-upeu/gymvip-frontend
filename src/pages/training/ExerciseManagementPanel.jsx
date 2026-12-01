@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { hasPermission } from '../../services/permissionsService';
+import { hasPermission } from '../../security/permissionsService';
 import { listManagedExercisesApi, publishExerciseApi, saveExerciseDraftApi } from '../../api/enterpriseOpsApi';
 
 const emptyDraft = {

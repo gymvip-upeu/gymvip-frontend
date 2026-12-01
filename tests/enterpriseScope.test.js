@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterOperationalBranches, initialOperationalBranch, isCorporateOperator } from '../src/services/enterpriseScope.js';
+import { filterOperationalBranches, initialOperationalBranch, isCorporateOperator } from '../src/security/enterpriseScope.js';
 import { createStaffAccount, fetchStaffAccounts } from '../src/services/staffService.js';
 import { getStaffAuditHistoryApi } from '../src/api/staffApi.js';
 import { listSuppliersApi, createSupplierApi, listCashRegistersApi, openCashRegisterApi } from '../src/api/enterpriseOpsApi.js';

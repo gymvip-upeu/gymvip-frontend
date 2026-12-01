@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import { regroupAdministrationNavigation } from '../src/services/configurationNavigation.js';
-import { filterOperationalBranches } from '../src/services/enterpriseScope.js';
+import { filterOperationalBranches } from '../src/security/enterpriseScope.js';
 test('seleccionar empresa no convierte a SUPER_ADMIN en operador del gimnasio',()=>{
  const groups=[{id:'operations',items:[{id:'attendance'}]},{id:'sales',items:[{id:'supplements'}]},{id:'members',items:[{id:'clients'},{id:'coverage'},{id:'memberships'}]},{id:'administration',items:[{id:'platformDashboard'}]}];
  const out=regroupAdministrationNavigation(groups,{roles:['SUPER_ADMIN']},{organizationId:'org'});
