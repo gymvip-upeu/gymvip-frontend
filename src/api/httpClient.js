@@ -48,6 +48,8 @@ export async function httpClient(endpoint, options = {}, token = null) {
   try {
     response = await fetch(url, {
       ...options,
+      // La sesión usa Bearer; ninguna cookie implícita viaja a la API.
+      credentials: 'omit',
       headers,
     });
     assertOperationalRequestCurrent(requestScope);

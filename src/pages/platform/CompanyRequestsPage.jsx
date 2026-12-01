@@ -1,3 +1,4 @@
+import { config } from '../../config/environment.js';
 import { Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel } from '@mui/material';
 import { recordCompanyVerificationApi, verifyCompanyRucApi } from '../../api/saasPlatformApi';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -295,7 +296,7 @@ export default function CompanyRequestsPage() {
                   Consulta registrada {new Date(fiscalResult.checkedAt).toLocaleString('es-PE', { timeZone: 'America/Lima' })} · Lima
                 </Typography>}
               </Alert>}
-              <Button href="https://www.gob.pe/institucion/sunat/pages/565-consultar-el-estado-del-ruc" target="_blank" rel="noreferrer">
+              <Button href={config.sunatRucHelpUrl} target="_blank" rel="noreferrer">
                 Consultar RUC {verification.ruc} en SUNAT
               </Button>
               <TextField select label="Estado del RUC" value={verification.fiscalStatus}
