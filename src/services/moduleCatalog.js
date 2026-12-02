@@ -283,7 +283,7 @@ function _isOperationalScopeUser(user) {
 
  */
 
-export function resolveAuthorizedModules(user) {
+export function resolveAuthorizedModules(user, scope = {}) {
 
   if (!user) return [];
 
@@ -299,7 +299,7 @@ export function resolveAuthorizedModules(user) {
 
   if (userRoles.includes('CLIENTE')) return [{ id: 'memberPortal', title: 'Mi portal', targetView: 'memberApp', iconName: 'user', destinationLabel: 'Mi membresía', description: 'Membresía y actividad personal.' }];
 
-  if (userRoles.includes('SUPER_ADMIN')) return [withDestination(ALL_MODULES.find(m => m.id === 'platform'))];
+  if (userRoles.includes('SUPER_ADMIN')) return (scope.organizationId ? ALL_MODULES.filter(m => m.id === 'platform' || (m.permission && perms.has(m.permission))) : ALL_MODULES.filter(m => m.id === 'platform')).map(withDestination).filter(m => canAccessRoute(user, m.targetView));
 
   if (_isPlatformSupportOnly(user)) return [{ id: 'supportAccount', title: 'Soporte de plataforma', targetView: 'support', defaultView: 'support', iconName: 'message-circle', description: 'Solicitudes y respuestas de soporte.' }];
 
@@ -335,9 +335,9 @@ function withDestination(module) {
 
 }
 
-export function resolveModuleNavigationPlan(user) {
+export function resolveModuleNavigationPlan(user, scope = {}) {
 
-  const modules = resolveAuthorizedModules(user);
+  const modules = resolveAuthorizedModules(user, scope);
 
   return { modules, autoEnter: modules.length === 1, singleModule: modules.length === 1 ? modules[0] : null };
 

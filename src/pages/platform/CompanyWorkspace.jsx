@@ -69,8 +69,8 @@ function Operations({ scope, token }) {
   </Stack>;
 }
 
-export default function CompanyWorkspace({ company, token, onExit, onBranchChange }) {
-  const [branch, setBranch] = useState('');
+export default function CompanyWorkspace({ company, token, onExit, onBranchChange, initialBranchId='' }) {
+  const [branch, setBranch] = useState(initialBranchId);
   const branches = usePanel('/api/v1/platform/organizations/' + company.organizationId + '/branches', token);
   const scope = { organizationId: company.organizationId, ...(branch ? { branchId: branch } : {}) };
   return <Stack spacing={3}>

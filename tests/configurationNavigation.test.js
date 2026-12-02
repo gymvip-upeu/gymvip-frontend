@@ -19,7 +19,7 @@ test('el menú separa análisis y plataforma sin duplicar destinos de Configurac
   const itemIds=['support','reports','staff','hr','branches','commercialProfile','commercialChanges','platformDashboard','platformRequests','platformLicenses','platformSimulator','dataImport','integrations','monitoring','settings'];
   const groups=regroupAdministrationNavigation([{id:'members',items:[{id:'clients'}]},{id:'administration',items:itemIds.map(id=>({id}))}],{roles:['SUPER_ADMIN']},{organizationId:'selected-company'});
   assert.equal(groups.some(g=>g.label==='ANÁLISIS Y PLATAFORMA'),false);
-  assert.equal(groups.some(g=>g.id==='analysis'),false);
+  assert.equal(groups.some(g=>g.id==='analysis'),true);
   assert.equal(groups.find(g=>g.id==='platform').items.length,4);
   assert.deepEqual(groups.find(g=>g.id==='configuration').items.map(i=>i.id),['staff','branches','integrations','dataImport','privacyRequests','settings']);
   const ids=groups.flatMap(g=>g.items.map(i=>i.id));assert.equal(new Set(ids).size,ids.length);
@@ -43,3 +43,13 @@ test('el menú separa análisis y plataforma sin duplicar destinos de Configurac
    }
    assert.equal(regroupAdministrationNavigation(raw,null).some(g=>g.id==='configuration'),false);
  });
+
+test('SUPER_ADMIN operational sidebar follows explicit company context',()=>{
+ const raw=[{id:'operations',items:[{id:'attendance'}]},{id:'sales',items:[{id:'plans'}]},
+  {id:'administration',items:[{id:'reports'},{id:'hr'},{id:'platformDashboard'}]}];
+ const actor={roles:['SUPER_ADMIN']};
+ assert.equal(regroupAdministrationNavigation(raw,actor).some(g=>g.id==='operations'),false);
+ const selected=regroupAdministrationNavigation(raw,actor,{organizationId:'selected'});
+ assert.equal(selected.some(g=>g.id==='operations'),true);
+ assert.equal(selected.some(g=>g.id==='analysis'),true);
+});

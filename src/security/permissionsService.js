@@ -44,7 +44,7 @@ const CORP_ADMIN_PERMS = [
 
 const SUPER_ADMIN_PERMS = [
   ...CORP_ADMIN_PERMS,
-  'platform.manage', 'security.permissions.manage', 'integrations.read', 'integrations.test',
+  'platform.manage', 'security.permissions.manage', 'integrations.read', 'integrations.test', 'incidents.close', 'training.sessions.log',
 ];
 
 export const ROLE_PERMISSION_MAP = {

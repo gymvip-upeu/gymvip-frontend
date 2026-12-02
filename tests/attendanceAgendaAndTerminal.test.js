@@ -74,9 +74,11 @@ test('getAttendanceAgendaApi: envía tanto startDate/endDate como from/to para c
 test('exportAttendanceCsvApi: envía parámetros from/to y startDate/endDate al backend', async () => {
   const originalFetch = globalThis.fetch;
   let capturedUrl = null;
+  let capturedHeaders = null;
 
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, options) => {
     capturedUrl = url;
+    capturedHeaders = options.headers;
     return {
       ok: true,
       blob: async () => new Blob(['Fecha,Socio\n2026-11-18,Carlos\n'], { type: 'text/csv' }),
@@ -91,6 +93,7 @@ test('exportAttendanceCsvApi: envía parámetros from/to y startDate/endDate al 
 
     assert.ok(capturedUrl.includes('from=2026-11-01'));
     assert.ok(capturedUrl.includes('to=2026-11-18'));
+    assert.equal(capturedHeaders.Accept, 'text/csv');
     assert.ok(blob instanceof Blob);
   } finally {
     globalThis.fetch = originalFetch;

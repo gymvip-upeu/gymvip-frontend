@@ -127,7 +127,7 @@ export async function exportAttendanceCsvApi(params = {}, token = null) {
   const method = params.method || params.checkInMethod;
   if (method) qs.set('method', method);
 
-  const response = await httpClient(`/api/v1/attendance/agenda/export?${qs.toString()}`, {}, token);
+  const response = await httpClient(`/api/v1/attendance/agenda/export?${qs.toString()}`, { headers: { Accept: 'text/csv' } }, token);
   if (!response.ok) {
     const errJson = await response.json().catch(() => ({}));
     throw new Error(errJson.message || 'Error al exportar el reporte CSV de asistencias.');

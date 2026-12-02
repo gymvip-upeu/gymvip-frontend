@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importScopeQuery, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi, getDataImportScopesApi, getDataImportBatchApi } from '../src/api/dataImportApi.js';
+import { importScopeQuery, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi, getDataImportScopesApi, getDataImportBatchApi, downloadCorrectedDataImportApi } from '../src/api/dataImportApi.js';
 
 test('global scope strips operating context and company scope strips branch', () => {
   assert.equal(importScopeQuery({ scope: 'GLOBAL_MULTIEMPRESA', organizationId: 'company-a', branchId: 'branch-a' }), '?scope=GLOBAL_MULTIEMPRESA');
@@ -37,4 +37,18 @@ test('import requests always carry the explicitly selected company and branch', 
 test('confirm requires a validated preview and accepts only bounded XLSX files', async () => {
   await assert.rejects(confirmDataImportApi(new File(['xlsx'], 'import.xlsx')), /Valida el archivo/);
   await assert.rejects(previewDataImportApi(new File(['csv'], 'import.csv'), 'session'), /xlsx/);
+});
+
+test('corrected workbook download is scoped and bound to the validated corrections', async () => {
+  const previous = globalThis.fetch; const calls = [];
+  globalThis.fetch = async (url, options) => { calls.push({ url, options }); return new Response('xlsx'); };
+  try {
+    const choices = [{ sheetName: 'MIEMBROS', rowNumber: 2, action: 'CORRECT', fieldOverrides: { pais: 'PE' } }];
+    await assert.rejects(downloadCorrectedDataImportApi(new File(['xlsx'], 'import.xlsx'), 'session', {}, choices), /Valida/);
+    const blob = await downloadCorrectedDataImportApi(new File(['xlsx'], 'import.xlsx'), 'session', { scope: 'GLOBAL_MULTIEMPRESA' }, choices, 'current-hash');
+    assert.equal(await blob.text(), 'xlsx');
+    assert.match(calls[0].url, /corrected-workbook\?scope=GLOBAL_MULTIEMPRESA$/);
+    assert.equal(calls[0].options.body.get('previewHash'), 'current-hash');
+    assert.deepEqual(JSON.parse(calls[0].options.body.get('decisions')), choices);
+  } finally { globalThis.fetch = previous; }
 });

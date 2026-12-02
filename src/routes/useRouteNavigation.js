@@ -29,8 +29,8 @@ export default function useRouteNavigation(user, modulePlan) {
     if (decision.blocked) return;
     if (!decision.allowed) { commit(decision.view, null, true); return; }
     const path = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
-    if (path === '/' || path === '/home') {
-      const target = modulePlan.autoEnter ? modulePlan.singleModule?.targetView : modulePlan.modules.length > 1 ? 'modules' : 'home';
+    if (path === '/' || path === '/home' || path === '/inicio' && modulePlan.entryView === 'modules') {
+      const target = modulePlan.entryView || (modulePlan.autoEnter ? modulePlan.singleModule?.targetView : modulePlan.modules.length > 1 ? 'modules' : 'home');
       const initial = resolveRouteDecision(user, target || 'home');
       commit(initial.view, null, true);
     }

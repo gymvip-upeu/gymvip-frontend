@@ -197,3 +197,16 @@ test('BellFeed: follows order and coverage pagination so unread count includes e
   } });
   assert.equal(countUnreadNotifications(result.items, new Set()), 5);
 });
+
+test('B2B inbox notice opens the shared affiliation view for SUPER_ADMIN', async () => {
+  const feed = await fetchBellNotificationFeed({ token: 'test', user: { roles: ['SUPER_ADMIN'] },
+    adapters: { listInbox: async () => [{ id: 'affiliation:qa:1', category: 'AFILIACION_EMPRESA', isRead: false, title: 'Afiliación', createdAt: '2026-12-01T10:00:00Z' }] } });
+  assert.equal(feed.items.find(item => item.inboxId === 'affiliation:qa:1')?.targetView, 'platformRequests');
+});
+
+test('SUPER_ADMIN keeps global entry and unlocks management areas only for selected company', () => {
+  const actor = {roles:['SUPER_ADMIN']};
+  assert.deepEqual(resolveAuthorizedModules(actor).map(m=>m.id), ['platform']);
+  const modules=resolveAuthorizedModules(actor,{organizationId:'selected'}).map(m=>m.id);
+  for(const area of ['platform','operations','finance','reports','staff','training','catalog','communications']) assert.ok(modules.includes(area),area);
+});

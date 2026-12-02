@@ -57,6 +57,7 @@ jobs:
           node scripts/qa-role-relevance.mjs
           node scripts/qa-routing.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-v4-integrations-import.mjs
+          QA_BASE_URL=http://127.0.0.1:5175 QA_EVIDENCE_DIR=node_modules/.cache/gymvip-qa/v6-workspaces node scripts/qa-v6-workspaces.mjs
 
       - name: Conservar evidencias de interfaz con datos simulados
         if: always()
@@ -64,7 +65,9 @@ jobs:
         with:
           name: role-ui-evidence
           include-hidden-files: true
-          path: node_modules/.cache/gymvip-qa/relevance-evidence/
+          path: |
+            node_modules/.cache/gymvip-qa/relevance-evidence/
+            node_modules/.cache/gymvip-qa/v6-workspaces/
           if-no-files-found: ignore
 
       - name: Publicar Artefacto de Distribución Web
