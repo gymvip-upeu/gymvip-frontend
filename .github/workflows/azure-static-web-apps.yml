@@ -1,0 +1,109 @@
+name: Publicacion manual Azure Static Web Apps
+
+# Creating this workflow does not deploy. Enable only after provisioning a Free
+# frontend SWA and approving its real browser origin in the backend CORS policy.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: SHA completo de develop con CI aprobado
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: azure-static-web-apps-frontend
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/develop' && vars.AZURE_SWA_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: azure-static-web-apps
+    steps:
+      - name: Verificar develop y CI para el SHA solicitado
+        uses: actions/github-script@v7
+        env:
+          TARGET_SHA: ${{ inputs.sha }}
+        with:
+          script: |
+            const sha = process.env.TARGET_SHA;
+            if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Se requiere un SHA Git completo.');
+            const { owner, repo } = context.repo;
+            const branch = await github.rest.repos.getBranch({ owner, repo, branch: 'develop' });
+            if (branch.data.commit.sha !== sha) throw new Error('El SHA ya no es el HEAD de develop.');
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner, repo, workflow_id: 'ci.yml', branch: 'develop', head_sha: sha,
+              event: 'push', per_page: 100,
+            });
+            const run = runs.sort((a, b) => b.run_number - a.run_number || b.run_attempt - a.run_attempt)[0];
+            if (!run || !(run.head_sha === sha && run.status === 'completed' && run.conclusion === 'success')) {
+              throw new Error('Falta CI aprobado por push para el HEAD exacto de develop.');
+            }
+
+      - name: Checkout del SHA aprobado
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      - name: Configurar Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Validar configuracion publica y credencial de publicacion
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_PUBLIC_SITE_URL: ${{ vars.VITE_PUBLIC_SITE_URL }}
+          SWA_DEPLOY_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { normalizeDeploymentUrl } from './src/config/environment.js';
+          import { readFileSync } from 'node:fs';
+          const api = normalizeDeploymentUrl(process.env.VITE_API_BASE_URL);
+          normalizeDeploymentUrl(process.env.VITE_PUBLIC_SITE_URL);
+          const config = JSON.parse(readFileSync('public/staticwebapp.config.json', 'utf8'));
+          const sources = config.globalHeaders['Content-Security-Policy']
+            .split(';').find(directive => directive.trim().startsWith('connect-src ')).trim().split(/\s+/).slice(1);
+          const origin = new URL(api).origin;
+          const allowed = sources.some(source => {
+            if (source === origin) return true;
+            if (!source.startsWith('https://*.')) return false;
+            const suffix = source.slice('https://*'.length);
+            return new URL(api).hostname.endsWith(suffix) && new URL(api).port === '';
+          });
+          if (!allowed) throw new Error('Autoriza el origen HTTPS exacto de la API en connect-src antes de publicar.');
+          if (!process.env.SWA_DEPLOY_TOKEN) throw new Error('Falta el secret de publicacion del environment.');
+          NODE
+
+      - name: Instalacion y pruebas reproducibles
+        run: |
+          npm ci
+          npm run lint
+          npm test
+
+      - name: Compilar configuracion publica para Azure
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_PUBLIC_SITE_URL: ${{ vars.VITE_PUBLIC_SITE_URL }}
+        run: |
+          npm run build
+          cmp public/staticwebapp.config.json dist/staticwebapp.config.json
+
+      - name: Publicar solo archivos estaticos verificados
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: dist
+          api_location: ''
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+          production_branch: develop

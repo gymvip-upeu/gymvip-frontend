@@ -6,10 +6,12 @@ import React, { useEffect, useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { httpClient } from '../../api/httpClient';
 import { createStaffAccount } from '../../services/staffService';
+import { ordinaryAssignableStaffRoles, validateOrdinaryStaffRole } from '../../validators/staffValidator';
 import { Alert } from '../common/Alert';
 import { Button } from '../common/Button';
 
 export default function StaffModal({ scope, token, assignableRoles, onClose, onSuccess }) {
+  const operationalRoles = ordinaryAssignableStaffRoles(assignableRoles);
   const organizationId = scope?.organizationId || '';
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(scope?.branchId || '');
@@ -17,7 +19,7 @@ export default function StaffModal({ scope, token, assignableRoles, onClose, onS
   const [branchesError, setBranchesError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState(assignableRoles.find((item) => item.code === 'RECEPCION')?.code ?? assignableRoles[0]?.code ?? '');
+  const [role, setRole] = useState(operationalRoles.find((item) => item.code === 'RECEPCION')?.code ?? operationalRoles[0]?.code ?? '');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -25,7 +27,7 @@ export default function StaffModal({ scope, token, assignableRoles, onClose, onS
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
-  const branchRequired = assignableRoles.find(item => item.code === role)?.level === 'BRANCH'
+  const branchRequired = operationalRoles.find(item => item.code === role)?.level === 'BRANCH'
     || ['GERENTE_SEDE', 'RECEPCION', 'ENTRENADOR'].includes(role);
   useEffect(() => {
     const controller = new AbortController();
@@ -46,6 +48,8 @@ export default function StaffModal({ scope, token, assignableRoles, onClose, onS
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg(null);
+    const roleError = validateOrdinaryStaffRole(role, assignableRoles);
+    if (roleError) { setErrorMsg(roleError); return; }
     if (branchRequired && !branchId || branchId && !branches.some(branch => branch.id === branchId)) {
       setErrorMsg('Selecciona una sede activa de la empresa para este colaborador.');
       return;
@@ -155,7 +159,7 @@ export default function StaffModal({ scope, token, assignableRoles, onClose, onS
               value={role}
               onChange={(e) => setRole(e.target.value)}
             >
-              {assignableRoles.map((r) => (
+              {operationalRoles.map((r) => (
                 <option key={r.code} value={r.code}>
                   {r.displayName}
                 </option>

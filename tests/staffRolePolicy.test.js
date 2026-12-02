@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as policy from '../src/validators/staffValidator.js';
+
+const roles = [
+  { code: 'RECEPCION', privileged: false },
+  { code: 'GERENTE_GENERAL', privileged: false },
+  { code: 'GERENTE', privileged: false },
+  { code: 'ADMIN_EMPRESA', privileged: true },
+  { code: 'SUPER_ADMIN', privileged: true },
+  { code: 'SOPORTE_PLATAFORMA', privileged: true },
+  { code: 'FUTURE_PRIVILEGED', privileged: true },
+];
+
+test('ordinary creation rejects known privileged roles before POST staff', () => {
+  for (const role of ['ADMIN_EMPRESA', 'SUPER_ADMIN', 'SOPORTE_PLATAFORMA']) {
+    assert.ok(policy.validateStaffCreation('staff@example.test', 'fixture-password', role).some(message => /privilegi/i.test(message)));
+  }
+});
+
+test('ordinary selectors honor API privileged metadata and preserve authorized operational aliases', () => {
+  assert.equal(typeof policy.ordinaryAssignableStaffRoles, 'function');
+  assert.deepEqual(policy.ordinaryAssignableStaffRoles(roles).map(role => role.code), ['RECEPCION', 'GERENTE_GENERAL', 'GERENTE']);
+  assert.deepEqual(policy.ordinaryAssignableStaffRoles([{ code: 'ADMIN_EMPRESA', privileged: false }, { code: 'RECEPCION' }]).map(role => role.code), ['RECEPCION']);
+});
+
+test('ordinary edit rejects privilege promotion and demotion including a nonprimary privileged role', () => {
+  assert.equal(typeof policy.validateOrdinaryStaffRole, 'function');
+  assert.equal(policy.validateOrdinaryStaffRole('RECEPCION', roles, ['GERENTE']), '');
+  for (const [target, current] of [['ADMIN_EMPRESA', ['RECEPCION']], ['RECEPCION', ['ADMIN_EMPRESA']], ['RECEPCION', ['ENTRENADOR', 'SUPER_ADMIN']], ['RECEPCION', ['ADMIN']]]) {
+    assert.match(policy.validateOrdinaryStaffRole(target, roles, current), /Privilegios/);
+  }
+  assert.match(policy.validateOrdinaryStaffRole('NOT_ASSIGNED', roles), /autorizado/);
+});
