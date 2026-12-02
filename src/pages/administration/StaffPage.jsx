@@ -3,11 +3,11 @@
 // ==============================================================================
 
 import React, { useMemo, useState } from 'react';
-import { Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Dialog, DialogActions, DialogContent, DialogTitle, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { changePrivilegedStaffRoleApi } from '../../api/staffApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStaff } from '../../hooks/useStaff';
-import { STAFF_ROLES, RETIRED_STAFF_ROLES, isPrivilegedStaffRole, ordinaryAssignableStaffRoles, validateOrdinaryStaffRole } from '../../validators/staffValidator';
+import { STAFF_ROLES, RETIRED_STAFF_ROLES, isCurrentStaffAccount, isPrivilegedStaffRole, ordinaryAssignableStaffRoles, validateOrdinaryStaffRole } from '../../validators/staffValidator';
 import { hasPermission, resolveEffectivePermissions, isSuperAdminAccount } from '../../security/permissionsService';
 import { formatDate } from '../../utils/formatters';
 import { Alert } from '../../components/common/Alert';
@@ -170,7 +170,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
         title="Control granular y protección de administradores"
         description="Ningún usuario puede autoinactivarse ni autodegradarse. Cambiar el correo o rol revoca de inmediato las sesiones activas previas."
       />
-      {canManagePrivilegedRoles && <Alert variant="info" message="El alta y la edición ordinaria ofrecen roles operativos. Para asignar o retirar un rol privilegiado, usa Privilegios en el colaborador; requiere tu contraseña, código de autenticación y motivo. El alta empresarial mantiene su proceso dedicado." />}
+      {canManagePrivilegedRoles && <Alert variant="info" message="El alta y la edición ordinaria ofrecen roles operativos. Para asignar o retirar un rol privilegiado, usa Privilegios en el colaborador; requiere tu contraseña, el código de tu app autenticadora y un motivo. El alta empresarial mantiene su proceso dedicado." />}
 
       <div style={{ marginBottom: '20px' }}>
         <VipTabBar
@@ -247,7 +247,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
                   </thead>
                   <tbody>
                     {pagedAccounts.map((acc) => {
-                      const isCurrent = user && user.email === acc.email;
+                      const isCurrent = isCurrentStaffAccount(user, acc);
                       const isActive = acc.status === 'ACTIVO';
                       const roleName = acc.roles?.[0] || 'RECEPCION';
                       const initial = acc.email ? acc.email.charAt(0).toUpperCase() : 'C';
@@ -301,6 +301,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
                           </td>
                           <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                              {isCurrent && onNavigate && <Button variant="secondary" onClick={() => onNavigate('profile')}>Mi perfil</Button>}
                               {!isCurrent && isActive && acc.roles?.every(role => assignableRoles.some(allowed => allowed.code === role || role === 'GERENTE' && allowed.code === 'GERENTE_GENERAL')) && (
                                 <Tooltip title="Enviar enlace de recuperación"><IconButton color="primary" aria-label={`Ayudar a recuperar acceso de ${acc.email}`} onClick={() => setRecoveryTarget({id:acc.id,label:acc.email,kind:'staff',organizationId:scope?.organizationId,branchId:scope?.branchId})}><Icon name="refresh" size={18} /></IconButton></Tooltip>
                               )}
@@ -495,8 +496,17 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
                   slotProps={{ htmlInput: { minLength: 8, maxLength: 400 } }} />
                 <TextField label="Tu contraseña actual" name="currentPassword" type="password"
                   autoComplete="current-password" required />
-                <TextField label="Código de autenticación" name="mfaCode" required
+                <TextField label="Código de tu app autenticadora" name="mfaCode" required
+                  helperText="Ingresa el código vigente de 6 dígitos de la app autenticadora vinculada a tu cuenta (por ejemplo, Google Authenticator, Microsoft Authenticator o Authy). No se envía por correo ni SMS."
                   slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code', pattern: '[0-9]{6}' } }} />
+                <Typography variant="body2" color="text.secondary">
+                  Si aún no configuraste MFA, actívalo en Mi perfil → Verificación en dos pasos antes de modificar privilegios.
+                </Typography>
+                {onNavigate && <Link component="button" type="button" disabled={privilegedSubmitting}
+                  sx={{ alignSelf: 'flex-start', textAlign: 'left' }}
+                  onClick={() => { setPrivilegedTarget(null); onNavigate('profile'); }}>
+                  Configurar MFA en mi perfil
+                </Link>}
                 {privilegedError && <Alert variant="danger" message={privilegedError} />}
               </Stack>
             </DialogContent>

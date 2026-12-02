@@ -25,6 +25,13 @@ export const RETIRED_STAFF_ROLES = [
   { value: 'MANTENIMIENTO', label: 'Mantenimiento', privileged: false, level: 'BRANCH' },
 ];
 
+export function isCurrentStaffAccount(actor, account) {
+  if (!actor || !account) return false;
+  if (actor.id && account.id) return actor.id === account.id;
+  const email = String(actor.email || '').trim().toLowerCase();
+  return Boolean(email && email === String(account.email || '').trim().toLowerCase());
+}
+
 export function isPrivilegedStaffRole(code, definitions = []) {
   const normalized = String(code || '').trim().toUpperCase().replace(/^ROLE_/, '');
   return normalized === 'ADMIN' || STAFF_ROLES.some(role => role.value === normalized && role.privileged)
@@ -37,7 +44,7 @@ export function ordinaryAssignableStaffRoles(definitions = []) {
 
 export function validateOrdinaryStaffRole(code, definitions = [], currentRoles = []) {
   if (isPrivilegedStaffRole(code, definitions) || currentRoles.some(role => isPrivilegedStaffRole(role, definitions))) {
-    return 'Los cambios de roles privilegiados requieren la acción Privilegios con contraseña, código de autenticación y motivo.';
+    return 'Los cambios de roles privilegiados requieren la acción Privilegios con contraseña, el código de tu app autenticadora y un motivo.';
   }
   return ordinaryAssignableStaffRoles(definitions).some(role => role.code === code)
     ? '' : 'Selecciona un rol operativo autorizado para esta cuenta.';
