@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const base=process.env.QA_BASE_URL||'http://127.0.0.1:5176';
 assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
-const evidence=resolve('../documentos/GYM-VIP-V6/qa-web');await mkdir(evidence,{recursive:true});
+const evidence=resolve(process.env.QA_EVIDENCE_DIR||'../documentos/GYM-VIP-V6/qa-web');await mkdir(evidence,{recursive:true});
 const orgA='11111111-1111-4111-8111-111111111111',orgB='11111111-1111-4111-8111-222222222222';
 const branchA='22222222-2222-4222-8222-111111111111',branchB='22222222-2222-4222-8222-222222222222';
 const venues=[{id:branchA,organizationId:orgA,name:'Sede A Norte',status:'ACTIVO',code:'a-norte'},{id:'22222222-2222-4222-8222-333333333333',organizationId:orgA,name:'Sede A Sur',status:'ACTIVO',code:'a-sur'},{id:branchB,organizationId:orgB,name:'Sede B Centro',status:'ACTIVO',code:'b-centro'}];

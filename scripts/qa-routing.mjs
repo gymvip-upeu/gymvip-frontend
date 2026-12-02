@@ -87,7 +87,7 @@ try {
         await f.page.getByRole('heading', { name: 'Mi Perfil Personal y Seguridad', exact: true }).waitFor();
         if (role === 'SUPER_ADMIN') {
           await push(f.page, '/miembros');
-          await f.page.getByText('Selecciona una empresa en la consola para abrir su operación.', { exact: false }).waitFor();
+          await f.page.getByRole('combobox', { name: 'Empresa de trabajo', exact: true }).waitFor();
           assert.equal(f.requests.some(path => path.endsWith('/clients')), false, 'sin empresa no consulta clientes');
         }
         // Every module offered by the actual plan must have an authorized destination.
