@@ -40,3 +40,16 @@ test('respuesta tardía, token anterior y limpieza vieja no contaminan la nueva 
     assert.doesNotThrow(() => assertOperationalRequestCurrent(requestB));
   } finally { clearB(); }
 });
+
+test('ficha, invitaciones, apoderados y consulta documentaria llevan el ámbito vigente', () => {
+  const clear = setOperationalRequestScope('sesion-root', { organizationId: 'empresa-a', branchId: 'sede-a' });
+  try {
+    for (const endpoint of ['/api/v1/members','/api/v1/members/overview?ids=uno,dos','/api/v1/members/access-invitations/uno/resend','/api/v1/clients/uno/guardians','/api/v1/identity/dni/lookup?dni=00000000']) {
+      const request = scopeOperationalRequest(endpoint, 'sesion-root');
+      const query = new URL(request.endpoint, 'https://example.test').searchParams;
+      assert.equal(query.get('organizationId'), 'empresa-a', endpoint);
+      assert.equal(query.get('branchId'), 'sede-a', endpoint);
+    }
+    assert.equal(scopeOperationalRequest('/api/v1/member-app/me','sesion-root').endpoint,'/api/v1/member-app/me');
+  } finally { clear(); }
+});

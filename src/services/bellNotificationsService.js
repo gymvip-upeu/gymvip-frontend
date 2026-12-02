@@ -179,7 +179,7 @@ export async function fetchBellNotificationFeed({
       if (Number.isSafeInteger(payload?.unreadCount) && payload.unreadCount >= 0) inboxUnreadCount = payload.unreadCount;
       for (const item of Array.isArray(payload) ? payload : Array.isArray(payload?.items) ? payload.items : []) {
         if (item.archived) continue;
-        inboxItems.push({ id: `inbox_${item.id}`, inboxId: item.id, isRead: item.isRead === true, source: 'inbox', kind: 'INBOX', title: item.title || 'Aviso personal', subtitle: item.message || '', badgeLabel: item.category || 'Aviso', badgeVariant: 'gold', detail: formatLimaDateTime(item.createdAt), targetView: item.category === 'SOPORTE' ? 'support' : item.category === 'CONDICIONES_COMERCIALES' ? 'commercialChanges' : undefined, actionLabel: 'Revisar' });
+        inboxItems.push({ id: `inbox_${item.id}`, inboxId: item.id, isRead: item.isRead === true, source: 'inbox', kind: 'INBOX', title: item.title || 'Aviso personal', subtitle: item.message || '', badgeLabel: item.category || 'Aviso', badgeVariant: 'gold', detail: formatLimaDateTime(item.createdAt), targetView: item.category === 'AFILIACION_EMPRESA' && isGlobalPlatformActor(user) ? 'platformRequests' : item.category === 'SOPORTE' ? 'support' : item.category === 'CONDICIONES_COMERCIALES' ? 'commercialChanges' : undefined, actionLabel: 'Revisar' });
       }
     }
 

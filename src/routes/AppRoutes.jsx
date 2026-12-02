@@ -77,7 +77,7 @@ export function AppRoutes() {
     setSelection(value ? { owner: user?.id, session: token, company: value } : null);
     setBranchSelection(null);
   };
-  const modulePlan = useMemo(() => resolveModuleNavigationPlan(user), [user]);
+  const modulePlan = useMemo(() => resolveModuleNavigationPlan(user, {organizationId: company?.organizationId}), [user, company?.organizationId]);
   const [branchSelection, setBranchSelection] = useState(null);
   const branchContext = [token, company?.organizationId || (isSuperAdmin ? '' : user?.organizationId), isSuperAdmin ? '' : user?.branchId || user?.primaryBranchId].join(':');
   const operationalBranch = branchSelection?.session === branchContext ? branchSelection.branch : null;

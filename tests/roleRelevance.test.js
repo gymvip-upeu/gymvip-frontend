@@ -8,7 +8,7 @@ test('la consola global omite operación del gimnasio hasta elegir empresa', () 
  for(const id of ['members','operations','sales','communications','analysis','organization']) assert.equal(global.some(g=>g.id===id),false,id);
  const scoped=regroupAdministrationNavigation(groups,{roles:['SUPER_ADMIN']},{organizationId:'company-a'});
  assert.equal(scoped.find(g=>g.id==='members').items[0].label,'Clientes y contactos');
- assert.equal(scoped.some(g=>g.id==='operations'),false);
+ assert.equal(scoped.some(g=>g.id==='operations'),true);
  assert.equal(regroupAdministrationNavigation(groups,{roles:['ADMIN_EMPRESA']},{}).some(g=>g.id==='members'),true);
 });
 test('diagnóstico tiene una sola entrada y acepta el enlace antiguo de observabilidad',()=>{

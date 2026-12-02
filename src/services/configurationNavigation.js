@@ -23,9 +23,8 @@ export function regroupAdministrationNavigation(groups, user, scope = {}) {
   const global = platform && !scope.organizationId;
   return groups.flatMap(group=> {
     if(group.id!=='administration') {
-      if (platform && ['operations','sales','communications'].includes(group.id)) return [];
+      if (global && ['operations','sales','communications'].includes(group.id)) return [];
       if (global && group.id==='members') return [];
-      if (platform && group.id==='members') group={...group,items:group.items.filter(item=>item.id==='clients')};
       return [{...group,items:group.items.map(item=>isSuperAdminAccount(user)&&item.id==='clients'?{...item,label:'Clientes y contactos'}:item)}];
     }
     const pick=ids=>group.items.filter(item=>ids.includes(item.id));
@@ -37,6 +36,6 @@ export function regroupAdministrationNavigation(groups, user, scope = {}) {
       {id:'platform',label:'PLATAFORMA SAAS',iconName:'shield-check',items:pick(['platformDashboard','platformRequests','platformLicenses','platformSimulator'])},
       {id:'configuration',label:'CONFIGURACIÓN',iconName:'settings',activeViews:['settings'],items:settings},
     ];
-    return output.filter(section=>section.items.length>0 && (!platform || ['platform','configuration'].includes(section.id)));
+    return output.filter(section=>section.items.length>0 && (!global || ['platform','configuration'].includes(section.id)));
   });
 }

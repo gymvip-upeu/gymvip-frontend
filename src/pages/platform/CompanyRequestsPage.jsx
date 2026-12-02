@@ -173,7 +173,7 @@ export default function CompanyRequestsPage() {
         <Box>
           <Typography variant="h4">Solicitudes de Afiliación B2B</Typography>
           <Typography variant="body2" color="text.secondary">
-            Bandeja oficial de gimnasios registrados desde la Landing Page Pública (flujo RECIBIDA → APROBADA).
+            Solicitudes recibidas desde la app y el portal público. Revisa los datos y la identidad antes de aprobar la afiliación.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1.5}>
