@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  confirmDataImportApi, downloadDataImportTemplate, getDataImportBatchApi,
+  confirmDataImportApi, downloadDataImportTemplate, downloadCorrectedDataImportApi, getDataImportBatchApi,
   getDataImportHistoryApi, getDataImportScopesApi, previewDataImportApi,
 } from '../../api/dataImportApi';
 import { ImportBatches, ImportReview, importStatus, importStatusColor, saveImportFile } from './DataImportReview';
+import { updateImportDecision, toggleImportExclusion } from '../../services/importCorrections.js';
 
 const scopeLabels = {
   GLOBAL_MULTIEMPRESA: 'Global multiempresa',
@@ -154,11 +155,23 @@ function ImportWorkspace({ scope, token }) {
   }
 
   function toggleRow(sheetName, rowNumber) {
-    setDecisions(current => current.some(item => item.sheetName === sheetName && item.rowNumber === rowNumber)
-      ? current.filter(item => item.sheetName !== sheetName || item.rowNumber !== rowNumber)
-      : [...current, { sheetName, rowNumber, action: 'EXCLUDE' }]);
+    setDecisions(current => toggleImportExclusion(current, sheetName, rowNumber));
     setNeedsValidation(true);
     setConfirmed(false);
+  }
+
+  function correctRows(changes) {
+    setDecisions(current => changes.reduce((choices, row) => updateImportDecision(choices, row.sheetName, row.rowNumber, row.fieldOverrides), current));
+    setNeedsValidation(true);
+    setConfirmed(false);
+  }
+
+  function downloadCorrected() {
+    if (!preview?.previewHash || needsValidation) return;
+    run('Preparando archivo corregido', async signal => {
+      const blob = await downloadCorrectedDataImportApi(file, token, scope, decisions, preview.previewHash, signal);
+      if (!signal.aborted) saveImportFile(blob, 'GYMVIP_CORREGIDO.xlsx');
+    });
   }
 
   function analyze() {
@@ -236,7 +249,7 @@ function ImportWorkspace({ scope, token }) {
         chooseFile(null);
         setDecisions([]);
       }}>Nuevo lote</Button>} sx={{ overflowWrap: 'anywhere' }}>
-        Continuar {resuming.filename}. Selecciona el archivo original. Exclusiones recuperadas para volver a validar {resuming.decisions?.length ?? 0}.
+        Continuar {resuming.filename}. Selecciona el archivo original. Decisiones recuperadas para volver a validar: {resuming.decisions?.length ?? 0}.
       </Alert>}
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
         <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Prepara el archivo</Typography>
@@ -260,15 +273,16 @@ function ImportWorkspace({ scope, token }) {
         </Stack>
       </Paper>
       {preview && !result && <>
-        <ImportReview preview={preview} decisions={decisions} busy={Boolean(busy)} onToggle={toggleRow} />
+        <ImportReview preview={preview} decisions={decisions} busy={Boolean(busy)} onToggle={toggleRow} onCorrect={correctRows} />
         <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Confirmar lote</Typography>
-          {needsValidation && <Alert severity="warning" sx={{ mb: 2 }}>Vuelve a validar para aplicar las exclusiones o revisar un intento anterior.</Alert>}
-          {!preview.readyForImport && !needsValidation && <Alert severity="warning" sx={{ mb: 2 }}>Corrige las filas del Excel o exclúyelas antes de confirmar.</Alert>}
+          {needsValidation && <Alert severity="warning" sx={{ mb: 2 }}>Hay cambios pendientes. Vuelve a validar las correcciones y exclusiones antes de confirmar o descargar.</Alert>}
+          {!preview.readyForImport && !needsValidation && <Alert severity="info" sx={{ mb: 2 }}>{preview.invalidRecords > 0 ? 'Revisa las filas con errores. Puedes corregir campos permitidos o excluir filas y volver a validar.' : 'El lote espera sus dependencias. Completa la aprobación empresarial o la activación del entrenador mediante sus procedimientos autorizados y vuelve a validar.'}</Alert>}
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>El personal se registra pendiente de activación. Las empresas nuevas requieren aprobación y las clases necesitan un entrenador activo.</Typography>
           <FormControlLabel control={<Checkbox checked={confirmed} disabled={!canConfirm} onChange={(_, value) => setConfirmed(value)} />} label="Revisé el ámbito y las filas incluidas." />
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, mt: 2 }}>
             <Button variant="outlined" disabled={Boolean(busy)} onClick={analyze}>Volver a validar</Button>
+            <Button variant="outlined" disabled={Boolean(busy) || needsValidation || !preview.previewHash} onClick={downloadCorrected}>Descargar XLSX corregido</Button>
             <Button variant="contained" disabled={!canConfirm || !confirmed} onClick={apply}>Confirmar importación</Button>
           </Stack>
         </Paper>

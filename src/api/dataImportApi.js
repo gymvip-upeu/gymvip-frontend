@@ -29,6 +29,13 @@ export async function downloadDataImportTemplate(type = 'empty', token, scope = 
 export async function previewDataImportApi(file, token, scope = {}, decisions = [], signal) {
   return read(await httpClient(`/api/v1/data-import/preview${importScopeQuery(scope)}`, { method: 'POST', body: fileBody(file, decisions), signal }, token), 'No se pudo validar el archivo. Revisa que uses una plantilla de este ámbito sin fórmulas ni macros.');
 }
+export async function downloadCorrectedDataImportApi(file, token, scope = {}, decisions = [], previewHash, signal) {
+  if (!previewHash) throw new Error('Valida las correcciones antes de descargar el archivo.');
+  const body = fileBody(file, decisions); body.append('previewHash', previewHash);
+  const response = await httpClient(`/api/v1/data-import/corrected-workbook${importScopeQuery(scope)}`, { method: 'POST', body, signal }, token);
+  if (!response.ok) await read(response, 'No se pudo descargar el archivo corregido. Vuelve a validar.');
+  return response.blob();
+}
 export async function confirmDataImportApi(file, mode = 'CREATE_ONLY', decisions = [], token, scope = {}, previewHash, sendInvitations, signal) {
   if (!previewHash) throw new Error('Valida el archivo y sus exclusiones antes de confirmar.');
   const body = fileBody(file, decisions); body.append('mode', mode); body.append('previewHash', previewHash);
