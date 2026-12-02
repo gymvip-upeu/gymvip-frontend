@@ -30,7 +30,7 @@ const QUEUE_TABS = [
   { id: 'TODOS', label: 'Historial Completo', icon: 'bar-chart' },
 ];
 
-export default function SupplementOrdersPage() {
+export default function SupplementOrdersPage({ scope = {} }) {
   const { token, isBusinessExecutive, isRecepcion } = useAuth();
   const isExecutive = isBusinessExecutive();
 
@@ -66,7 +66,7 @@ export default function SupplementOrdersPage() {
     setQueueError('');
     try {
       const statusParam = activeTab === 'TODOS' ? undefined : activeTab;
-      const res = await listAdminOrdersApi({ status: statusParam, page: 0, size: 30 }, token, signal);
+      const res = await listAdminOrdersApi({ status: statusParam, organizationId: scope.organizationId, branchId: scope.branchId, page: 0, size: 30 }, token, signal);
       if (signal.aborted) return;
       const list = Array.isArray(res) ? res : res?.content;
       if (!Array.isArray(list)) throw new Error('La respuesta no contiene una lista de pedidos.');
@@ -79,7 +79,7 @@ export default function SupplementOrdersPage() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [token, activeTab, scannerMode, reloadKey]);
+  }, [token, activeTab, scannerMode, reloadKey, scope.organizationId, scope.branchId]);
 
   useEffect(() => {
     const request = new AbortController();

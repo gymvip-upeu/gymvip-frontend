@@ -15,12 +15,12 @@ import CatalogHistory from '../../components/catalog/CatalogHistory';
 import { categories, categoryLabel, availabilityLabel, presentationLabel, updatedLabel } from '../../components/catalog/catalogUtils';
 import { formatCurrencyPen } from '../../utils/formatters';
 
-export default function SupplementsPage() {
+export default function SupplementsPage({ scope = {}, onBranchChange }) {
   const { token, user, isBusinessExecutive } = useAuth();
   const isAdmin = isBusinessExecutive;
   const canSeeCatalog = isAdmin() || user?.roles?.includes('RECEPCION');
   const [branches, setBranches] = useState([]);
-  const [branchId, setBranchId] = useState('');
+  const [branchId, setBranchId] = useState(scope.branchId || '');
   const [draft, setDraft] = useState({ query: '', category: '', availability: '', published: '' });
   const [filters, setFilters] = useState(draft);
   const [page, setPage] = useState(0);
@@ -39,14 +39,14 @@ export default function SupplementsPage() {
   useEffect(() => {
     if (!canSeeCatalog) return;
     let active = true;
-    getBranchesApi(token).then((result) => {
+    getBranchesApi(token, { organizationId: scope.organizationId }).then((result) => {
       if (!active) return;
       const options = result.filter((branch) => branch.status === 'ACTIVO');
       setBranches(options);
-      setBranchId(options[0]?.id ?? '');
+      setBranchId(scope.branchId ? options.some(({ id }) => id === scope.branchId) ? scope.branchId : '' : options[0]?.id ?? '');
     }).catch(() => { if (active) setError('No se pudieron cargar las sedes.'); });
     return () => { active = false; };
-  }, [token, canSeeCatalog]);
+  }, [token, canSeeCatalog, scope.organizationId, scope.branchId]);
 
   useEffect(() => {
     if (view.kind !== 'list' || !canSeeCatalog) return;
@@ -104,15 +104,15 @@ export default function SupplementsPage() {
   }
 
   if (hasPermission(user, 'supplements.stock.read') && !canSeeCatalog) {
-    return <StockEntriesPanel token={token} user={user} />;
+    return <StockEntriesPanel token={token} user={user} scope={scope} onBranchChange={onBranchChange} />;
   }
 
   return (
     <section className="catalog-page">
-      {hasPermission(user, 'supplements.stock.read') && <StockEntriesPanel token={token} user={user} selectedId={detail?.id} initialBranchId={branchId} onStockChanged={() => setReload((value) => value + 1)} />}
+      {hasPermission(user, 'supplements.stock.read') && <StockEntriesPanel token={token} user={user} scope={scope} onBranchChange={onBranchChange} selectedId={detail?.id} initialBranchId={branchId} onStockChanged={() => setReload((value) => value + 1)} />}
       {view.kind === 'list' && branches.length > 0 && (
         <TextField select size="small" label="Sede del catálogo" value={branchId}
-          onChange={(event) => { setBranchId(event.target.value); setPage(0); }}>
+          onChange={(event) => { setBranchId(event.target.value); setPage(0); onBranchChange?.(branches.find(({ id }) => id === event.target.value)); }}>
           {branches.map((branch) => <MenuItem key={branch.id} value={branch.id}>{branch.name}</MenuItem>)}
         </TextField>
       )}

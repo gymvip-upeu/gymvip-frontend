@@ -208,8 +208,8 @@ export function AppRoutes() {
             {currentView === 'verification' && <VerificationPage onNavigate={handleNavigate} />}
             {currentView === 'attendance' && <AttendanceAgendaPage onNavigate={handleNavigate} />}
             {currentView === 'plans' && <PlansPage key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate} />}
-            {currentView === 'supplements' && <SupplementsPage />}
-            {currentView === 'supplementOrders' && <SupplementOrdersPage />}
+            {currentView === 'supplements' && <SupplementsPage scope={activeScope} onBranchChange={updateOperationalBranch} />}
+            {currentView === 'supplementOrders' && <SupplementOrdersPage scope={activeScope} />}
             {currentView === 'promotions' && <PromotionsPage />}
             {currentView === 'memberships' && <MembershipsPage onNavigate={handleNavigate} />}
             {currentView === 'reminders' && <ReminderConfigPage />}

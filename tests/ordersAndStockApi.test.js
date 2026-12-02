@@ -6,7 +6,45 @@ import {
 } from '../src/api/supplementOrderApi.js';
 import {
   getSupplementStockApi, recordStockMovementApi, getStockMovementsApi, getStockAlertsApi,
+  listBranchSupplementStockApi,
 } from '../src/api/supplementStockApi.js';
+import { getBranchesApi } from '../src/api/staffApi.js';
+import { setOperationalRequestScope } from '../src/security/operationalRequestScope.js';
+
+test('selected workspace scopes order and stock HTTP requests and preserves the queue filter', async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  const clear = setOperationalRequestScope('root-session', { organizationId: 'company-a', branchId: 'branch-a' });
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: new URL(url, 'http://localhost'), options });
+    return new Response(JSON.stringify([]), { status: 200 });
+  };
+  try {
+    await listAdminOrdersApi({ status: 'PENDIENTE_PAGO', page: 0, size: 30 }, 'root-session');
+    await listBranchSupplementStockApi('branch-a', 'root-session');
+    await getBranchesApi('root-session', { organizationId: 'company-a' });
+    for (const { url } of calls) assert.equal(url.searchParams.get('organizationId'), 'company-a');
+    for (const { url } of calls.slice(0, 2)) assert.equal(url.searchParams.get('branchId'), 'branch-a');
+    assert.equal(calls[0].url.searchParams.get('status'), 'PENDIENTE_PAGO');
+    assert.ok(calls.every(({ options }) => options.headers.Authorization === 'Bearer root-session'));
+  } finally { clear(); globalThis.fetch = original; }
+});
+
+test('late order and stock responses cannot cross a workspace change', async () => {
+  const original = globalThis.fetch;
+  let release;
+  try {
+    for (const issue of [() => listAdminOrdersApi({}, 'root-session'), () => listBranchSupplementStockApi('branch-a', 'root-session')]) {
+      const clearA = setOperationalRequestScope('root-session', { organizationId: 'company-a', branchId: 'branch-a' });
+      globalThis.fetch = () => new Promise(resolve => { release = resolve; });
+      const pending = issue();
+      const clearB = setOperationalRequestScope('root-session', { organizationId: 'company-b', branchId: 'branch-b' });
+      release(new Response(JSON.stringify([]), { status: 200 }));
+      await assert.rejects(pending, { name: 'AbortError' });
+      clearA(); clearB();
+    }
+  } finally { globalThis.fetch = original; }
+});
 
 test('pedidos: recorre pago, preparación y entrega con el mismo pedido', async () => {
   const original = globalThis.fetch;

@@ -4,11 +4,11 @@ import { getBranchesApi } from '../../api/staffApi';
 import { listBranchSupplementStockApi, receiveSupplementStockApi } from '../../api/supplementStockApi';
 import { hasPermission } from '../../security/permissionsService';
 
-export default function StockEntriesPanel({ token, user, selectedId, initialBranchId, onStockChanged }) {
+export default function StockEntriesPanel({ token, user, selectedId, initialBranchId, onStockChanged, scope = {}, onBranchChange }) {
   const canReceive = hasPermission(user, 'supplements.stock.receive');
   const [open, setOpen] = useState(true);
   const [branches, setBranches] = useState([]);
-  const [branchId, setBranchId] = useState(initialBranchId ?? '');
+  const [branchId, setBranchId] = useState(scope.branchId || initialBranchId || '');
   const [items, setItems] = useState([]);
   const [itemId, setItemId] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -21,14 +21,15 @@ export default function StockEntriesPanel({ token, user, selectedId, initialBran
   useEffect(() => {
     if (!open) return;
     let active = true;
-    getBranchesApi(token).then((response) => {
+    getBranchesApi(token, { organizationId: scope.organizationId }).then((response) => {
       if (!active) return;
       const available = response.filter((branch) => branch.status === 'ACTIVO');
       setBranches(available);
-      setBranchId((current) => available.some(({ id }) => id === current) ? current : available[0]?.id ?? '');
+      setBranchId((current) => scope.branchId ? available.some(({ id }) => id === scope.branchId) ? scope.branchId : ''
+        : available.some(({ id }) => id === current) ? current : available[0]?.id ?? '');
     }).catch(() => active && setMessage({ severity: 'error', text: 'No se pudieron cargar tus sedes.' }));
     return () => { active = false; };
-  }, [open, token]);
+  }, [open, token, scope.organizationId, scope.branchId]);
 
   useEffect(() => {
     if (!open || !branchId) return;
@@ -86,7 +87,7 @@ export default function StockEntriesPanel({ token, user, selectedId, initialBran
             <Stack component="form" spacing={2} onSubmit={submit}>
               {message && <Alert severity={message.severity}>{message.text}</Alert>}
               <TextField select label="Sede" value={branchId} disabled={busy || branches.length === 0}
-                onChange={(event) => { setItems([]); setItemId(''); setMessage(null); setBranchId(event.target.value); }}>
+                onChange={(event) => { setItems([]); setItemId(''); setMessage(null); setBranchId(event.target.value); onBranchChange?.(branches.find(({ id }) => id === event.target.value)); }}>
                 {branches.map((branch) => <MenuItem key={branch.id} value={branch.id}>{branch.name}</MenuItem>)}
               </TextField>
               {branches.length === 0 && <Typography color="text.secondary">No hay sedes habilitadas para esta cuenta.</Typography>}

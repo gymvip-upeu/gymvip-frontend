@@ -1,6 +1,6 @@
 // Scope only legacy operational APIs. Authentication, platform and own-account APIs
 // deliberately do not inherit a selected enterprise. The server remains authoritative.
-const operationalPath = /^\/api\/v1\/(?:(?:clients|members|facilities|dashboard|attendance|reports|memberships|coverage|catalog|group-promotions|announcements|communications)(?:\/|\?|$)|identity\/dni\/lookup(?:\?|$)|reminders\/communications(?:\?|$)|security\/(?:accounts|members)\/[^/?]+\/recovery(?:\?|$)|training\/(?:classes|exercises|routines)(?:\/|\?|$))/;
+const operationalPath = /^\/api\/v1\/(?:(?:clients|members|facilities|dashboard|attendance|reports|memberships|coverage|catalog|supplements|group-promotions|announcements|communications)(?:\/|\?|$)|admin\/orders(?:\/|\?|$)|identity\/dni\/lookup(?:\?|$)|reminders\/communications(?:\?|$)|security\/(?:accounts|members)\/[^/?]+\/recovery(?:\?|$)|training\/(?:classes|exercises|routines)(?:\/|\?|$))/;
 let current = null;
 function staleContext() {
   return new globalThis.DOMException('La empresa o sesión cambió. Vuelve a consultar la vista actual.', 'AbortError');
