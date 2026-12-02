@@ -25,6 +25,24 @@ export const RETIRED_STAFF_ROLES = [
   { value: 'MANTENIMIENTO', label: 'Mantenimiento', privileged: false, level: 'BRANCH' },
 ];
 
+export function isPrivilegedStaffRole(code, definitions = []) {
+  const normalized = String(code || '').trim().toUpperCase().replace(/^ROLE_/, '');
+  return normalized === 'ADMIN' || STAFF_ROLES.some(role => role.value === normalized && role.privileged)
+    || definitions.some(role => role.code === normalized && role.privileged === true);
+}
+
+export function ordinaryAssignableStaffRoles(definitions = []) {
+  return definitions.filter(role => role?.code && !isPrivilegedStaffRole(role.code, definitions));
+}
+
+export function validateOrdinaryStaffRole(code, definitions = [], currentRoles = []) {
+  if (isPrivilegedStaffRole(code, definitions) || currentRoles.some(role => isPrivilegedStaffRole(role, definitions))) {
+    return 'Los cambios de roles privilegiados requieren la acción Privilegios con contraseña, código de autenticación y motivo.';
+  }
+  return ordinaryAssignableStaffRoles(definitions).some(role => role.code === code)
+    ? '' : 'Selecciona un rol operativo autorizado para esta cuenta.';
+}
+
 export function validateStaffCreation(email, password, role) {
   const errors = [];
   if (!email || !email.trim()) {
@@ -39,6 +57,9 @@ export function validateStaffCreation(email, password, role) {
 
   if (!role || !STAFF_ROLES.some((item) => item.value === role)) {
     errors.push('Debe seleccionar un rol de personal válido.');
+  }
+  if (isPrivilegedStaffRole(role)) {
+    errors.push('Los roles privilegiados requieren la acción Privilegios; crea primero una cuenta con un rol operativo autorizado.');
   }
 
   return errors;

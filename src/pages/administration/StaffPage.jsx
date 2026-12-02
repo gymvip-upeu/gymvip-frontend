@@ -7,7 +7,7 @@ import { Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Tex
 import { changePrivilegedStaffRoleApi } from '../../api/staffApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStaff } from '../../hooks/useStaff';
-import { STAFF_ROLES, RETIRED_STAFF_ROLES } from '../../validators/staffValidator';
+import { STAFF_ROLES, RETIRED_STAFF_ROLES, isPrivilegedStaffRole, ordinaryAssignableStaffRoles, validateOrdinaryStaffRole } from '../../validators/staffValidator';
 import { hasPermission, resolveEffectivePermissions, isSuperAdminAccount } from '../../security/permissionsService';
 import { formatDate } from '../../utils/formatters';
 import { Alert } from '../../components/common/Alert';
@@ -22,7 +22,6 @@ import CredentialRecoveryDialog from '../../components/common/CredentialRecovery
 import { IconButton, Tooltip } from '@mui/material';
 
 const PAGE_SIZE = 6;
-const PRIVILEGED_ROLES = ['SUPER_ADMIN', 'SOPORTE_PLATAFORMA', 'ADMIN_EMPRESA'];
 
 export default function StaffPage({ scope, onNavigate, contextSelector }) {
   const { token, isAdmin, isGerente, user } = useAuth();
@@ -30,7 +29,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
   const contextReady = !platform || Boolean(scope?.organizationId);
   const canViewStaff = hasPermission(user, 'employees.read') || isAdmin() || (isGerente && isGerente());
   const canManageRoles = hasPermission(user, 'employees.assign_role');
-  const canManagePrivilegedRoles = user?.roles?.includes('SUPER_ADMIN') && !user?.mfaEnrollmentRequired;
+  const canManagePrivilegedRoles = platform && !user?.mfaEnrollmentRequired;
 
   const {
     accounts,
@@ -49,6 +48,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
     updateProfile,
     inactivateAccount,
   } = useStaff(token, canViewStaff && contextReady, scope);
+  const operationalRoles = ordinaryAssignableStaffRoles(assignableRoles);
 
   const [privilegedTarget, setPrivilegedTarget] = useState(null);
   const [privilegedSubmitting, setPrivilegedSubmitting] = useState(false);
@@ -106,6 +106,10 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
   const handleUpdateProfile = async (event) => {
     event.preventDefault();
     if (!editingProfile) return;
+    if (canManageRoles && editingProfile.role !== editingProfile.originalRole) {
+      const roleError = validateOrdinaryStaffRole(editingProfile.role, assignableRoles, editingProfile.roles);
+      if (roleError) { setError(roleError); return; }
+    }
     const ok = await updateProfile(
       editingProfile.id,
       editingProfile,
@@ -120,7 +124,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
     if (privilegedSubmitting) return;
     const fields = new FormData(event.currentTarget);
     const role = String(fields.get('role'));
-    const roleKey = PRIVILEGED_ROLES.includes(role) ? 'targetRole' : 'replacementRole';
+    const roleKey = isPrivilegedStaffRole(role, rolesCatalog) ? 'targetRole' : 'replacementRole';
     setPrivilegedError(null);
     setPrivilegedSubmitting(true);
     try {
@@ -154,7 +158,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
           </p>
         </div>
 
-        {hasPermission(user, 'employees.create') && assignableRoles.length > 0 && (
+        {hasPermission(user, 'employees.create') && operationalRoles.length > 0 && (
           <Button variant="primary" onClick={() => setIsCreateOpen(true)} style={{ minHeight: '44px', fontSize: '14px' }}>
             <Icon name="plus" size={16} />
             <span>Nuevo Colaborador</span>
@@ -166,6 +170,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
         title="Control granular y protección de administradores"
         description="Ningún usuario puede autoinactivarse ni autodegradarse. Cambiar el correo o rol revoca de inmediato las sesiones activas previas."
       />
+      {canManagePrivilegedRoles && <Alert variant="info" message="El alta y la edición ordinaria ofrecen roles operativos. Para asignar o retirar un rol privilegiado, usa Privilegios en el colaborador; requiere tu contraseña, código de autenticación y motivo. El alta empresarial mantiene su proceso dedicado." />}
 
       <div style={{ marginBottom: '20px' }}>
         <VipTabBar
@@ -246,7 +251,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
                       const isActive = acc.status === 'ACTIVO';
                       const roleName = acc.roles?.[0] || 'RECEPCION';
                       const initial = acc.email ? acc.email.charAt(0).toUpperCase() : 'C';
-                      const isPrivileged = PRIVILEGED_ROLES.includes(roleName);
+                      const isPrivileged = acc.roles?.some(role => isPrivilegedStaffRole(role, rolesCatalog));
 
                       return (
                         <tr key={acc.id}>
@@ -329,6 +334,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
                                   phone: acc.phone || '',
                                   role: roleName,
                                   originalRole: roleName,
+                                  roles: acc.roles || [],
                                   isCurrent,
                                 })}
                               >
@@ -480,9 +486,9 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
               <Stack spacing={2} sx={{ pt: 1 }}>
                 <strong>{privilegedTarget.email}</strong>
                 <TextField select label="Rol de destino" name="role" required defaultValue="">
-                  {(privilegedTarget.roles?.some((role) => PRIVILEGED_ROLES.includes(role))
+                  {(privilegedTarget.roles?.some((role) => isPrivilegedStaffRole(role, rolesCatalog))
                     ? rolesCatalog.filter(({ code }) => code !== 'CLIENTE' && !privilegedTarget.roles.includes(code))
-                    : rolesCatalog.filter(({ code }) => PRIVILEGED_ROLES.includes(code))
+                    : rolesCatalog.filter(({ code }) => isPrivilegedStaffRole(code, rolesCatalog))
                   ).map(({ code, displayName }) => <MenuItem key={code} value={code}>{displayName}</MenuItem>)}
                 </TextField>
                 <TextField label="Motivo del cambio" name="reason" required multiline minRows={2}
@@ -503,7 +509,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
       </Dialog>
 
       {isCreateOpen && (
-        <StaffModal scope={scope} token={token} assignableRoles={assignableRoles} onClose={() => setIsCreateOpen(false)} onSuccess={handleCreateSuccess} />
+        <StaffModal scope={scope} token={token} assignableRoles={operationalRoles} onClose={() => setIsCreateOpen(false)} onSuccess={handleCreateSuccess} />
       )}
 
       {recoveryTarget && <CredentialRecoveryDialog key={`${token}:${scope?.organizationId}:${scope?.branchId}:${recoveryTarget.id}`} target={recoveryTarget} onClose={() => setRecoveryTarget(null)} />}
@@ -539,16 +545,17 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
                   id="staff-edit-role"
                   className="form-select"
                   value={editingProfile.role}
-                  disabled={editingProfile.isCurrent || (!assignableRoles.some(({ code }) => code === editingProfile.originalRole) && !RETIRED_STAFF_ROLES.some(({ value }) => value === editingProfile.originalRole))}
+                  disabled={editingProfile.isCurrent || editingProfile.roles.some(role => isPrivilegedStaffRole(role, rolesCatalog)) || (!operationalRoles.some(({ code }) => code === editingProfile.originalRole) && !RETIRED_STAFF_ROLES.some(({ value }) => value === editingProfile.originalRole))}
                   onChange={(e) => setEditingProfile({ ...editingProfile, role: e.target.value })}
                 >
-                  {!assignableRoles.some(({ code }) => code === editingProfile.role) && (
+                  {!operationalRoles.some(({ code }) => code === editingProfile.role) && (
                     <option value={editingProfile.role}>{editingProfile.role}</option>
                   )}
-                  {assignableRoles.map((r) => (
+                  {operationalRoles.map((r) => (
                     <option key={r.code} value={r.code}>{r.displayName}</option>
                   ))}
                 </select>
+                {editingProfile.roles.some(role => isPrivilegedStaffRole(role, rolesCatalog)) && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Este rol se cambia desde Privilegios con la verificación adicional de Root.</Typography>}
                 {editingProfile.isCurrent && (
                   <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
                     Por seguridad, tu propio rol no puede degradarse desde esta sesión.
