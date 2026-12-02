@@ -8,6 +8,7 @@ async function apiJson(path, options = {}, token = null) {
     const error = new Error(response.status === 404 && body?.code === 'ENDPOINT_NOT_FOUND'
       ? fallback : body?.message || fallback);
     error.status = response.status;
+    error.code = body?.code;
     throw error;
   }
   return body;
@@ -21,8 +22,8 @@ export async function listSaasPlansApi(token) {
   return apiJson('/api/v1/platform/plans', {}, token);
 }
 
-export async function listLicensesApi(token) {
-  return apiJson('/api/v1/platform/licenses', {}, token);
+export async function listLicensesApi(token, signal) {
+  return apiJson('/api/v1/platform/licenses', { signal }, token);
 }
 
 export async function upsertLicenseApi(token, payload) {
@@ -79,9 +80,9 @@ export async function calculateSimulatorApi(token, payload) {
   }, token);
 }
 
-export async function listCompanyRequestsApi(token, status = '') {
+export async function listCompanyRequestsApi(token, status = '', signal) {
   const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  return apiJson(`/api/v1/platform/company-requests${query}`, {}, token);
+  return apiJson(`/api/v1/platform/company-requests${query}`, { signal }, token);
 }
 
 export async function reviewCompanyRequestApi(token, id, payload) {
@@ -149,9 +150,9 @@ export function recordCompanyVerificationApi(token, id, evidence) {
   }, token);
 }
 
-export function verifyCompanyRucApi(token, id) {
+export function verifyCompanyRucApi(token, id, signal) {
   return apiJson('/api/v1/platform/company-requests/' + encodeURIComponent(id) + '/verify-ruc', {
-    method: 'POST',
+    method: 'POST', signal,
   }, token);
 }
 
@@ -166,6 +167,6 @@ export function listCommissionSettlementsApi(token, organizationId = '') {
   return apiJson('/api/v1/organization/commission-settlements' + query, {}, token);
 }
 
-export function listCompanyFiscalChecksApi(token, id) {
-  return apiJson('/api/v1/platform/company-requests/' + encodeURIComponent(id) + '/fiscal-checks', {}, token);
+export function listCompanyFiscalChecksApi(token, id, signal) {
+  return apiJson('/api/v1/platform/company-requests/' + encodeURIComponent(id) + '/fiscal-checks', { signal }, token);
 }

@@ -3,7 +3,7 @@
 // ==============================================================================
 
 import React, { useMemo, useState } from 'react';
-import { Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { changePrivilegedStaffRoleApi } from '../../api/staffApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStaff } from '../../hooks/useStaff';
@@ -24,7 +24,7 @@ import { IconButton, Tooltip } from '@mui/material';
 const PAGE_SIZE = 6;
 const PRIVILEGED_ROLES = ['SUPER_ADMIN', 'SOPORTE_PLATAFORMA', 'ADMIN_EMPRESA'];
 
-export default function StaffPage({ scope, onNavigate }) {
+export default function StaffPage({ scope, onNavigate, contextSelector }) {
   const { token, isAdmin, isGerente, user } = useAuth();
   const platform = isSuperAdminAccount(user);
   const contextReady = !platform || Boolean(scope?.organizationId);
@@ -81,9 +81,10 @@ export default function StaffPage({ scope, onNavigate }) {
   const safePage = Math.min(page, totalPages);
   const pagedAccounts = filteredAccounts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  if (!contextReady) return <div className="card" style={{ padding: 24 }}>
-    <Alert variant="info" message="Selecciona una empresa desde la consola para consultar o crear su personal." />
-    <Button onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>
+  if (!contextReady) return <div>
+    {contextSelector}
+    <Alert variant="info" message="Selecciona una empresa para consultar su personal y los roles autorizados." />
+    {!contextSelector&&<Button onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>}
   </div>;
 
   if (!canViewStaff) {
@@ -142,6 +143,7 @@ export default function StaffPage({ scope, onNavigate }) {
 
   return (
     <div className="staff-page" style={{ maxWidth: '1160px', margin: '0 auto' }}>
+      {contextSelector}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--color-text-primary)' }}>
@@ -219,13 +221,14 @@ export default function StaffPage({ scope, onNavigate }) {
             </select>
           </div>
 
+          {platform&&<Typography variant="body2" color="text.secondary" sx={{display:{xs:'block',md:'none'},mb:1}}>Desliza horizontalmente el directorio para consultar roles y acciones de cada colaborador.</Typography>}
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
             {loading ? (
               <LoadingState message="Consultando nómina de colaboradores…" />
             ) : pagedAccounts.length === 0 ? (
               <EmptyState title="Sin resultados" subtitle="No hay colaboradores que coincidan con los filtros actuales." />
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <div style={{ overflowX: 'auto' }} tabIndex={platform?0:undefined} role={platform?'region':undefined} aria-label={platform?'Directorio de personal y acciones':undefined}>
                 <table className="data-table">
                   <thead>
                     <tr>

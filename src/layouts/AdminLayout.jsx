@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { hasPermission, isPlatformSupportOnly } from '../security/permissionsService';
 import { canOpenConfiguration, regroupAdministrationNavigation } from '../services/configurationNavigation';
+import { superAdminWorkspaceNavigation } from '../services/superAdminHub';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
@@ -16,6 +17,7 @@ export function AdminLayout({
   onNavigate,
   scope = null,
   modulesCount = 0,
+  moduleHubEnabled = false,
   children,
 }) {
   const { user, logout } = useAuth();
@@ -141,9 +143,10 @@ export function AdminLayout({
       ],
     },
   ];
-  const navigationGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user, scope)
+  const authorizedGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user, scope)
     .map(group => ({ ...group, items: group.items.filter(item => canAccessRoute(user, item.id)) }))
     .filter(group => group.items.length > 0);
+  const navigationGroups=isSuperAdmin&&moduleHubEnabled?superAdminWorkspaceNavigation(authorizedGroups,currentView):authorizedGroups;
 
   const viewTitles = {
     modules: 'Módulos',

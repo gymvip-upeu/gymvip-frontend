@@ -13,7 +13,7 @@ import { Button } from '../../components/common/Button';
 import { Icon } from '../../components/common/Icons';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState';
 
-export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
+export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelector }) {
   const { token, user } = useAuth();
   const platform = isSuperAdminAccount(user);
   const organizationId = scope.organizationId || (platform ? '' : user?.organizationId) || '';
@@ -121,14 +121,16 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
     }
   };
 
-  if (requiresCompany) return <section className="card" style={{ padding: '24px', display: 'grid', gap: '16px' }}>
+  if (requiresCompany) return <section style={{ display: 'grid', gap: '16px' }}>
+    {contextSelector}
     <h2 style={{ margin: 0 }}>Elige una empresa</h2>
-    <p style={{ margin: 0 }}>Selecciona la empresa desde la consola de plataforma para consultar o registrar sus sedes.</p>
-    <Button variant="primary" onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>
+    <p style={{ margin: 0 }}>Selecciona la empresa para consultar o registrar sus sedes.</p>
+    {!contextSelector&&<Button variant="primary" onClick={() => onNavigate?.('platformDashboard')}>Elegir empresa</Button>}
   </section>;
 
   return (
     <section style={{ maxWidth: '1240px', margin: '0 auto', display: 'grid', gap: '20px' }}>
+      {contextSelector}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>
           {canManage ? 'Registra las sedes de tu empresa, elige tu sede principal y decide cuáles aparecen en la ficha pública.' : 'Consulta los datos de las sedes autorizadas para tu cuenta. Los cambios de estructura los gestiona el administrador de empresa.'}
@@ -215,7 +217,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate }) {
               </tr>
             </thead>
             <tbody>
-              {branches.map((b) => (
+              {branches.filter(b=>!platform||!scope.branchId||b.id===scope.branchId).map((b) => (
                 <tr key={b.id || b.code}>
                   <td style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--color-gold)' }}>{b.code}</td>
                   <td><strong>{b.name}</strong></td>

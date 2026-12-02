@@ -22,6 +22,9 @@ import '../theme/members.css';
 import '../theme/catalog.css';
 
 import useRouteNavigation from './useRouteNavigation';
+import { Alert as MuiAlert, Breadcrumbs, Button as MuiButton, Stack, Typography } from '@mui/material';
+import PlatformContextSelector from '../components/common/PlatformContextSelector';
+import { isSuperAdminHubEnabled, readHubPreferences, saveHubPreferences, sanitizeHubPreferences, superAdminHubModules } from '../services/superAdminHub';
 import { routeAccount, routeScope } from '../security/routePolicies';
 import { resolveModuleNavigationPlan } from '../services/moduleCatalog';
 
@@ -77,7 +80,16 @@ export function AppRoutes() {
     setSelection(value ? { owner: user?.id, session: token, company: value } : null);
     setBranchSelection(null);
   };
-  const modulePlan = useMemo(() => resolveModuleNavigationPlan(user, {organizationId: company?.organizationId}), [user, company?.organizationId]);
+  const legacyPlan = useMemo(() => resolveModuleNavigationPlan(user, {organizationId: company?.organizationId}), [user, company?.organizationId]);
+  const hubModules=useMemo(()=>superAdminHubModules(user),[user]);
+  const hubIds=useMemo(()=>hubModules.map(item=>item.id),[hubModules]);
+  const [hubState,setHubState]=useState(null);
+  const storedHub=useMemo(()=>readHubPreferences(user?.id,hubIds),[user?.id,token,hubIds]);
+  const hubPreferences=sanitizeHubPreferences(hubState?.owner===token?hubState.value:storedHub,hubIds);
+  const hubAvailable=isSuperAdminHubEnabled(user);
+  const hubEnabled=hubAvailable&&hubPreferences.enabled;
+  const modulePlan=useMemo(()=>hubEnabled?{modules:hubModules,autoEnter:false,singleModule:null,entryView:'modules'}:legacyPlan,[hubEnabled,hubModules,legacyPlan]);
+  const updateHub=(next)=>{setHubState({owner:token,value:next});saveHubPreferences(user?.id,next,hubIds);};
   const [branchSelection, setBranchSelection] = useState(null);
   const branchContext = [token, company?.organizationId || (isSuperAdmin ? '' : user?.organizationId), isSuperAdmin ? '' : user?.branchId || user?.primaryBranchId].join(':');
   const operationalBranch = branchSelection?.session === branchContext ? branchSelection.branch : null;
@@ -102,7 +114,11 @@ export function AppRoutes() {
   }, [isSuperAdmin, company, operationalBranch, user?.organizationId, user?.organizationName, user?.branchId, user?.primaryBranchId, user?.branchName]);
   const { currentView, navigate: handleNavigate, reservationClassId } = useRouteNavigation(user, modulePlan);
   const { branch: needsBranch, company: needsCompany } = routeScope(currentView);
-  const workspaceReady = (!isSuperAdmin || !needsCompany || Boolean(activeScope.organizationId)) && (!needsBranch || Boolean(activeScope.branchId));
+  const inlineContext=isSuperAdmin&&['staff','branches'].includes(currentView);
+  const workspaceReady = (inlineContext||!isSuperAdmin || !needsCompany || Boolean(activeScope.organizationId)) && (!needsBranch || Boolean(activeScope.branchId));
+  const contextSelector=isSuperAdmin?<PlatformContextSelector scope={activeScope} onCompanyChange={selectCompany} onBranchChange={updateOperationalBranch}/>:null;
+  const useLegacy=()=>{updateHub({...hubPreferences,enabled:false});handleNavigate('platformDashboard');};
+  const openHubModule=(mod)=>{updateHub({...hubPreferences,recent:[mod.id,...hubPreferences.recent.filter(id=>id!==mod.id)].slice(0,6)});handleNavigate(mod.targetView||mod.defaultView);};
   useEffect(() => {
     addSentryBreadcrumb('navigation', 'Navegación a vista: ' + currentView, { view: currentView });
   }, [currentView]);
@@ -159,9 +175,17 @@ export function AppRoutes() {
         onNavigate={handleNavigate}
         scope={activeScope}
         modulesCount={modulePlan.modules.length}
+        moduleHubEnabled={hubEnabled}
       >
-        {needsBranch && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate} onScopeChange={updateOperationalBranch} />}
-        {!workspaceReady && !needsBranch && <div role="status">Selecciona una empresa en la consola para abrir su operación. <button type="button" onClick={() => handleNavigate('platformDashboard')}>Elegir empresa</button></div>}
+        {hubAvailable&&currentView!=='modules'&&<Stack direction={{xs:'column',sm:'row'}} sx={{gap:1.5,alignItems:{sm:'center'},justifyContent:'space-between',mb:2,minWidth:0}}>
+          {hubEnabled?<Breadcrumbs aria-label="Ruta del espacio de trabajo"><MuiButton onClick={()=>handleNavigate('modules')}>Centro de espacios</MuiButton><Typography variant="body2">{hubModules.find(item=>item.targetView===currentView)?.title||'Área de trabajo'}</Typography></Breadcrumbs>
+            :<Typography variant="body2" color="text.secondary">Navegación anterior</Typography>}
+          <MuiButton variant="outlined" size="small" onClick={hubEnabled?useLegacy:()=>{updateHub({...hubPreferences,enabled:true});handleNavigate('modules');}}>{hubEnabled?'Usar navegación anterior':'Probar centro de espacios Beta'}</MuiButton>
+        </Stack>}
+        {hubEnabled&&needsCompany&&!inlineContext&&contextSelector}
+        {needsBranch&&!hubEnabled && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate} onScopeChange={updateOperationalBranch} />}
+        {!workspaceReady&&hubEnabled&&<MuiAlert severity="info">Selecciona una empresa y, para operaciones de sede, una sede concreta para continuar.</MuiAlert>}
+        {!workspaceReady && !hubEnabled && !needsBranch && <div role="status">Selecciona una empresa en la consola para abrir su operación. <button type="button" onClick={() => handleNavigate('platformDashboard')}>Elegir empresa</button></div>}
         {workspaceReady && <SentryErrorBoundary section={`Vista ${currentView}`}>
           <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#D4AF37' }}>Cargando sección...</div>}>
             <OperationalRequestBoundary scope={activeScope}>
@@ -170,10 +194,15 @@ export function AppRoutes() {
                 user={user}
                 modules={modulePlan.modules}
                 scope={activeScope}
-                onSelectModule={(mod) => handleNavigate(mod.targetView || mod.defaultView)}
+                onSelectModule={hubEnabled?openHubModule:(mod) => handleNavigate(mod.targetView || mod.defaultView)}
+                beta={hubEnabled}
+                contextSelector={contextSelector}
+                preferences={hubPreferences}
+                onUseLegacy={useLegacy}
+                onFavoriteToggle={id=>updateHub({...hubPreferences,favorites:hubPreferences.favorites.includes(id)?hubPreferences.favorites.filter(item=>item!==id):[...hubPreferences.favorites,id].slice(-8)})}
               />
             )}
-            {currentView === 'home' && (isSuperAdmin ? <PlatformDashboardPage company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} /> : <HomePage onNavigate={handleNavigate} />)}
+            {currentView === 'home' && (isSuperAdmin ? <PlatformDashboardPage scope={activeScope} company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} /> : <HomePage onNavigate={handleNavigate} />)}
             {currentView === 'clients' && <ClientsPage />}
             {currentView === 'coverage' && <CoveragePage onNavigate={handleNavigate} />}
             {currentView === 'verification' && <VerificationPage onNavigate={handleNavigate} />}
@@ -186,7 +215,7 @@ export function AppRoutes() {
             {currentView === 'reminders' && <ReminderConfigPage />}
             {currentView === 'faq' && <FaqPage />}
             {currentView === 'facilities' && <FacilitiesPage />}
-            {currentView === 'branches' && <EmpresasSedesPage key={activeScope.organizationId || 'global'} scope={activeScope} onNavigate={handleNavigate} />}
+            {currentView === 'branches' && <EmpresasSedesPage key={(activeScope.organizationId || 'global')+':'+(activeScope.branchId||'all')} scope={activeScope} onNavigate={handleNavigate} contextSelector={contextSelector} />}
             {currentView === 'hr' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <RecursosHumanosPage scope={operationScope} />}</EnterpriseBranchWorkspace>}
             {currentView === 'inventory' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <InventarioActivosPage scope={operationScope} />}</EnterpriseBranchWorkspace>}
             {currentView === 'purchasing' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <ComprasProveedoresPage scope={operationScope} />}</EnterpriseBranchWorkspace>}
@@ -197,7 +226,7 @@ export function AppRoutes() {
             {currentView === 'monitoring' && <TechnicalCenterPage key="monitoring" initialTab={1} />}
             {currentView === 'privacyRequests' && <PrivacyRequestsPage />}
             {currentView === 'communications' && <CommunicationsPage />}
-            {currentView === 'staff' && <StaffPage key={(activeScope.organizationId || 'unselected') + ':' + (activeScope.branchId || 'all')} scope={activeScope} onNavigate={handleNavigate} />}
+            {currentView === 'staff' && <StaffPage key={(activeScope.organizationId || 'unselected') + ':' + (activeScope.branchId || 'all')} scope={activeScope} onNavigate={handleNavigate} contextSelector={contextSelector} />}
             {currentView === 'settings' && <SettingsPage initialTab="rules" onNavigate={handleNavigate} />}
             {currentView === 'profile' && <ProfilePage />}
             {currentView === 'support' && <SupportPage />}
@@ -205,8 +234,8 @@ export function AppRoutes() {
             {currentView === 'reports' && <ReportsPage />}
             {currentView === 'incidents' && <IncidentsPage />}
             {currentView === 'dataImport' && <DataImportPage scope={activeScope} onNavigate={handleNavigate} />}
-            {currentView === 'platformDashboard' && <PlatformDashboardPage company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} />}
-            {currentView === 'platformRequests' && <CompanyRequestsPage />}
+            {currentView === 'platformDashboard' && <PlatformDashboardPage scope={activeScope} company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} />}
+            {currentView === 'platformRequests' && <CompanyRequestsPage key={token} />}
             {currentView === 'platformLicenses' && <LicensesCommissionsPage />}
             {currentView === 'platformSimulator' && <SimulatorPage />}
             {currentView === 'commercialProfile' && <CommercialProfilePage key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate} />}
