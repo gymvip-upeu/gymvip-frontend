@@ -5,6 +5,7 @@ function redact(value) {
   return String(value ?? '')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[correo oculto]')
     .replace(/\b\d{8,}\b/g, '[documento oculto]')
+    .replace(/\+?\d[\d ()-]{6,}\d/g, value => value.replace(/\D/g, '').length >= 8 ? '[contacto oculto]' : value)
     .replace(/\b(password|contraseña|token|secret|clave)\s*[:=]\s*\S+/gi, '$1=[oculto]');
 }
 
@@ -27,6 +28,11 @@ const fallback = {
 
 function code(value, defaultValue) {
   return /^[A-Z_0-9]{1,80}$/.test(value ?? '') ? value : defaultValue;
+}
+
+function contextCode(value) {
+  if (!value) return '';
+  return /^[a-z0-9][a-z0-9-]{0,59}$/.test(value) ? value : '[código inválido]';
 }
 
 /** Exports the complete authorized preview, independent of UI pagination or filters.
@@ -54,7 +60,7 @@ export function buildValidationReport(preview, decisions = []) {
       // Country suggestions are catalog values; other suggestions can contain personal data.
       const suggestion = field === 'pais' && /^[A-Z]{2}$/.test(issue.suggestion ?? '') ? issue.suggestion : '';
       lines.push([
-        row.data?.empresa_codigo ?? row.entityCode ?? '', row.data?.sede_codigo ?? '', sheet, row.rowNumber,
+        contextCode(row.data?.empresa_codigo ?? row.entityCode ?? ''), contextCode(row.data?.sede_codigo ?? ''), sheet, row.rowNumber,
         status, field, code(issue.code, defaultCode), issue.message ?? '', suggestion,
         code(issue.dependencyType, dependency), issue.requiredAction ?? action,
       ].map(cell).join(','));

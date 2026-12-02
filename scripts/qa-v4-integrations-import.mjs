@@ -111,6 +111,17 @@ async function assertLayout(page, width) {
   }
 }
 
+async function assertImportRowsVisible(page, width, excluded = false) {
+  if (width < 600) {
+    // Mobile uses readable rows with visible actions; the desktop table is intentionally absent from its accessibility tree.
+    await page.getByRole('button', { name: (excluded ? 'Restaurar' : 'Excluir') + ' fila 7', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Editar fila 7', exact: true }).waitFor();
+  } else {
+    await page.getByRole('table', { name: 'Filas de MIEMBROS' }).waitFor();
+    assert.equal(await page.getByRole('checkbox', { name: 'Incluir fila 7 de MIEMBROS', exact: true }).isChecked(), !excluded);
+  }
+}
+
 async function testImport(browser, width) {
   const { page, context, pageErrors, calls } = await open(browser, 'SUPER_ADMIN', width, '/configuracion/importar-datos');
   try {
@@ -120,13 +131,14 @@ async function testImport(browser, width) {
     assert.equal(await page.getByRole('combobox', { name: 'Empresa de importación' }).count(), 0);
     await page.locator('input[type=file]').setInputFiles(fixtureFile);
     await page.getByRole('button', { name: 'Validar archivo', exact: true }).click();
-    await page.getByRole('table', { name: 'Filas de MIEMBROS' }).waitFor();
+    await assertImportRowsVisible(page, width);
     await assertLayout(page, width);
     await page.screenshot({ path: evidence + '/importar-' + width + '.png', fullPage: true });
     const report = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Descargar reporte de validación' }).click();
     assert.equal((await report).suggestedFilename(), 'GYMVIP_reporte_validacion.csv');
-    await page.getByRole('checkbox', { name: 'Incluir fila 7 de MIEMBROS' }).uncheck();
+    if (width < 600) await page.getByRole('button', { name: 'Excluir fila 7', exact: true }).click();
+    else await page.getByRole('checkbox', { name: 'Incluir fila 7 de MIEMBROS', exact: true }).uncheck();
     assert.ok(await page.getByRole('button', { name: 'Confirmar importación' }).isDisabled());
     await page.getByRole('button', { name: 'Volver a validar', exact: true }).first().click();
     await page.getByRole('checkbox', { name: 'Revisé el ámbito y las filas incluidas.' }).check();
@@ -135,14 +147,19 @@ async function testImport(browser, width) {
     await page.getByRole('button', { name: 'Ver historial' }).click();
     await page.getByRole('button', { name: 'Ver lote demo.xlsx' }).click();
     await page.getByRole('button', { name: 'Continuar lote' }).click();
-    await page.getByText(/Exclusiones recuperadas para volver a validar 1/).waitFor();
+    await page.getByRole('alert').filter({ hasText: /Decisiones recuperadas para volver a validar:\s*1/ }).waitFor();
+    assert.ok(await page.getByRole('button', { name: 'Validar archivo', exact: true }).isDisabled(), 'resume still requires the original workbook');
     await page.locator('input[type=file]').setInputFiles({ ...fixtureFile, buffer: Buffer.from('wrong original with same name') });
     await page.getByRole('button', { name: 'Validar archivo', exact: true }).click();
     await page.getByText('El archivo o las exclusiones no coinciden con el lote original.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Confirmar importación', exact: true }).count(), 0, 'a different original cannot be confirmed');
     await page.locator('input[type=file]').setInputFiles(fixtureFile);
     await page.getByRole('button', { name: 'Validar archivo', exact: true }).click();
-    await page.getByRole('table', { name: 'Filas de MIEMBROS' }).waitFor();
-    assert.match(calls.filter(item => item.path.endsWith('/data-import/preview')).at(-1).body, /EXCLUDE/);
+    await assertImportRowsVisible(page, width, true);
+    const restoredRequest = calls.filter(item => item.path.endsWith('/data-import/preview')).at(-1).body;
+    assert.match(restoredRequest, /"sheetName":"MIEMBROS"/);
+    assert.match(restoredRequest, /"rowNumber":7/);
+    assert.match(restoredRequest, /"action":"EXCLUDE"/, 'history restores the exact exclusion sent for server revalidation');
     assert.deepEqual(pageErrors, []);
   } finally { await context.close(); }
 }

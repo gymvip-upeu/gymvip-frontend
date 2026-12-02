@@ -19,11 +19,12 @@ test('reports every row and each real cause across the complete batch', () => {
 test('escapes quoted multiline causes and neutralizes spreadsheet formulas', () => {
   const csv = buildValidationReport(preview([{ rowNumber: 2, entityCode: '=HYPERLINK("x")', status: 'ERROR',
     data: { sede_codigo: ' \t+cmd' }, issues: ['Campo "país", inválido\nRevísalo. Contacto persona@example.test, DNI 12345678.'] }]));
-  assert.ok(csv.includes("'=HYPERLINK"));
-  assert.ok(csv.includes("' \t+cmd"));
+  assert.ok(csv.includes('[código inválido]'));
   assert.ok(csv.includes('""país"", inválido\nRevísalo.'));
   assert.ok(!csv.includes('persona@example.test'));
   assert.ok(!csv.includes('12345678'));
+  const formula = buildValidationReport(preview([{rowNumber:2,status:'ERROR',data:{},issues:['=HYPERLINK("x")']}]));
+  assert.ok(formula.includes("'=HYPERLINK"));
 });
 test('uses structured diagnostics and exclusions without exporting received PII', () => {
   const csv = buildValidationReport(preview([{ rowNumber: 2, entityCode: 'qa', status: 'ERROR', data: {},
@@ -38,4 +39,12 @@ test('uses structured diagnostics and exclusions without exporting received PII'
 });
 test('refuses a truncated sample instead of silently exporting a partial report', () => {
   assert.throws(() => buildValidationReport({ totalRecords: 1290, sampleRowsBySheet: { MIEMBROS: [] } }), /complet/i);
+});
+
+test('invalid context codes and spaced phones never leak into the report', () => {
+  const csv=buildValidationReport(preview([{rowNumber:2,status:'ERROR',data:{empresa_codigo:'Nombre Apellido',sede_codigo:'+51 912 345 678'},
+    issues:['Teléfono inválido: +51 912 345 678.']} ]));
+  assert.ok(!csv.includes('Nombre Apellido'));
+  assert.ok(!csv.includes('912 345 678'));
+  assert.ok(csv.includes('[código inválido]'));
 });
