@@ -8,6 +8,8 @@ Esta documentación corresponde a `Desarrollo-de-gym-multiempresa`. La rama se r
 
 Otros módulos: directorio y caja, asistencia QR, horarios, inventario y compras, planes, preparación de pedidos y retiro, importación con vista previa, reportes, soporte, avisos, perfil y preferencias. La web pública y el cliente móvil usan contratos específicos de la misma API.
 
+En Importación masiva, SUPER_ADMIN puede abrir el historial global, entrar al lote y asociar sus empresas pendientes con una afiliación aprobada. El servidor valida RUC y contacto. Tras la activación, se vuelve a validar el XLSX original antes de confirmar. Para sedes y activos, dejar vacío el código externo permite que la API genere el código y lo devuelva en el resultado.
+
 ## Arquitectura
 
 La migración del 02/12/2026 adapta las capas del proyecto de referencia Kotlin/Compose a React. Las dependencias se comprueban sobre todo `src/`; el nombre de una carpeta por sí solo no acredita la separación.
