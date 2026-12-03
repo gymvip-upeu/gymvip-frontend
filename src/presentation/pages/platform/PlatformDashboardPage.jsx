@@ -20,6 +20,7 @@ import {
   Typography,
 } from '@mui/material';
 import CompanyWorkspace from './CompanyWorkspace.jsx';
+import NewCompanyDialog from './NewCompanyDialog.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
@@ -38,6 +39,7 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exportNotice, setExportNotice] = useState('');
+  const [creating, setCreating] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!token) return;
@@ -91,6 +93,7 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
           </Typography>
         </Box>
         <Stack role="group" aria-label="Acciones de la consola" direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, flexWrap: 'wrap', flexShrink: 0, maxWidth: '100%', width: { xs: '100%', sm: 'auto' }, '& .MuiButton-root': { minHeight: 40, whiteSpace: 'nowrap', px: 2 } }}>
+          <Button variant="outlined" startIcon={<Icon name="plus" />} onClick={()=>setCreating(true)}>Nueva empresa</Button>
           <Button variant="outlined" startIcon={<Icon name="file-text" />} onClick={() => onNavigate?.('platformRequests')}>Solicitudes B2B</Button>
           <Button variant="outlined" startIcon={<Icon name="bar-chart" />} onClick={() => onNavigate?.('platformSimulator')}>Simulador Financiero</Button>
           <Button variant="contained" startIcon={<Icon name="refresh" />} onClick={loadData} disabled={loading}>Actualizar</Button>
@@ -100,6 +103,9 @@ export default function PlatformDashboardPage({ onNavigate, company, onSelectCom
       {loading && <LinearProgress sx={{ mb: 2 }} />}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {exportNotice && <Alert severity="success" sx={{ mb: 2 }}>{exportNotice}</Alert>}
+      {creating&&<NewCompanyDialog key={token} onClose={()=>setCreating(false)} onCreated={result=>{
+        setCreating(false);setExportNotice('Empresa creada, pendiente de activación del contacto. '+(result.emailStatus==='FAILED'?'No se pudo enviar la invitación. Revisa el canal.':'Consulta el estado de su invitación en Afiliaciones B2B.'));loadData();
+      }}/>}
 
       {metrics && (
         <>

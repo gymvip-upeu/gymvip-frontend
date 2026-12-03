@@ -12,8 +12,9 @@ import { Badge } from '../../components/common/Badge.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState.jsx';
+import PlatformCompaniesPanel from '../platform/PlatformCompaniesPanel.jsx';
 
-export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelector }) {
+export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelector, onOpenCompany }) {
   const { listEnterpriseBranches, createEnterpriseBranch, updateEnterpriseBranch } = useApplicationServices().operational;
 
   const { token, user } = useAuth();
@@ -105,6 +106,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
   };
 
   if (requiresCompany) return <section style={{ display: 'grid', gap: '16px' }}>
+    <PlatformCompaniesPanel key={token} onOpenCompany={onOpenCompany}/>
     {contextSelector}
     <h2 style={{ margin: 0 }}>Elige una empresa</h2>
     <p style={{ margin: 0 }}>Selecciona la empresa para consultar o registrar sus sedes.</p>
@@ -113,6 +115,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
 
   return (
     <section style={{ maxWidth: '1240px', margin: '0 auto', display: 'grid', gap: '20px' }}>
+      {platform&&<Button variant="secondary" onClick={()=>onOpenCompany?.(null)}>Ver empresas y crear empresa</Button>}
       {contextSelector}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>

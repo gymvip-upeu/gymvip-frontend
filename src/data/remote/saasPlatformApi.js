@@ -1,4 +1,27 @@
 import { httpClient } from './httpClient.js';
+import { companyOnboardingError } from '../../domain/model/companyOnboarding.js';
+
+async function onboardingJson(path, options, token) {
+  const response = await httpClient(path, options, token);
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(companyOnboardingError(body?.code));
+    error.code = body?.code;
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}
+export async function lookupCompanyRucApi(ruc, signal) {
+  const body = await onboardingJson('/api/v1/public/company-ruc/lookup', { method:'POST', signal, body:JSON.stringify({ ruc }) });
+  if (body?.success !== true || body.code !== 'FOUND' || body.ruc !== ruc || !body.businessName || !body.fiscalStatus || !body.fiscalCondition) throw new Error('No pudimos confirmar la consulta fiscal.');
+  return body;
+}
+export async function createOrganizationApi(token, payload) {
+  const body = await onboardingJson('/api/v1/platform/organizations', { method:'POST', body:JSON.stringify(payload) }, token);
+  if (!body?.organizationId) throw new Error('No pudimos confirmar la creación. Consulta Empresas y sedes.');
+  return body;
+}
 
 async function apiJson(path, options = {}, token = null) {
   const response = await httpClient(path, options, token);
@@ -92,10 +115,13 @@ export async function reviewCompanyRequestApi(token, id, payload) {
   }, token);
 }
 
-export async function approveCompanyRequestApi(token, id, startTrial = true) {
-  return apiJson(`/api/v1/platform/company-requests/${id}/approve?startTrial=${startTrial}`, {
+export async function approveCompanyRequestApi(token, id, startTrial = true, command) {
+  const result = await (command ? onboardingJson : apiJson)(`/api/v1/platform/company-requests/${encodeURIComponent(id)}/approve?startTrial=${startTrial}`, {
     method: 'POST',
+    ...(command ? { body:JSON.stringify(command) } : {}),
   }, token);
+  if (command && !result?.organizationId) throw new Error('No pudimos confirmar la aprobación. Consulta el listado antes de reintentar.');
+  return result;
 }
 
 export async function resendCompanyInvitationApi(token, id) {

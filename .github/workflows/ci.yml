@@ -63,6 +63,7 @@ jobs:
           QA_BASE_URL=http://127.0.0.1:5175 QA_EVIDENCE_DIR=node_modules/.cache/gymvip-qa/v6-workspaces node scripts/qa-v6-workspaces.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-staff-role-policy.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-commercial-scope.mjs
+          QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-company-onboarding.mjs
 
       - name: Conservar evidencias de interfaz con datos simulados
         if: always()

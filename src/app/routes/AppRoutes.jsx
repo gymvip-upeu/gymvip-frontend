@@ -220,7 +220,7 @@ export function AppRoutes() {
             {currentView === 'reminders' && <ReminderConfigPage />}
             {currentView === 'faq' && <FaqPage />}
             {currentView === 'facilities' && <FacilitiesPage />}
-            {currentView === 'branches' && <EmpresasSedesPage key={(activeScope.organizationId || 'global')+':'+(activeScope.branchId||'all')} scope={activeScope} onNavigate={handleNavigate} contextSelector={contextSelector} />}
+            {currentView === 'branches' && <EmpresasSedesPage key={token+':'+(activeScope.organizationId || 'global')+':'+(activeScope.branchId||'all')} scope={activeScope} onNavigate={handleNavigate} contextSelector={contextSelector} onOpenCompany={selectCompany} />}
             {currentView === 'hr' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <RecursosHumanosPage scope={operationScope} />}</EnterpriseBranchWorkspace>}
             {currentView === 'inventory' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <InventarioActivosPage scope={operationScope} />}</EnterpriseBranchWorkspace>}
             {currentView === 'purchasing' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <ComprasProveedoresPage scope={operationScope} />}</EnterpriseBranchWorkspace>}
@@ -240,7 +240,7 @@ export function AppRoutes() {
             {currentView === 'incidents' && <IncidentsPage />}
             {currentView === 'dataImport' && <DataImportPage scope={activeScope} onNavigate={handleNavigate} />}
             {currentView === 'platformDashboard' && <PlatformDashboardPage scope={activeScope} company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} />}
-            {currentView === 'platformRequests' && <CompanyRequestsPage key={token} />}
+            {currentView === 'platformRequests' && <CompanyRequestsPage key={token} onOpenCompany={value=>{selectCompany(value);handleNavigate('branches');}} />}
             {currentView === 'platformLicenses' && <LicensesCommissionsPage />}
             {currentView === 'platformSimulator' && <SimulatorPage />}
             {currentView === 'commercialProfile' && <CommercialProfilePage key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate} />}

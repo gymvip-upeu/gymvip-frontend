@@ -4,6 +4,8 @@ import { Alert, Box, Button, Chip, LinearProgress, MenuItem, Paper, Stack, Table
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
 import CompanyRequestReviewDialog from './CompanyRequestReviewDialog.jsx';
+import CompanyApprovalDialog from './CompanyApprovalDialog.jsx';
+import { canCreateCompany, canRequestCompanyApproval } from '../../../domain/model/companyOnboarding.js';
 import { companyRequestReceivedDay } from '../../../domain/policy/companyRequestReview.js';
 
 const statuses={RECIBIDA:'Recibida',EN_REVISION:'En revisión',OBSERVADA:'Observada',APROBADA:'Aprobada',INVITACION_ENVIADA:'Invitación enviada',ACTIVADA:'Activada',RECHAZADA:'Rechazada',ARCHIVADA:'Archivada'};
@@ -17,10 +19,10 @@ function invitationFeedback(status) {
   if(status==='ACCEPTED')return 'Invitación aceptada por el proveedor.';
   return '';
 }
-export default function CompanyRequestsPage() {
+export default function CompanyRequestsPage({onOpenCompany}) {
   const { listCompanyRequestsApi } = useApplicationServices().saasPlatform;
 
-  const {token}=useAuth();
+  const {token,user}=useAuth();
   const [requests,setRequests]=useState([]);
   const [statusFilter,setStatus]=useState('');
   const [search,setSearch]=useState('');
@@ -31,6 +33,8 @@ export default function CompanyRequestsPage() {
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const [selected,setSelected]=useState(null);
+  const [approval,setApproval]=useState(null);
+  const [created,setCreated]=useState(null);
   const pending=useRef(null);
   const load=useCallback(async()=>{
     pending.current?.abort();const controller=new AbortController();pending.current=controller;
@@ -54,9 +58,16 @@ export default function CompanyRequestsPage() {
     const rows=await load();const fresh=rows?.find(row=>row.id===selected?.id);
     if(fresh)setSelected(fresh);return fresh;
   }
+  function actions(request) {
+    return <Stack direction="row" sx={{gap:1.5,flexWrap:'wrap',mt:{xs:2,md:0}}}>
+      {canCreateCompany(user)&&canRequestCompanyApproval(request)&&<Button variant="contained" disabled={loading} sx={{minHeight:44}} onClick={()=>setApproval(request)}>Aprobar y crear</Button>}
+      {request.approvedOrganizationId&&onOpenCompany&&<Button variant="outlined" sx={{minHeight:44}} onClick={()=>onOpenCompany({organizationId:request.approvedOrganizationId,organizationName:request.commercialName||request.businessName})}>Abrir empresa</Button>}
+      <Button variant="outlined" disabled={loading} sx={{minHeight:44}} aria-label={'Revisar solicitud de '+(request.commercialName||request.businessName)} onClick={()=>setSelected(request)}>Revisar</Button>
+    </Stack>;
+  }
   return <Box sx={{maxWidth:1440,mx:'auto',minWidth:0}}>
     <Stack direction={{xs:'column',sm:'row'}} sx={{gap:2,alignItems:{sm:'center'},justifyContent:'space-between',mb:3}}>
-      <Box sx={{minWidth:0}}><Typography component="h1" variant="h4" sx={{mb:1}}>Solicitudes de Afiliación B2B</Typography><Typography variant="body2" color="text.secondary">Directorio global de solicitudes. Revisa identidad fiscal, representación y contacto antes de decidir. La solicitud conserva su historial durante la revisión.</Typography></Box>
+      <Box sx={{minWidth:0}}><Typography component="h1" variant="h4" sx={{mb:1}}>Solicitudes de Afiliación B2B</Typography><Typography variant="body2" color="text.secondary">Solicitudes de la web y la app. Aprueba con la comprobación fiscal del servidor y tu autorización del contacto. La revisión detallada conserva el historial y las demás decisiones.</Typography></Box>
       <Button variant="outlined" onClick={load} disabled={loading} sx={{flexShrink:0}}>Actualizar solicitudes</Button>
     </Stack>
     <Paper variant="outlined" sx={{p:{xs:2,sm:2.5},mb:3}}>
@@ -70,6 +81,7 @@ export default function CompanyRequestsPage() {
     {loading&&<LinearProgress aria-label="Consultando solicitudes" sx={{mb:2}}/>}
     {error&&<Alert severity="error" sx={{mb:2}} action={<Button color="inherit" onClick={load}>Reintentar</Button>}>{error}</Alert>}
     {notice&&<Alert severity="info" onClose={()=>setNotice('')} sx={{mb:2}}>{notice}</Alert>}
+    {created&&onOpenCompany&&<Alert severity="success" sx={{mb:2}} action={<Button color="inherit" onClick={()=>onOpenCompany(created)}>Abrir empresa</Button>}>Empresa creada. El acceso del contacto queda pendiente hasta su activación.</Alert>}
     <Typography variant="body2" color="text.secondary" sx={{mb:2}}>{loading?'Actualizando la consulta…':filtered.length+' solicitudes en este filtro'}</Typography>
     {!loading&&!error&&!visible.length&&<Alert severity="info">No hay solicitudes que coincidan con estos filtros. Puedes cambiar la búsqueda o el estado.</Alert>}
     <Stack sx={{display:{xs:'flex',md:'none'},gap:2}}>
@@ -78,7 +90,7 @@ export default function CompanyRequestsPage() {
         <Typography variant="body2" sx={{overflowWrap:'anywhere'}}>RUC {request.ruc} · {displayDate(request.createdAtUtc)} · {request.requestedPlanCode||'Plan sin especificar'}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{mt:1,overflowWrap:'anywhere'}}>{request.contactName} · {request.contactEmail}</Typography>
         {request.invitationStatus&&<Typography variant="caption" color="text.secondary">{invitationFeedback(request.invitationStatus)}</Typography>}
-        <Button variant="outlined" disabled={loading} sx={{mt:2,minHeight:44}} aria-label={'Revisar solicitud de '+(request.commercialName||request.businessName)} onClick={()=>setSelected(request)}>Revisar solicitud</Button>
+        {actions(request)}
       </Paper>)}
     </Stack>
     <TableContainer component={Paper} variant="outlined" sx={{display:{xs:'none',md:'block'},overflowX:'auto'}} tabIndex={0} role="region" aria-label="Solicitudes de afiliación empresarial">
@@ -88,11 +100,14 @@ export default function CompanyRequestsPage() {
           <TableCell sx={{whiteSpace:'nowrap'}}>{request.ruc}</TableCell><TableCell>{displayDate(request.createdAtUtc)}</TableCell>
           <TableCell sx={{maxWidth:240,overflowWrap:'anywhere'}}><Typography variant="body2">{request.contactName}</Typography><Typography variant="caption" color="text.secondary">{request.contactEmail}</Typography></TableCell>
           <TableCell>{request.requestedPlanCode||'Sin especificar'}</TableCell><TableCell><Chip size="small" label={statuses[request.status]||request.status} color={color(request.status)}/>{request.invitationStatus&&<Typography variant="caption" display="block" color="text.secondary">{invitationFeedback(request.invitationStatus)}</Typography>}</TableCell>
-          <TableCell sx={{position:'sticky',right:0,bgcolor:'background.paper',zIndex:1}}><Button variant="outlined" disabled={loading} sx={{whiteSpace:'nowrap',minHeight:44}} aria-label={'Revisar solicitud de '+(request.commercialName||request.businessName)} onClick={()=>setSelected(request)}>Revisar</Button></TableCell>
+          <TableCell sx={{position:'sticky',right:0,bgcolor:'background.paper',zIndex:1,minWidth:210}}>{actions(request)}</TableCell>
         </TableRow>)}</TableBody>
       </Table>
     </TableContainer>
     <TablePagination component="div" count={filtered.length} page={safePage} rowsPerPage={10} rowsPerPageOptions={[]} onPageChange={(_,value)=>setPage(value)} getItemAriaLabel={type=>type==='next'?'Página siguiente':'Página anterior'} labelDisplayedRows={({from,to,count})=>from+'–'+to+' de '+count} sx={{mt:1,'& .MuiTablePagination-toolbar':{px:0},'& .MuiTablePagination-actions':{ml:1}}}/>
     {selected&&<CompanyRequestReviewDialog key={selected.id} request={selected} token={token} onClose={()=>setSelected(null)} onUpdated={updated}/>}
+    {approval&&<CompanyApprovalDialog key={approval.id+token} request={approval} onClose={()=>setApproval(null)} onApproved={result=>{
+      setApproval(null);setCreated(result);setNotice(invitationFeedback(result.emailStatus));load();
+    }}/>}
   </Box>;
 }
