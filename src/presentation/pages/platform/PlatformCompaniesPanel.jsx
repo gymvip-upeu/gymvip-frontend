@@ -3,6 +3,7 @@ import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack, TextField, Typo
 import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { canCreateCompany } from '../../../domain/model/companyOnboarding.js';
+import { limitCompanySearch, matchesCompanySearch } from '../../../domain/model/companySearch.js';
 import NewCompanyDialog from './NewCompanyDialog.jsx';
 
 export default function PlatformCompaniesPanel({ onOpenCompany }) {
@@ -24,14 +25,14 @@ export default function PlatformCompaniesPanel({ onOpenCompany }) {
     return()=>controller.abort();
   },[token,allowed,attempt]);
   if(!allowed)return null;
-  const filtered=state.rows.filter(row=>[row.organizationName,row.legalName,row.taxId].join(' ').toLocaleLowerCase('es-PE').includes(search.trim().toLocaleLowerCase('es-PE')));
+  const filtered=state.rows.filter(row=>matchesCompanySearch([row.organizationName,row.legalName,row.taxId], search));
   return <Paper component="section" variant="outlined" sx={{p:{xs:2,sm:3},mb:3,minWidth:0}} aria-label="Empresas de la plataforma">
     <Stack direction={{xs:'column',sm:'row'}} sx={{gap:2,justifyContent:'space-between',alignItems:{sm:'center'},mb:2}}>
       <Box><Typography component="h2" variant="h6">Empresas de la plataforma</Typography><Typography variant="body2" color="text.secondary">Crea empresas aquí. Abre cada empresa para gestionar sus sedes.</Typography></Box>
       <Stack direction="row" sx={{gap:1.5,flexWrap:'wrap'}}><Button onClick={()=>retry(n=>n+1)} disabled={state.loading}>Actualizar</Button><Button variant="contained" onClick={()=>setCreating(true)}>Nueva empresa</Button></Stack>
     </Stack>
     {notice&&<Alert severity="info" sx={{mb:2}} onClose={()=>setNotice('')}>{notice}</Alert>}
-    <TextField fullWidth label="Buscar empresa o RUC" value={search} onChange={e=>setSearch(e.target.value)} sx={{mb:2}}/>
+    <TextField fullWidth label="Buscar empresa o RUC" value={search} onChange={e=>setSearch(limitCompanySearch(e.target.value))} helperText="Nombre de la empresa o RUC de hasta 11 dígitos." sx={{mb:2}}/>
     {state.loading&&<LinearProgress aria-label="Consultando empresas"/>}
     {state.error&&<Alert severity="error" action={<Button onClick={()=>retry(n=>n+1)}>Reintentar</Button>}>{state.error}</Alert>}
     <Stack sx={{gap:1.5,mt:2}}>{filtered.map(row=><Paper variant="outlined" key={row.organizationId} sx={{p:2}}>

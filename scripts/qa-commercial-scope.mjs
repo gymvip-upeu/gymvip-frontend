@@ -57,7 +57,8 @@ try {
       const org = entry.query.organizationId, branch = entry.query.branchId;
       if (url.pathname.endsWith('/auth/me')) body = user;
       else if (url.pathname.endsWith('/preferences')) body = {};
-      else if (url.pathname.endsWith('/platform/licenses')) body = [companyA, companyB].map((id, index) => ({ id, organizationId: id, organizationName: `Empresa ${index ? 'B' : 'A'} QA`, status: 'ACTIVA', planCode: 'PRO' }));
+      else if (url.pathname.endsWith('/platform/licenses')) body = [companyA, companyB].map((id, index) => ({ id, organizationId: id, organizationName: `Empresa ${index ? 'B' : 'A'} QA`, status: 'ACTIVA', planCode: 'PRO', taxId: index ? '20999000022' : '20999000011' }));
+      else if (url.pathname.endsWith('/platform/plans')) body = ['STARTER','PRO','ENTERPRISE'].map((code,i) => ({ id:code, code, name:`Plan ${code}`, monthlyFeePen:(i+1)*100, maxBranches:i+1, maxUsers:(i+1)*10, transactionCommissionPct:0.03 }));
       else if (url.pathname.endsWith('/branches')) {
         if (url.pathname.includes('/platform/organizations/')) body = branches.filter(item => url.pathname.includes(item.organizationId));
         else if (!org) { status = 403; body = { message: 'Selecciona una empresa para consultar sus sedes.' }; }
@@ -85,6 +86,11 @@ try {
       else if (url.pathname.endsWith('/data-import/confirm')) body = { status: 'COMPLETED', totalInserted: 1, totalSkipped: 0, totalErrors: 0, batches: [] };
       else if (url.pathname.endsWith('/data-import/history')) body = [{ id: 'batch-qa', filename: 'batch-qa.xlsx', status: 'SUCCESS_WITH_PENDING' }];
       else if (url.pathname.endsWith('/data-import/history/batch-qa')) body = { resumable: true, batches: [pendingCompany] };
+      else if (url.pathname.endsWith('/data-export/members')) {
+        const pageIndex = Number(entry.query.page);
+        body = { scope:entry.query.scope, page:pageIndex, size:100, totalElements:101, totalPages:2, hasNext:pageIndex===0, capped:false,
+          items:[{ memberCode:`SOCIO-${pageIndex+1}`, firstName:'Socio', lastName:'Sintético', status:'ACTIVO', organizationCode:'company-b', organizationName:'Empresa B QA', branchCode:'centro-b', branchName:'Centro B QA' }] };
+      }
       else if (url.pathname.endsWith('/platform/company-requests')) body = [caseFixture,
         { ...caseFixture, id: 'wrong-qa', contactEmail: 'other@example.test', businessName: 'Otro contacto QA' },
         { ...caseFixture, id: 'legacy-qa', contactAuthorized: false, businessName: 'Contacto sin autorizar QA' }];
@@ -207,6 +213,17 @@ try {
       assert.deepEqual(errors, []);
       await capture(page, `import-${width}`);
 
+      await page.getByRole('tab', { name:'Exportar miembros', exact:true }).click();
+      await page.getByRole('cell', { name:'Socio Sintético', exact:true }).waitFor();
+      const firstExport = calls.find(call => call.path.endsWith('/data-export/members'));
+      assert.deepEqual(firstExport.query, { scope:'SEDE', organizationId:companyB, branchId:branchB, page:'0', size:'100' });
+      await page.getByRole('button', { name:'Siguiente', exact:true }).click();
+      await page.getByRole('rowheader', { name:'SOCIO-2', exact:true }).waitFor();
+      const downloaded = page.waitForEvent('download');
+      await page.getByRole('button', { name:'Descargar página CSV', exact:true }).click();
+      assert.equal((await downloaded).suggestedFilename(), 'GYMVIP_MIEMBROS_SEDE_2.csv');
+      await capture(page, `export-${width}`);
+
       await page.getByRole('tab', { name: 'Historial', exact: true }).click();
       await page.getByRole('button', { name: 'Ver lote batch-qa.xlsx', exact: true }).click();
       await page.getByRole('button', { name: 'Continuar lote', exact: true }).waitFor();
@@ -247,8 +264,29 @@ try {
       assert.ok(planRequests.length >= 2);
       assert.equal(calls.slice(retryStart).filter(call => call.path === '/api/v1/plans').length, 1);
       assert.ok(planRequests.every(call => call.query.organizationId === companyB && !call.query.branchId));
+      await page.goto(base + '/plataforma/licencias', { waitUntil:'domcontentloaded' });
+      await page.getByRole('heading',{name:'Licencias SaaS y comisiones',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Licencias por empresa',exact:true}).waitFor();
+      assert.equal(await page.getByRole('heading',{name:/^Plan (STARTER|PRO|ENTERPRISE)$/}).count(), 3);
+      const spacing = await page.evaluate(() => {
+        const rules = document.querySelector('#commission-rules-title').closest('section').getBoundingClientRect();
+        const ledger = document.querySelector('#commission-ledger-title').closest('section').getBoundingClientRect();
+        return { gap:ledger.top - rules.bottom, withinViewport:document.documentElement.scrollWidth <= innerWidth + 1 };
+      });
+      assert.ok(spacing.gap >= 16 && spacing.withinViewport, JSON.stringify(spacing));
+      await capture(page, `licenses-${width}`);
+
+      await page.goto(base + '/empresas', { waitUntil:'domcontentloaded' });
+      const companySearch = page.getByRole('textbox',{name:'Buscar empresa o RUC',exact:true});
+      await companySearch.fill('2099900001111111111');
+      assert.equal(await companySearch.inputValue(),'20999000011');
+      await page.getByRole('button',{name:'Abrir empresa Empresa A QA',exact:true}).waitFor();
+      await companySearch.fill('Empresa B QA');
+      assert.equal(await companySearch.inputValue(),'Empresa B QA');
+      await page.getByRole('button',{name:'Abrir empresa Empresa B QA',exact:true}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Abrir empresa Empresa A QA',exact:true}).count(),0);
       assert.deepEqual(errors, []);
-      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true, globalImportCompanyLink: true, failedOrdersNotEmpty: true, emptyQueueLinksToFullHistory: true, scopedMembershipPlansRetry: true });
+      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true, scopedMemberExport:true, globalImportCompanyLink: true, failedOrdersNotEmpty: true, emptyQueueLinksToFullHistory: true, scopedMembershipPlansRetry: true, licenseSpacing:true, companySearch:true });
     } finally { releaseHeld?.(); await context.close(); }
   }
   await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));

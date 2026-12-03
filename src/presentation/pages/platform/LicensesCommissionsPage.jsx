@@ -7,9 +7,8 @@ import {
   Card,
   CardContent,
   Chip,
-  Divider,
   Dialog, DialogActions, DialogContent, DialogTitle, TableContainer,
-  Grid,
+  Paper,
   LinearProgress,
   MenuItem,
   Stack,
@@ -22,9 +21,23 @@ import {
   Typography,
 } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { Icon } from '../../components/common/Icons.jsx';
 
 
 const LICENSE_STATES = ['TRIAL', 'ACTIVA', 'POR_VENCER', 'VENCIDA', 'SUSPENDIDA', 'CANCELADA', 'DEMO'];
+const sectionPadding = { xs: 2, sm: 3 };
+
+function CommissionSection({ title, id, minWidth, empty, children }) {
+  return <Paper component="section" variant="outlined" aria-labelledby={id} sx={{ p: sectionPadding, minWidth: 0 }}>
+    <Typography id={id} component="h2" variant="h6" sx={{ mb: 2 }}>{title}</Typography>
+    {empty ? <Typography variant="body2" color="text.secondary">{empty}</Typography> : <>
+      <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' }, mb: 1 }}>Desliza la tabla para ver todas las columnas.</Typography>
+      <TableContainer tabIndex={0} role="region" aria-labelledby={id}>
+      <Table size="small" sx={{ minWidth, '& .MuiTableCell-root': { py: 1.25 } }}>{children}</Table>
+      </TableContainer>
+    </>}
+  </Paper>;
+}
 
 export default function LicensesCommissionsPage() {
   const { listSaasPlansApi, listLicensesApi, listCommissionRulesApi, listCommissionLedgerApi, updateLicenseStatusApi, recordCommissionSettlementApi } = useApplicationServices().saasPlatform;
@@ -121,46 +134,39 @@ export default function LicensesCommissionsPage() {
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 3 } }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
-        <Box>
-          <Typography variant="h4">Licencias SaaS y Ledger de Comisiones</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Las comisiones provienen de cobros conciliados. Registra su cobro con fecha y comprobante; esta acción no realiza una transferencia.
-          </Typography>
+    <Stack sx={{ width: '100%', maxWidth: 1360, mx: 'auto', minWidth: 0, gap: { xs: 2.5, md: 3.5 }, p: { xs: 1, md: 3 } }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2.5 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography component="h1" variant="h4" sx={{ mb: 1 }}>Licencias SaaS y comisiones</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: '65ch' }}>Gestiona las licencias de cada empresa y registra los cobros de comisión ya conciliados.</Typography>
         </Box>
-        <Button variant="outlined" onClick={loadAll}>Actualizar</Button>
+        <Button variant="outlined" startIcon={<Icon name="refresh" size={16} />} disabled={loading} onClick={loadAll}>Actualizar</Button>
       </Stack>
 
-      {loading && <LinearProgress sx={{ mb: 2 }} />}
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
+      {loading && <LinearProgress aria-label="Consultando licencias y comisiones" />}
+      {error && <Alert severity="error">{error}</Alert>}
+      {notice && <Alert severity="success">{notice}</Alert>}
 
-      <Grid container spacing={2.5} mb={3}>
-        {plans.map((p) => (
-          <Grid size={{ xs: 12, md: 4 }} key={p.id}>
-            <Card>
-              <CardContent>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="h6">{p.name}</Typography>
-                  <Chip label={p.code} color="primary" size="small" />
-                </Stack>
-                <Typography variant="h5" color="primary.main" sx={{ mt: 1 }}>
-                  S/ {Number(p.monthlyFeePen).toFixed(2)} / mes
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  Hasta {p.maxBranches} sedes · {p.maxUsers} cuentas de personal · Comisión {(Number(p.transactionCommissionPct) * 100).toFixed(2)}%
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-        ))}
-      </Grid>
+      {(plans.length > 0 || (!loading && !error)) && <Box component="section" aria-labelledby="saas-plans-title">
+        <Typography id="saas-plans-title" component="h2" variant="h6" sx={{ mb: 2 }}>Planes SaaS</Typography>
+        <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2.5 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' } }}>
+          {plans.map(plan => <Card variant="outlined" key={plan.id ?? plan.code}>
+            <CardContent sx={{ p: sectionPadding }}>
+              <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.25 }}>
+                <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 650, overflowWrap: 'anywhere' }}>{plan.name}</Typography>
+                <Chip label={plan.code} size="small" variant="outlined" />
+              </Stack>
+              <Typography variant="h5" color="primary.main" sx={{ mt: 1.5, fontVariantNumeric: 'tabular-nums' }}>{money(plan.monthlyFeePen)} <Typography component="span" variant="body2" color="text.secondary">/ mes</Typography></Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Hasta {plan.maxBranches} {Number(plan.maxBranches) === 1 ? 'sede' : 'sedes'} · {plan.maxUsers} cuentas de personal</Typography>
+              <Typography variant="body2" color="text.secondary">Comisión {(Number(plan.transactionCommissionPct) * 100).toFixed(2)}%</Typography>
+            </CardContent>
+          </Card>)}
+        </Box>
+        {!plans.length && <Typography color="text.secondary">Todavía no hay planes disponibles.</Typography>}
+      </Box>}
 
-      <Card sx={{ mb: 3 }}>
-        <CardContent>
-          <Typography variant="h6" mb={2}>Ciclo de Vida de Licencias</Typography>
-          <TableContainer><Table size="small">
+      {!loading && !error && <>
+        <CommissionSection id="company-licenses-title" title="Licencias por empresa" minWidth={570} empty={!licenses.length && 'Todavía no hay licencias registradas.'}>
             <TableHead>
               <TableRow>
                 <TableCell>Empresa</TableCell>
@@ -180,6 +186,7 @@ export default function LicensesCommissionsPage() {
                       select
                       size="small"
                       value={lic.status}
+                      slotProps={{ select: { inputProps: { 'aria-label': `Cambiar estado de ${lic.organizationName}` } } }}
                       onChange={(e) => handleChangeLicenseState(lic, e.target.value)}
                       sx={{ minWidth: 160 }}
                     >
@@ -191,17 +198,9 @@ export default function LicensesCommissionsPage() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table></TableContainer>
-        </CardContent>
-      </Card>
+        </CommissionSection>
 
-      <Grid container spacing={2.5} mb={3}>
-        <Grid size={{ xs: 12 }}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" mb={2}>Reglas Activas de Comisión ({rules.length})</Typography>
-              <Divider sx={{ mb: 1.5 }} />
-              <TableContainer><Table size="small">
+        <CommissionSection id="commission-rules-title" title={`Reglas activas de comisión (${rules.length})`} minWidth={490} empty={!rules.length && 'Todavía no hay reglas activas.'}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Operación</TableCell>
@@ -220,16 +219,9 @@ export default function LicensesCommissionsPage() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table></TableContainer>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+        </CommissionSection>
 
-      <Card>
-        <CardContent>
-          <Typography variant="h6" mb={2}>Ledger de Liquidaciones</Typography>
-          <TableContainer><Table size="small">
+        <CommissionSection id="commission-ledger-title" title="Liquidaciones de comisión" minWidth={850} empty={!ledger.length && 'Aún no existen movimientos liquidados.'}>
             <TableHead>
               <TableRow>
                 <TableCell>Empresa</TableCell>
@@ -254,20 +246,14 @@ export default function LicensesCommissionsPage() {
                   <TableCell><Stack spacing={0.5}><Chip label={item.ledgerStatus} size="small" />{item.verificationStatus !== 'VERIFIED_SOURCE' && <Chip label="Fuente pendiente de verificar" color="warning" size="small" />}</Stack></TableCell>
                   <TableCell align="right">
                     {item.verificationStatus === 'VERIFIED_SOURCE' && ['CALCULADA', 'FACTURADA'].includes(item.ledgerStatus) && item.operationType !== 'MEMBERSHIP_REFUND' && Number(item.collectibleAmountPen) > 0 && (
-                      <Button size="small" onClick={() => openSettlement(item)}>Registrar cobro comprobado</Button>
+                      <Button variant="outlined" size="small" startIcon={<Icon name="file-text" size={16} />} onClick={() => openSettlement(item)}>Registrar cobro comprobado</Button>
                     )}
                   </TableCell>
                 </TableRow>
               ))}
-              {!ledger.length && (
-                <TableRow>
-                  <TableCell colSpan={8} align="center">Aún no existen movimientos liquidados.</TableCell>
-                </TableRow>
-              )}
             </TableBody>
-          </Table></TableContainer>
-        </CardContent>
-      </Card>
+        </CommissionSection>
+      </>}
       {settlement && <Dialog open fullWidth maxWidth="sm" onClose={() => !saving && setSettlement(null)}>
         <form onSubmit={saveSettlement}>
           <DialogTitle>Registrar cobro de comisión</DialogTitle>
@@ -285,10 +271,10 @@ export default function LicensesCommissionsPage() {
                 slotProps={{ htmlInput: { maxLength: 2000 } }} onChange={event => setSettlement({ ...settlement, notes: event.target.value })} />
             </Stack>
           </DialogContent>
-          <DialogActions><Button disabled={saving} onClick={() => setSettlement(null)}>Cerrar</Button>
+          <DialogActions sx={{ flexWrap: 'wrap', gap: 1, p: 2 }}><Button disabled={saving} onClick={() => setSettlement(null)}>Cerrar</Button>
             <Button disabled={saving} type="submit" variant="contained">{saving ? 'Registrando…' : 'Guardar comprobante'}</Button></DialogActions>
         </form>
       </Dialog>}
-    </Box>
+    </Stack>
   );
 }
