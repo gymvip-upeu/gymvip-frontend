@@ -2,6 +2,7 @@ const fields = {
   EMPRESAS: ['nombre'],
   SEDES: ['nombre', 'ciudad', 'distrito', 'direccion', 'telefono', 'capacidad'],
   PERSONAL: ['nombres', 'apellidos', 'telefono'],
+  INVENTARIO: ['cantidad_inicial'],
   MIEMBROS: ['nombres', 'apellidos', 'pais', 'fecha_nacimiento', 'telefono'],
   PLANES: ['descripcion', 'duracion_dias', 'precio_pen', 'beneficios', 'condiciones'],
   CLASES: ['categoria', 'duracion_minutos', 'capacidad'],
