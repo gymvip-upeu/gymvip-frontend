@@ -10,7 +10,7 @@ import {
   getUserInitials,
   resolveAuthorizedModules,
   resolveModuleNavigationPlan,
-} from '../src/services/moduleCatalog.js';
+} from '../src/domain/model/moduleCatalog.js';
 import {
   countUnreadNotifications,
   fetchBellNotificationFeed,
@@ -18,7 +18,7 @@ import {
   getSeenAlertsStorageKey,
   mergePartialRetryFeed,
   resolveBellSourceCapabilities,
-} from '../src/services/bellNotificationsService.js';
+} from '../src/domain/usecase/bellNotifications.js';
 
 test('ModuleCatalog: auto-ingresa cuando el usuario tiene exactamente 1 módulo autorizado', () => {
   const supportUser = {

@@ -42,6 +42,9 @@ jobs:
       - name: Ejecutar Pruebas Automatizadas de Sesión y Contratos
         run: npm test
 
+      - name: Verificar límites de Clean Architecture en todo src
+        run: npm run check:architecture
+
       - name: Compilación de Paquete de Producción
         run: npm run build
 

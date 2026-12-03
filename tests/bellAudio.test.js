@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBellAudio } from '../src/services/bellAudio.js';
+import { createBellAudio } from '../src/data/browser/bellAudio.js';
 test('bell audio: permission is requested only on opt-in gesture, muted by default, revoked permission blocks playback', async () => {
   let permission = 'default'; let requests = 0; let started = 0;
   const browser = { Notification: { get permission() { return permission; }, async requestPermission() { requests++; permission = 'granted'; return permission; } }, AudioContext: class { state = 'running'; currentTime = 0; destination = {}; async resume() {} createOscillator() { return { frequency: { setValueAtTime() {} }, connect() {}, start() { started++; }, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; } async close() {} } };

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { ROLE_PERMISSION_MAP } from '../src/security/permissionsService.js';
-import { resolveRouteDecision } from '../src/security/routePolicies.js';
-import { resolveModuleNavigationPlan } from '../src/services/moduleCatalog.js';
+import { ROLE_PERMISSION_MAP } from '../src/domain/policy/permissionsService.js';
+import { resolveRouteDecision } from '../src/domain/policy/routePolicies.js';
+import { resolveModuleNavigationPlan } from '../src/domain/model/moduleCatalog.js';
 
 const base = process.env.QA_BASE_URL || 'http://127.0.0.1:5175';
 const out = 'node_modules/.cache/gymvip-qa/routing-evidence';

@@ -9,7 +9,7 @@ import {
   validateDateRange,
   validatePasswordSecurity,
   sanitizeInput,
-} from '../src/validators/dataValidator.js';
+} from '../src/domain/model/validation/dataValidator.js';
 
 test('validateDocument validates Peruvian DNI strictly (8 digits)', () => {
   assert.equal(validateDocument('DNI', '72345678').isValid, true);

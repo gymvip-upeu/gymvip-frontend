@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listPlansApi, createPlanApi, setPlanStatusApi } from '../src/api/planApi.js';
-import { searchClientsApi, registerClientApi } from '../src/api/clientApi.js';
-import { memberWorkspace, checkInMember, cancelMemberPeriod, changeMemberPassword } from '../src/api/memberApi.js';
+import { listPlansApi, createPlanApi, setPlanStatusApi } from '../src/data/remote/planApi.js';
+import { searchClientsApi, registerClientApi } from '../src/data/remote/clientApi.js';
+import { memberWorkspace, checkInMember, cancelMemberPeriod, changeMemberPassword } from '../src/data/remote/memberApi.js';
 
 test('planes: lista filtrada, creación y cambio de estado conservan el contrato', async () => {
   const original = globalThis.fetch;

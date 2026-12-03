@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canAccessRoute, resolveRouteDecision, routeScope } from '../src/security/routePolicies.js';
-import { ROLE_PERMISSION_MAP } from '../src/security/permissionsService.js';
-import { PATH_VIEW_MAP, resolveViewFromPath } from '../src/routes/routeConfig.js';
+import { canAccessRoute, resolveRouteDecision, routeScope } from '../src/domain/policy/routePolicies.js';
+import { ROLE_PERMISSION_MAP } from '../src/domain/policy/permissionsService.js';
+import { PATH_VIEW_MAP, resolveViewFromPath } from '../src/app/routes/routeConfig.js';
 
 for (const role of Object.keys(ROLE_PERMISSION_MAP)) {
   test(`routing policy: ${role} and ROLE_ alias use the same policy for every URL`, () => {

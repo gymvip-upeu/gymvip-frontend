@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PATH_VIEW_MAP, VIEW_PATH_MAP, resolveViewFromPath } from '../src/routes/routeConfig.js';
+import { PATH_VIEW_MAP, VIEW_PATH_MAP, resolveViewFromPath } from '../src/app/routes/routeConfig.js';
 
 test('Routing: resuelve correctamente las rutas visibles del frontend a sus vistas', () => {
   assert.equal(resolveViewFromPath('/'), 'home');

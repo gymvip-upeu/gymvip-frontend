@@ -1,6 +1,7 @@
+import { serializeSchedule } from '../src/data/mapper/commercialProfileMapper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readServices, readSchedule, serializeSchedule, validateCommercialProfile, safeMediaUrl, moveItem } from '../src/pages/organization/commercialProfileModel.js';
+import { readServices, readSchedule, validateCommercialProfile, safeMediaUrl, moveItem } from '../src/domain/model/commercialProfile.js';
 
 test('legacy amenities migrate to individual service cards without losing titles', () => {
   assert.deepEqual(readServices(null, '["Musculación","Entrenamiento funcional"]'), [

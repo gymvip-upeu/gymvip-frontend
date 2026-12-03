@@ -37,6 +37,7 @@ try {
     const calls = [], errors = [];
     page.on('pageerror', error => errors.push(error.message));
     let holdPath = null, releaseHeld, heldStarted;
+    let orderMode = 'normal';
     const arm = path => {
       holdPath = path;
       return new Promise(resolve => { heldStarted = resolve; });
@@ -59,7 +60,11 @@ try {
       } else if (url.pathname === '/api/v1/admin/orders' || url.pathname === '/api/v1/supplements/stock') {
         const valid = branches.some(item => item.organizationId === org && item.id === branch);
         if (!valid) { status = 403; body = { message: 'Selecciona una empresa para consultar su operación.' }; }
-        else if (url.pathname.endsWith('/orders')) body = { content: [{ id: 'order-' + branch, orderNumber: 'PEDIDO-' + branch.slice(-4), clientName: 'Socio QA', totalPen: 30, paymentMethod: 'EFECTIVO_MOSTRADOR', orderStatus: 'PENDIENTE_PAGO', paymentStatus: 'PENDIENTE' }] };
+        else if (url.pathname.endsWith('/orders')) {
+          if (orderMode.startsWith('error')) { status = Number(orderMode.slice(5)); body = { message: `QA consulta no disponible ${status}.` }; }
+          else if (orderMode === 'empty') body = { content: entry.query.status ? [] : [1, 2, 3].map(index => ({ id: 'digital-' + index, orderNumber: 'DIGITAL-' + index, clientName: 'Socio sintético ' + index, totalPen: 30, paymentMethod: 'TARJETA_PASARELA', orderStatus: 'EXPIRADO', paymentStatus: 'PENDIENTE' })) };
+          else body = { content: [{ id: 'order-' + branch, orderNumber: 'PEDIDO-' + branch.slice(-4), clientName: 'Socio QA', totalPen: 30, paymentMethod: 'EFECTIVO_MOSTRADOR', orderStatus: 'PENDIENTE_PAGO', paymentStatus: 'PENDIENTE' }] };
+        }
         else body = [{ supplementId: 'supplement-' + branch, name: 'STOCK-' + branch.slice(-4), currentStock: org === companyA ? 7 : 12 }];
       } else if (url.pathname.endsWith('/catalog/supplements')) body = { content: [], totalElements: 0, totalPages: 0 };
       else if (url.pathname.endsWith('/data-import/scopes')) body = {
@@ -95,6 +100,40 @@ try {
       releaseOldOrder();
       assert.equal(await page.getByRole('cell', { name: 'PEDIDO-1111', exact: true }).count(), 0);
       await capture(page, `orders-${width}`);
+
+      for (const failureStatus of [403, 500]) {
+        orderMode = 'error' + failureStatus;
+        await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+        const errorNotice = page.getByText(`Bandeja de pedidos: QA consulta no disponible ${failureStatus}.`, { exact: true });
+        await errorNotice.waitFor();
+        assert.equal(await page.getByText('No hay pedidos en la bandeja seleccionada.', { exact: true }).count(), 0, 'A failed query must not claim there are no orders');
+        assert.equal(await page.getByText(/No hay resultados en/).count(), 0);
+        assert.equal(await page.getByRole('button', { name: 'Ver historial completo', exact: true }).count(), 0);
+        const retry = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/admin/orders' && response.status() === failureStatus);
+        await page.getByRole('button', { name: 'Reintentar bandeja', exact: true }).click();
+        await retry;
+        await errorNotice.waitFor();
+        assert.equal(await page.getByText('No hay pedidos en la bandeja seleccionada.', { exact: true }).count(), 0);
+      }
+      await capture(page, `orders-error-${width}`);
+      orderMode = 'empty';
+      await page.getByRole('button', { name: 'Reintentar bandeja', exact: true }).click();
+      await page.getByText('No hay resultados en «Efectivo pendiente» para la empresa y sede seleccionadas.', { exact: true }).waitFor();
+      const historyAction = page.getByRole('button', { name: 'Ver historial completo', exact: true });
+      await historyAction.scrollIntoViewIfNeeded();
+      assert.ok(await historyAction.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return [rect.left + 4, rect.right - 4].every(x => button.contains(document.elementFromPoint(x, rect.top + rect.height / 2)));
+      }), 'The history action must not be covered by the privacy control or another overlay');
+      assert.equal(await page.getByRole('tab', { name: 'Efectivo pendiente', exact: true }).getAttribute('aria-selected'), 'true');
+      await capture(page, `orders-empty-${width}`);
+      await page.getByRole('button', { name: 'Ver historial completo', exact: true }).click();
+      await page.getByRole('cell', { name: 'DIGITAL-1', exact: true }).waitFor();
+      assert.equal(await page.getByRole('cell', { name: 'EXPIRADO', exact: true }).count(), 3);
+      assert.equal(await page.getByRole('cell', { name: 'TARJETA_PASARELA', exact: true }).count(), 3);
+      assert.ok(calls.some(call => call.path === '/api/v1/admin/orders' && call.query.organizationId === companyB && call.query.branchId === branchB && !call.query.status));
+      assert.ok(calls.filter(call => call.path.startsWith('/api/v1/admin/orders')).every(call => call.method === 'GET'), 'Changing the view must not mutate financial state');
+      await capture(page, `orders-history-${width}`);
 
       await page.getByRole('button', { name: 'Centro de espacios', exact: true }).click();
       await page.getByRole('button', { name: 'Abrir espacio Comercio e inventario', exact: true }).click();
@@ -143,7 +182,7 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       assert.deepEqual(errors, []);
       await capture(page, `import-${width}`);
-      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true });
+      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true, failedOrdersNotEmpty: true, emptyQueueLinksToFullHistory: true });
     } finally { releaseHeld?.(); await context.close(); }
   }
   await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));

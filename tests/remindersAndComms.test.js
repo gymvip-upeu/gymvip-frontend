@@ -22,7 +22,7 @@ test('ReminderApi: getReminderConfigApi consulta /api/v1/reminders/config con to
   let calledToken = null;
   const mockConfig = { enabled: true, anticipationDays: [3, 5, 7], postExpiryDays: 2, defaultChannel: 'WHATSAPP' };
 
-  const api = await loadModuleWithTransport('../src/api/reminderApi.js', async (url, opts, token) => {
+  const api = await loadModuleWithTransport('../src/data/remote/reminderApi.js', async (url, opts, token) => {
     calledUrl = url;
     calledToken = token;
     return {
@@ -41,7 +41,7 @@ test('ReminderApi: getReminderConfigApi consulta /api/v1/reminders/config con to
 test('ReminderApi: updateReminderConfigApi envía PUT con los parámetros de configuración', async () => {
   let requestRecord = null;
 
-  const api = await loadModuleWithTransport('../src/api/reminderApi.js', async (url, opts, token) => {
+  const api = await loadModuleWithTransport('../src/data/remote/reminderApi.js', async (url, opts, token) => {
     requestRecord = { url, opts, token };
     return {
       ok: true,
@@ -67,7 +67,7 @@ test('ReminderApi: evaluateRemindersNowApi envía POST y devuelve métricas del 
     avisosOmitidos: 7,
   };
 
-  const api = await loadModuleWithTransport('../src/api/reminderApi.js', async (url, opts, token) => {
+  const api = await loadModuleWithTransport('../src/data/remote/reminderApi.js', async (url, opts, token) => {
     assert.equal(url, '/api/v1/reminders/evaluate');
     assert.equal(opts.method, 'POST');
     return {
@@ -85,7 +85,7 @@ test('ReminderApi: evaluateRemindersNowApi envía POST y devuelve métricas del 
 test('CommsApi: getCommunicationsApi parametriza filtros de status, canal, búsqueda y paginación', async () => {
   let requestedUrl = '';
 
-  const api = await loadModuleWithTransport('../src/api/commsApi.js', async (url) => {
+  const api = await loadModuleWithTransport('../src/data/remote/commsApi.js', async (url) => {
     requestedUrl = url;
     return {
       ok: true,
@@ -113,7 +113,7 @@ test('CommsApi: retryCommunicationApi envía POST a /api/v1/communications/{id}/
   let invokedUrl = '';
   let invokedMethod = '';
 
-  const api = await loadModuleWithTransport('../src/api/commsApi.js', async (url, opts) => {
+  const api = await loadModuleWithTransport('../src/data/remote/commsApi.js', async (url, opts) => {
     invokedUrl = url;
     invokedMethod = opts?.method;
     return {
@@ -130,7 +130,7 @@ test('CommsApi: retryCommunicationApi envía POST a /api/v1/communications/{id}/
 });
 
 test('CommsApi: error HTTP propaga excepción con mensaje descriptivo y código de estado', async () => {
-  const api = await loadModuleWithTransport('../src/api/commsApi.js', async () => {
+  const api = await loadModuleWithTransport('../src/data/remote/commsApi.js', async () => {
     return {
       ok: false,
       status: 404,

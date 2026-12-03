@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { requestEmailChange } from '../src/api/profileMediaApi.js';
-import { emailChangeError, validateNewEmail } from '../src/pages/profile/emailChangeValidation.js';
+import { requestEmailChange } from '../src/data/remote/profileMediaApi.js';
+import { emailChangeError, validateNewEmail } from '../src/presentation/pages/profile/emailChangeValidation.js';
 
 test('normalizes the new and current addresses before comparing them', () => {
   assert.deepEqual(validateNewEmail('  NEW@Example.COM  ', 'current@example.com'), { email: 'new@example.com' });

@@ -4,8 +4,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lookupDniApi } from '../src/api/identityApi.js';
-import { previewClientImport, confirmClientImport } from '../src/services/clientImportService.js';
+import { lookupDniApi } from '../src/data/remote/identityApi.js';
+import { previewClientImport, confirmClientImport } from '../src/data/remote/clientImportApi.js';
 
 test('lookupDniApi: rechaza DNI con formato inválido antes de consultar la red', async () => {
   const invalidDnis = ['', '1234567', '123456789', '7281920A', '  '];

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateImportDecision, toggleImportExclusion, countryCorrectionProposal, editableImportFields } from '../src/services/importCorrections.js';
+import { updateImportDecision, toggleImportExclusion, countryCorrectionProposal, editableImportFields } from '../src/domain/policy/importCorrections.js';
 
 test('correction survives exclusion and restoration without changing identity', () => {
   let choices = updateImportDecision([], 'MIEMBROS', 2, { pais: 'PE' });

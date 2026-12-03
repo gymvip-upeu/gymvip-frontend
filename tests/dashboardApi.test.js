@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchDashboardMetrics } from '../src/api/dashboardApi.js';
+import { fetchDashboardMetrics } from '../src/data/remote/dashboardApi.js';
 
 test('DashboardApi: fetchDashboardMetrics consulta /api/v1/dashboard/metrics con token Bearer', async () => {
   const original = globalThis.fetch;

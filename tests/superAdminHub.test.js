@@ -1,7 +1,8 @@
+import { sanitizeHubPreferences } from '../src/domain/policy/hubPreferences.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSuperAdminHubEnabled, superAdminHubModules, sanitizeHubPreferences, superAdminWorkspaceNavigation } from '../src/services/superAdminHub.js';
-import { canAccessRoute } from '../src/security/routePolicies.js';
+import { isSuperAdminHubEnabled, superAdminHubModules, superAdminWorkspaceNavigation } from '../src/presentation/navigation/superAdminHub.js';
+import { canAccessRoute } from '../src/domain/policy/routePolicies.js';
 
 test('workspace beta is exclusively for a fully authenticated SUPER_ADMIN and has an off switch', () => {
   const root={roles:['SUPER_ADMIN']};

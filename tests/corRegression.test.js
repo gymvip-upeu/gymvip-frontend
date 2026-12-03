@@ -4,9 +4,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listAdminOrdersApi } from '../src/api/supplementOrderApi.js';
-import { validateClientRegistration } from '../src/validators/clientValidator.js';
-import { resolveViewFromPath, VIEW_PATH_MAP } from '../src/routes/routeConfig.js';
+import { listAdminOrdersApi } from '../src/data/remote/supplementOrderApi.js';
+import { validateClientRegistration } from '../src/domain/model/validation/clientValidator.js';
+import { resolveViewFromPath, VIEW_PATH_MAP } from '../src/app/routes/routeConfig.js';
 
 test('COR-10: listAdminOrdersApi serializa objeto { status, page, size } sin [object Object]', async () => {
   const originalFetch = globalThis.fetch;

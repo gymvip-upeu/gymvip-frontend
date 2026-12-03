@@ -5,8 +5,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateClientRegistration } from '../src/validators/clientValidator.js';
-import { isAdult, calculateAge } from '../src/utils/dateUtils.js';
+import { validateClientRegistration } from '../src/domain/model/validation/clientValidator.js';
+import { isAdult, calculateAge } from '../src/shared/utils/dateUtils.js';
 
 // Helper simulado de lógica de payload y validaciones de ClientRegisterModal
 function buildClientPayload({

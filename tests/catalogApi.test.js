@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
-import { httpClient } from '../src/api/httpClient.js';
-import { setOperationalRequestScope } from '../src/security/operationalRequestScope.js';
+import { httpClient } from '../src/data/remote/httpClient.js';
+import { setOperationalRequestScope } from '../src/data/session/operationalRequestScope.js';
 
 async function apiWith(transport) {
-  const api = new SourceTextModule(await readFile(new URL('../src/api/catalogApi.js', import.meta.url), 'utf8'));
+  const api = new SourceTextModule(await readFile(new URL('../src/data/remote/catalogApi.js', import.meta.url), 'utf8'));
   await api.link(() => new SyntheticModule(['httpClient'], function () { this.setExport('httpClient', transport); }));
   await api.evaluate();
   return api.namespace;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBellSession } from '../src/services/bellSession.js';
+import { createBellSession } from '../src/presentation/model/bellSession.js';
 
 const feed = (ids, failedSources = []) => ({ items: ids.map(id => ({ id, source: 'support' })), succeededSources: failedSources.length ? [] : ['support'], failedSources, sourceErrors: [], requiresCompanySelection: false });
 test('bell session: first load, partial failure, mark read and repeated polls do not replay sounds', async () => {

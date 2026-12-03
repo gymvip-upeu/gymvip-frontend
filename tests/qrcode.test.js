@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateQrMatrix } from '../src/utils/qrcode.js';
+import { generateQrMatrix } from '../src/shared/utils/qrcode.js';
 
 test('generateQrMatrix genera una matriz cuadrada booleana para texto estándar', () => {
   const text = 'gymvip:challenge:v1:a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d:abcdef1234567890';

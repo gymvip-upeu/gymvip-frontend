@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterOperationalBranches, initialOperationalBranch, isCorporateOperator } from '../src/security/enterpriseScope.js';
-import { createStaffAccount, fetchStaffAccounts } from '../src/services/staffService.js';
-import { getStaffAuditHistoryApi } from '../src/api/staffApi.js';
-import { listSuppliersApi, createSupplierApi, listCashRegistersApi, openCashRegisterApi } from '../src/api/enterpriseOpsApi.js';
+import { filterOperationalBranches, initialOperationalBranch, isCorporateOperator } from '../src/domain/policy/enterpriseScope.js';
+import { createStaffUseCases } from '../src/domain/usecase/staffUseCases.js';
+import { createStaffRepository } from '../src/data/repository/staffRepository.js';
+import * as staffRemote from '../src/data/remote/staffApi.js';
+const { createStaffAccount, fetchStaffAccounts } = createStaffUseCases(createStaffRepository(staffRemote));
+import { getStaffAuditHistoryApi } from '../src/data/remote/staffApi.js';
+import { listSuppliersApi, createSupplierApi, listCashRegistersApi, openCashRegisterApi } from '../src/data/remote/enterpriseOpsApi.js';
 
 const branches = [
   { id: 'a', organizationId: 'org-a', status: 'ACTIVO', name: 'Primera' },
@@ -59,7 +62,7 @@ test('plantilla, auditoría y alta conservan empresa y sede sin reutilizar el co
 
 
 test('lectura y guardado de ficha comercial apuntan a la misma empresa explícita', async () => {
-  const { getCommercialProfileApi, saveCommercialProfileApi } = await import('../src/api/saasPlatformApi.js');
+  const { getCommercialProfileApi, saveCommercialProfileApi } = await import('../src/data/remote/saasPlatformApi.js');
   const previous = globalThis.fetch; const calls = [];
   globalThis.fetch = async (url, options) => { calls.push({ url, options }); return { ok: true, status: 200, json: async () => ({ organizationId: 'org-b' }) }; };
   try {

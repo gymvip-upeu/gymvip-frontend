@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listPlatformCompanyOptions, listPlatformBranchOptions } from '../src/api/platformContextApi.js';
+import { listPlatformCompanyOptions, listPlatformBranchOptions } from '../src/data/remote/platformContextApi.js';
 test('context options reuse authorized platform routes and carry cancellation',async()=>{
   const old=globalThis.fetch;const calls=[];const controller=new AbortController();
   globalThis.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify(url.includes('/licenses')?[{organizationId:'company-b',organizationName:'Empresa B'},{organizationId:'company-b',organizationName:'Duplicada'}]:[{id:'branch-b',name:'Sede B'}]));};

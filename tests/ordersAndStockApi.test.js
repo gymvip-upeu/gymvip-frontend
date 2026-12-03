@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {
   listAdminOrdersApi, getAdminOrderApi, approveOrderPaymentApi, rejectOrderPaymentApi,
   markOrderReadyForPickupApi, inspectPickupTokenApi, deliverOrderByTokenApi,
-} from '../src/api/supplementOrderApi.js';
+} from '../src/data/remote/supplementOrderApi.js';
 import {
   getSupplementStockApi, recordStockMovementApi, getStockMovementsApi, getStockAlertsApi,
   listBranchSupplementStockApi,
-} from '../src/api/supplementStockApi.js';
-import { getBranchesApi } from '../src/api/staffApi.js';
-import { setOperationalRequestScope } from '../src/security/operationalRequestScope.js';
+} from '../src/data/remote/supplementStockApi.js';
+import { getBranchesApi } from '../src/data/remote/staffApi.js';
+import { setOperationalRequestScope } from '../src/data/session/operationalRequestScope.js';
 
 test('selected workspace scopes order and stock HTTP requests and preserves the queue filter', async () => {
   const original = globalThis.fetch;

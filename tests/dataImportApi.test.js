@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importScopeQuery, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi, getDataImportScopesApi, getDataImportBatchApi, downloadCorrectedDataImportApi } from '../src/api/dataImportApi.js';
+import { importScopeQuery, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi, getDataImportScopesApi, getDataImportBatchApi, downloadCorrectedDataImportApi } from '../src/data/remote/dataImportApi.js';
 
 test('global scope strips operating context and company scope strips branch', () => {
   assert.equal(importScopeQuery({ scope: 'GLOBAL_MULTIEMPRESA', organizationId: 'company-a', branchId: 'branch-a' }), '?scope=GLOBAL_MULTIEMPRESA');

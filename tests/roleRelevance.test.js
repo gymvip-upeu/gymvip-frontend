@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { regroupAdministrationNavigation, getConfigurationEntries } from '../src/services/configurationNavigation.js';
-import { filterSupportTickets } from '../src/services/supportTicketPresentation.js';
+import { regroupAdministrationNavigation, getConfigurationEntries } from '../src/domain/policy/configurationNavigation.js';
+import { filterSupportTickets } from '../src/presentation/model/supportTicketPresentation.js';
 const groups = [{id:'members',items:[{id:'clients'}]},{id:'operations',items:[{id:'attendance'}]},{id:'sales',items:[{id:'supplements'}]},{id:'communications',items:[{id:'communications'}]},{id:'administration',items:[{id:'reports'},{id:'commercialProfile'},{id:'platformDashboard'}]}];
 test('la consola global omite operación del gimnasio hasta elegir empresa', () => {
  const global=regroupAdministrationNavigation(groups,{roles:['SUPER_ADMIN']},{});

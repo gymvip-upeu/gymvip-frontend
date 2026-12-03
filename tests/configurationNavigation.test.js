@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getConfigurationEntries, canOpenConfiguration, regroupAdministrationNavigation, navigationItemMatches } from '../src/services/configurationNavigation.js';
+import { getConfigurationEntries, canOpenConfiguration, regroupAdministrationNavigation, navigationItemMatches } from '../src/domain/policy/configurationNavigation.js';
 
 test('configuración agrupa los destinos permitidos y reserva diagnóstico para SUPER_ADMIN', () => {
   const ids = role => getConfigurationEntries({roles:[role]}).map(item=>item.id);

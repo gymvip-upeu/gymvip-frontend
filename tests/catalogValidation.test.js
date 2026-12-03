@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateSupplement,validatePromotion,updatedLabel } from '../src/components/catalog/catalogUtils.js';
+import { validateSupplement,validatePromotion,updatedLabel } from '../src/domain/model/catalog.js';
 const product={name:'Whey',brand:'Demo',category:'PROTEINA',presentation:'Pote',netContent:'900 g',description:'Rotulado',pricePen:'150.00'};
 test('supplements reject non-finite, non-positive and over-precision prices and require an image',()=>{
   assert.deepEqual(validateSupplement(product,[{}]),{});

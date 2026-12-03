@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateSupportFiles } from '../src/services/supportAttachments.js';
-import { uploadSupportAttachment, downloadSupportAttachment } from '../src/api/supportApi.js';
+import { validateSupportFiles } from '../src/domain/policy/supportAttachments.js';
+import { uploadSupportAttachment, downloadSupportAttachment } from '../src/data/remote/supportApi.js';
 
 test('support attachments: validate supported screenshots, size and remaining ticket slots', () => {
   assert.equal(validateSupportFiles([{ type: 'image/png', size: 100 }]), '');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listIncidentsApi, createIncidentApi, closeIncidentApi } from '../src/api/incidentsApi.js';
+import { listIncidentsApi, createIncidentApi, closeIncidentApi } from '../src/data/remote/incidentsApi.js';
 
 test('incident operations use dedicated endpoints and bearer token', async () => {
   const calls = [];

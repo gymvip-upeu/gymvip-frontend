@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as policy from '../src/validators/staffValidator.js';
+import * as policy from '../src/domain/model/validation/staffValidator.js';
 
 const roles = [
   { code: 'RECEPCION', privileged: false },
