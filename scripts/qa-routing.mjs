@@ -13,8 +13,8 @@ const results = [];
 const org = '11111111-1111-4111-8111-111111111111';
 const branch = '22222222-2222-4222-8222-111111111111';
 const push = (page, path) => page.evaluate(path => { history.pushState({}, '', path); dispatchEvent(new PopStateEvent('popstate')); }, path);
-async function fixture(role, flags = {}, seeded = true) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+async function fixture(role, flags = {}, seeded = true, width = 1440) {
+  const ctx = await browser.newContext({ viewport: { width, height: 1000 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
   page.setDefaultNavigationTimeout(30000);
@@ -53,6 +53,36 @@ async function login(page) {
   await page.getByRole('button', { name: 'Iniciar Sesión', exact: true }).click();
 }
 try {
+  for (const width of [390, 1440]) {
+    const f = await fixture('SUPER_ADMIN', {}, false, width);
+    try {
+      await f.page.goto(base + '/'); await dismiss(f.page); await login(f.page);
+      await f.page.getByRole('heading', { name:'Centro de espacios de trabajo', exact:true }).waitFor();
+      await f.page.waitForURL('**/modulos');
+      const sidebar = f.page.locator('#app-sidebar');
+      assert.equal(await sidebar.getByRole('button', { name:'Módulos', exact:true, includeHidden:true }).count(), 0);
+      assert.equal(await sidebar.getByRole('button', { name:'Inicio', exact:true, includeHidden:true }).count(), 0);
+      assert.equal(await f.page.getByRole('button', { name:'Volver a módulos', exact:true }).count(), 0);
+      assert.ok(!f.requests.some(path => path.endsWith('/platform/metrics')), 'la entrada del hub no consulta el resumen SaaS');
+      await f.page.getByRole('button', { name:'Abrir espacio Afiliaciones B2B', exact:true }).click();
+      await f.page.waitForURL('**/plataforma/solicitudes');
+      const back = f.page.getByRole('button', { name:'Volver a módulos', exact:true });
+      await back.waitFor();
+      assert.equal(await back.count(), 1);
+      await back.click();
+      await f.page.waitForURL('**/modulos');
+      await f.page.goBack(); await f.page.waitForURL('**/plataforma/solicitudes');
+      await f.page.reload(); await back.waitFor();
+      await f.page.getByRole('button', { name:'Usar navegación anterior', exact:true }).click();
+      await f.page.waitForURL('**/plataforma/resumen');
+      assert.equal(await back.count(), 0);
+      assert.equal(await sidebar.getByRole('button', { name:'Inicio', exact:true, includeHidden:true }).count(), 1);
+      await f.page.getByRole('button', { name:'Probar centro de espacios Beta', exact:true }).click();
+      await f.page.waitForURL('**/modulos');
+      assert.deepEqual(f.errors, []);
+      results.push({ role:'SUPER_ADMIN', width, defaultHubLogin:true, oneReturn:true, deepLinkAndReload:true, legacyFallback:true });
+    } finally { await f.ctx.close(); }
+  }
   const rolesToCheck = process.env.QA_ROUTING_ROLES?.split(',').filter(Boolean)
     || (process.env.QA_ROUTING_FOCUSED ? [] : Object.keys(ROLE_PERMISSION_MAP));
   for (const role of rolesToCheck) {

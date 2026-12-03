@@ -55,11 +55,15 @@ export function AdminLayout({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen]);
 
-  // Elementos directos en la raíz de navegación (COR-01: Inicio y Portal de Módulos)
-  const rawDirectItems = isPlatformSupportOnly(user) ? [{ id: 'support', label: 'Soporte', iconName: 'message-circle', title: 'Solicitudes de soporte' }] : [
-    ...(modulesCount > 1 ? [{ id: 'modules', label: 'Módulos', iconName: 'grid', title: 'Portal selector de módulos autorizados' }] : []),
-    { id: 'home', label: 'Inicio', iconName: 'home', title: 'Inicio y Resumen Operativo' },
-    { id: 'support', label: 'Ayuda y soporte', iconName: 'message-circle', title: 'Problemas del servicio GYM VIP' },
+  const workspaceMode = isSuperAdmin && moduleHubEnabled;
+  const rawDirectItems = [
+    ...(!workspaceMode && !isPlatformSupportOnly(user) ? [
+      ...(modulesCount > 1 ? [{ id: 'modules', label: 'Módulos', iconName: 'grid', title: 'Portal selector de módulos autorizados' }] : []),
+      { id: 'home', label: 'Inicio', iconName: 'home', title: 'Inicio y Resumen Operativo' },
+    ] : []),
+    isPlatformSupportOnly(user)
+      ? { id: 'support', label: 'Soporte', iconName: 'message-circle', title: 'Solicitudes de soporte' }
+      : { id: 'support', label: 'Ayuda y soporte', iconName: 'message-circle', title: 'Problemas del servicio GYM VIP' },
   ];
 
   const directItems = rawDirectItems.filter(item => canAccessRoute(user, item.id));
@@ -149,7 +153,7 @@ export function AdminLayout({
   const authorizedGroups = regroupAdministrationNavigation(rawGroups.filter((group) => group.items.length > 0), user, scope)
     .map(group => ({ ...group, items: group.items.filter(item => canAccessRoute(user, item.id)) }))
     .filter(group => group.items.length > 0);
-  const navigationGroups=isSuperAdmin&&moduleHubEnabled?superAdminWorkspaceNavigation(authorizedGroups,currentView):authorizedGroups;
+  const navigationGroups = workspaceMode ? superAdminWorkspaceNavigation(authorizedGroups, currentView) : authorizedGroups;
 
   const viewTitles = {
     modules: 'Módulos',

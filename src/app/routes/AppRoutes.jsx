@@ -24,7 +24,8 @@ import '../../presentation/theme/members.css';
 import '../../presentation/theme/catalog.css';
 
 import useRouteNavigation from './useRouteNavigation.js';
-import { Alert as MuiAlert, Breadcrumbs, Button as MuiButton, Stack, Typography } from '@mui/material';
+import { Alert as MuiAlert, Button as MuiButton, Stack, Typography } from '@mui/material';
+import { Icon } from '../../presentation/components/common/Icons.jsx';
 import PlatformContextSelector from '../../presentation/components/common/PlatformContextSelector.jsx';
 import { isSuperAdminHubEnabled, superAdminHubModules } from '../../presentation/navigation/superAdminHub.js';
 import { routeAccount, routeScope } from '../../domain/policy/routePolicies.js';
@@ -182,10 +183,15 @@ export function AppRoutes() {
         modulesCount={modulePlan.modules.length}
         moduleHubEnabled={hubEnabled}
       >
-        {hubAvailable&&currentView!=='modules'&&<Stack direction={{xs:'column',sm:'row'}} sx={{gap:1.5,alignItems:{sm:'center'},justifyContent:'space-between',mb:2,minWidth:0}}>
-          {hubEnabled?<Breadcrumbs aria-label="Ruta del espacio de trabajo"><MuiButton onClick={()=>handleNavigate('modules')}>Centro de espacios</MuiButton><Typography variant="body2">{hubModules.find(item=>item.targetView===currentView)?.title||'Área de trabajo'}</Typography></Breadcrumbs>
-            :<Typography variant="body2" color="text.secondary">Navegación anterior</Typography>}
-          <MuiButton variant="outlined" size="small" onClick={hubEnabled?useLegacy:()=>{updateHub({...hubPreferences,enabled:true});handleNavigate('modules');}}>{hubEnabled?'Usar navegación anterior':'Probar centro de espacios Beta'}</MuiButton>
+        {hubAvailable && currentView !== 'modules' && <Stack direction="row" component="nav" aria-label="Navegación de módulos"
+          sx={{ gap:1.5, alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', mb:2, minWidth:0 }}>
+          {hubEnabled ? <MuiButton startIcon={<Icon name="arrow-left" size={16} />} onClick={() => handleNavigate('modules')} sx={{ minHeight:44 }}>
+            Volver a módulos
+          </MuiButton> : <Typography variant="body2" color="text.secondary">Navegación anterior</Typography>}
+          <MuiButton variant="outlined" size="small" sx={{ minHeight:44 }} onClick={hubEnabled ? useLegacy : () => {
+            updateHub({ ...hubPreferences, enabled:true });
+            handleNavigate('modules');
+          }}>{hubEnabled ? 'Usar navegación anterior' : 'Probar centro de espacios Beta'}</MuiButton>
         </Stack>}
         {hubEnabled&&needsCompany&&!inlineContext&&contextSelector}
         {needsBranch&&!hubEnabled && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate} onScopeChange={updateOperationalBranch} />}

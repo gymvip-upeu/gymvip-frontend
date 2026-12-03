@@ -175,7 +175,7 @@ try {
       assert.ok(calls.filter(call => call.path.startsWith('/api/v1/admin/orders')).every(call => call.method === 'GET'), 'Changing the view must not mutate financial state');
       await capture(page, `orders-history-${width}`);
 
-      await page.getByRole('button', { name: 'Centro de espacios', exact: true }).click();
+      await page.getByRole('button', { name: 'Volver a módulos', exact: true }).click();
       await page.getByRole('button', { name: 'Abrir espacio Comercio e inventario', exact: true }).click();
       await page.getByRole('heading', { name: 'Stock de suplementos por sede', exact: true }).waitFor();
       await page.getByRole('combobox', { name: 'Suplemento', exact: true }).waitFor();
@@ -210,7 +210,7 @@ try {
       await page.getByText('Información del producto según su rotulado. Sede: Centro B QA.', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
 
-      await page.getByRole('button', { name: 'Centro de espacios', exact: true }).click();
+      await page.getByRole('button', { name: 'Volver a módulos', exact: true }).click();
       await page.getByRole('button', { name: 'Abrir espacio Importación masiva', exact: true }).click();
       await page.getByRole('heading', { name: 'Ámbito de importación', exact: true }).waitFor();
       for (const [label, dataset] of [['Personal', 'PERSONAL'], ['Inventario inicial', 'INVENTARIO']]) {

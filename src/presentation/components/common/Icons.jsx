@@ -21,6 +21,8 @@ export function Icon({ name, size = 18, color = 'currentColor', className = '', 
   };
 
   switch (name) {
+    case 'arrow-left':
+      return <svg {...iconProps}><path d="M19 12H5m7 7-7-7 7-7" /></svg>;
     case 'home':
       return (
         <svg {...iconProps}>

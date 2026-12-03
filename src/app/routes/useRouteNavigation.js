@@ -4,10 +4,22 @@ import { resolveRouteDecision } from '../../domain/policy/routePolicies.js';
 
 const readLocation = () => ({ pathname: window.location.pathname, search: window.location.search });
 
+export function resolveNavigationDecision(user, modulePlan, pathname) {
+  const requested = resolveRouteDecision(user, resolveViewFromPath(pathname), pathname);
+  if (requested.blocked || !requested.allowed) return { view: requested.view, replace: !requested.blocked };
+
+  const path = pathname.toLowerCase().replace(/\/$/, '') || '/';
+  if (path !== '/' && path !== '/home' && (path !== '/inicio' || modulePlan.entryView !== 'modules')) {
+    return { view: requested.view, replace: false };
+  }
+  const target = modulePlan.entryView ?? (modulePlan.autoEnter
+    ? modulePlan.singleModule?.targetView : modulePlan.modules.length > 1 ? 'modules' : 'home');
+  return { view: resolveRouteDecision(user, target || 'home').view, replace: true };
+}
+
 export default function useRouteNavigation(user, modulePlan) {
   const [location, setLocation] = useState(readLocation);
-  const requestedView = resolveViewFromPath(location.pathname);
-  const decision = useMemo(() => resolveRouteDecision(user, requestedView, location.pathname), [user, requestedView, location.pathname]);
+  const decision = useMemo(() => resolveNavigationDecision(user, modulePlan, location.pathname), [user, modulePlan, location.pathname]);
   const commit = useCallback((view, classId, replace = false) => {
     const path = (VIEW_PATH_MAP[view] || VIEW_PATH_MAP.notFound)
       + (view === 'classes' && classId ? '?' + new URLSearchParams({ clase: classId }) : '');
@@ -26,15 +38,8 @@ export default function useRouteNavigation(user, modulePlan) {
   }, []);
 
   useEffect(() => {
-    if (decision.blocked) return;
-    if (!decision.allowed) { commit(decision.view, null, true); return; }
-    const path = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
-    if (path === '/' || path === '/home' || path === '/inicio' && modulePlan.entryView === 'modules') {
-      const target = modulePlan.entryView || (modulePlan.autoEnter ? modulePlan.singleModule?.targetView : modulePlan.modules.length > 1 ? 'modules' : 'home');
-      const initial = resolveRouteDecision(user, target || 'home');
-      commit(initial.view, null, true);
-    }
-  }, [decision, location.pathname, modulePlan, user, commit]);
+    if (decision.replace) commit(decision.view, null, true);
+  }, [decision, commit]);
 
   const navigate = useCallback((view, classId) => {
     const canonicalView = resolveViewFromPath(VIEW_PATH_MAP[view] || VIEW_PATH_MAP.notFound);
