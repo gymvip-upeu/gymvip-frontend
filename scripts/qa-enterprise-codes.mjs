@@ -20,6 +20,7 @@ try {
     let manager = null;
     let revision = 0;
     let simulateConflict = true;
+    let simulateReadFailure = false;
     let managerWrites = 0;
     try {
       await context.addInitScript(actor => localStorage.setItem('gymvip_session',JSON.stringify({token:'qa-company',user:actor,lastActivity:Date.now()})),user);
@@ -44,6 +45,11 @@ try {
           status = 201;
         } else if (pathname === `/api/v1/enterprise/branches/${branchId}/manager`) {
           assert.equal(new URL(request.url()).searchParams.get('organizationId'),organizationId);
+          if (request.method() === 'GET' && simulateReadFailure) {
+            simulateReadFailure = false;
+            await route.fulfill({ status:503, json:{ code:'SERVICE_UNAVAILABLE' } });
+            return;
+          }
           if (request.method() === 'PUT') {
             managerWrites++;
             assert.deepEqual(request.postDataJSON(), { managerAccountId:candidate.accountId, expectedRevision:revision });
@@ -82,6 +88,12 @@ try {
         await page.getByRole('option',{name:'Gerente QA · gerente@example.test',exact:true}).click();
       };
       await managerDialog.getByText('Pendiente de asignación',{exact:true}).waitFor();
+      await chooseManager();
+      simulateReadFailure = true;
+      await managerDialog.getByRole('button',{name:'Actualizar',exact:true}).click();
+      await managerDialog.getByText('No se pudo consultar el gerente de la sede.',{exact:true}).waitFor();
+      assert.equal(await managerDialog.getByRole('button',{name:'Guardar asignación',exact:true}).isEnabled(),false);
+      await managerDialog.getByRole('button',{name:'Actualizar',exact:true}).click();
       await chooseManager();
       await managerDialog.getByRole('button',{name:'Guardar asignación',exact:true}).click();
       await managerDialog.getByText(/La asignación o la elegibilidad cambió/).waitFor();

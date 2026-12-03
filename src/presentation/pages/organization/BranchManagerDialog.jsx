@@ -52,7 +52,7 @@ export default function BranchManagerDialog({ branch, organizationId, token, onC
     setAttempt(value => value + 1);
   }
 
-  const canSave = !loading && !saving && !needsRefresh && detail?.manager?.accountId !== accountId
+  const canSave = !loading && !saving && !error && !needsRefresh && detail?.manager?.accountId !== accountId
     && detail?.candidates.some(candidate => candidate.accountId === accountId);
 
   async function save(event) {
@@ -101,7 +101,7 @@ export default function BranchManagerDialog({ branch, organizationId, token, onC
               {detail.candidates.map(candidate => <MenuItem key={candidate.accountId} value={candidate.accountId} sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                 {candidate.name ? `${candidate.name} · ${candidate.email}` : candidate.email}
               </MenuItem>)}
-            </TextField> : <Alert severity="info">En Personal y Roles, asigna a esta sede una cuenta activa con el rol Gerente de sede. Luego actualiza la lista.</Alert>}
+            </TextField> : <Alert severity="info">En Personal y Roles, elige esta como sede principal de una cuenta activa con el rol Gerente de sede. Luego actualiza la lista.</Alert>}
           </>}
         </Stack>
       </DialogContent>
