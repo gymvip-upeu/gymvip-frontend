@@ -25,6 +25,9 @@ test('member export escapes separators and formula prefixes and excludes unknown
 
 test('staff and inventory exports use separate allowed columns and effective permissions', () => {
   assert.deepEqual(allowedExportTypes({ roles: ['GERENTE_SEDE'], permissions: ['inventory.read'] }), ['members', 'inventory']);
+  const multiRole = { roles: ['GERENTE_SEDE', 'ADMIN_EMPRESA'], permissions: ['employees.read', 'inventory.read'] };
+  assert.deepEqual(allowedExportTypes(multiRole, 'EMPRESA'), ['members', 'inventory']);
+  assert.deepEqual(allowedExportTypes(multiRole, 'SEDE'), ['members', 'staff', 'inventory']);
   const staff = exportCsv('staff', [{ firstName: 'Ana', roles: ['RECEPCION', 'CAJERO'], email: 'omit@example.test' }]);
   assert.match(staff, /RECEPCION, CAJERO/);
   assert.doesNotMatch(staff, /omit@example/);

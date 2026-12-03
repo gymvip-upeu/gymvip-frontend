@@ -9,7 +9,7 @@ const fileLabels = { members: 'MIEMBROS', staff: 'PERSONAL', inventory: 'INVENTA
 
 export default function MemberExportPanel({ token, scope, user }) {
   const [selection, setSelection] = useState('members');
-  const options = allowedExportTypes(user);
+  const options = allowedExportTypes(user, scope.scope);
   const dataset = options.includes(selection) ? selection : 'members';
   return <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
     <Stack sx={{ gap: 2 }}>

@@ -1,4 +1,4 @@
-import { hasPermission } from '../policy/permissionsService.js';
+import { hasPermission, normalizeRoleCode } from '../policy/permissionsService.js';
 
 const scopeColumns = [
   ['organizationCode', 'Código de empresa'], ['organizationName', 'Empresa'], ['branchCode', 'Código de sede'], ['branchName', 'Sede'],
@@ -14,8 +14,10 @@ export const exportColumns = {
     ['stockAvailable', 'Disponible'], ['minStockThreshold', 'Stock mínimo'], ['pricePen', 'Precio PEN'], ...scopeColumns],
 };
 
-export function allowedExportTypes(user) {
-  return ['members', ...(hasPermission(user, 'employees.read') ? ['staff'] : []), ...(hasPermission(user, 'inventory.read') ? ['inventory'] : [])];
+export function allowedExportTypes(user, scope) {
+  const branchManager = user?.roles?.some(role => normalizeRoleCode(role) === 'GERENTE_SEDE');
+  const staff = hasPermission(user, 'employees.read') && (!branchManager || scope === 'SEDE');
+  return ['members', ...(staff ? ['staff'] : []), ...(hasPermission(user, 'inventory.read') ? ['inventory'] : [])];
 }
 
 export function exportCell(value) {
