@@ -48,3 +48,21 @@ export async function getDataImportHistoryApi(token, scope = {}, signal) {
 export async function getDataImportBatchApi(id, token, scope = {}, signal) {
   return read(await httpClient(`/api/v1/data-import/history/${encodeURIComponent(id)}${importScopeQuery(scope)}`, { signal }, token), 'No se pudo cargar el detalle del lote.');
 }
+
+function importCompanyLinkPath(batchId, companyCode) {
+  return `/api/v1/data-import/batches/${encodeURIComponent(batchId)}/companies/${encodeURIComponent(companyCode)}/link`;
+}
+
+export async function getImportCompanyLink(batchId, companyCode, token, signal) {
+  const response = await httpClient(importCompanyLinkPath(batchId, companyCode), { signal }, token);
+  return read(response, 'No se pudo consultar la afiliación de esta empresa en el lote.');
+}
+
+export async function linkImportCompany(batchId, companyCode, companyRequestId, token, signal) {
+  const response = await httpClient(importCompanyLinkPath(batchId, companyCode), {
+    method: 'POST', body: JSON.stringify({ companyRequestId }), signal,
+  }, token);
+  return read(response, response.status === 409
+    ? 'El lote, el RUC o el contacto ya no coinciden con la afiliación. Actualiza el estado y revisa los datos.'
+    : 'No se pudo asociar la afiliación al lote.');
+}

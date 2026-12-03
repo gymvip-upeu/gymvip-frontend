@@ -5,6 +5,8 @@ import { useAuth } from '../../contexts/AuthContext.jsx';
 
 import { ImportBatches, ImportReview, importStatus, importStatusColor, saveImportFile } from './DataImportReview.jsx';
 import { updateImportDecision, toggleImportExclusion } from '../../../domain/policy/importCorrections.js';
+import { isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
+import ImportCompanyLinkDialog from './ImportCompanyLinkDialog.jsx';
 
 const scopeLabels = {
   GLOBAL_MULTIEMPRESA: 'Global multiempresa',
@@ -98,6 +100,7 @@ function ImportScopeSelector({ catalog, token, context }) {
 }
 
 function ImportWorkspace({ scope, token }) {
+  const { user } = useAuth();
   const { downloadCorrectedDataImportApi, previewDataImportApi, confirmDataImportApi, downloadDataImportTemplate, getDataImportHistoryApi, getDataImportBatchApi } = useApplicationServices().dataImport;
 
   const [tab, setTab] = useState(0);
@@ -108,6 +111,7 @@ function ImportWorkspace({ scope, token }) {
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [linkCompany, setLinkCompany] = useState('');
   const [resuming, setResuming] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -319,10 +323,11 @@ function ImportWorkspace({ scope, token }) {
       </Stack>
       {detail && <Box sx={{ pt: 3 }} aria-live="polite">
         <Typography component="h3" variant="subtitle1" sx={{ mb: 1, overflowWrap: 'anywhere' }}>{detail.filename}</Typography>
-        <ImportBatches batches={detail.batches} />
+        <ImportBatches batches={detail.batches} onCompanyLink={detail.resumable && scope.scope === 'GLOBAL_MULTIEMPRESA' && isSuperAdminAccount(user) ? setLinkCompany : undefined} />
         {detail.resumable === true &&
           <Button sx={{ mt: 2 }} color="primary" variant="contained" disabled={Boolean(busy)} onClick={resumeBatch}>Continuar lote</Button>}
       </Box>}
     </Paper>}
+    {linkCompany && detail && <ImportCompanyLinkDialog batchId={detail.id} companyCode={linkCompany} token={token} onClose={() => setLinkCompany('')} />}
   </Stack>;
 }

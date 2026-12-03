@@ -15,5 +15,7 @@ export function createDataImportUseCases(repository) {
     confirmDataImportApi: (...args) => repository.confirmDataImportApi(...args),
     getDataImportHistoryApi: (...args) => repository.getDataImportHistoryApi(...args),
     getDataImportBatchApi: (...args) => repository.getDataImportBatchApi(...args),
+    getImportCompanyLink: (...args) => repository.getImportCompanyLink(...args),
+    linkImportCompany: (...args) => repository.linkImportCompany(...args),
   });
 }

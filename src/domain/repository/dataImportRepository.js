@@ -7,5 +7,7 @@ export const DATA_IMPORT_OPERATIONS = Object.freeze([
   "downloadCorrectedDataImportApi",
   "confirmDataImportApi",
   "getDataImportHistoryApi",
-  "getDataImportBatchApi"
+  "getDataImportBatchApi",
+  "getImportCompanyLink",
+  "linkImportCompany",
 ]);

@@ -1,6 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importScopeQuery, previewDataImportApi, confirmDataImportApi, getDataImportHistoryApi, getDataImportScopesApi, getDataImportBatchApi, downloadCorrectedDataImportApi } from '../src/data/remote/dataImportApi.js';
+import { createApplication } from '../src/di/createApplication.js';
+
+test('global affiliation link uses the history context and sends only the approved request identifier', async () => {
+  const previous = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options });
+    if (calls.length === 3) return Response.json({ code: 'RESOURCE_CONFLICT' }, { status: 409 });
+    return Response.json({ status: options.method === 'POST' ? 'WAITING_ACTIVATION' : 'UNLINKED' });
+  };
+  const { dataImport } = createApplication();
+  const { signal } = new AbortController();
+  try {
+    assert.equal((await dataImport.getImportCompanyLink('batch-a', 'gym / b', 'session', signal)).status, 'UNLINKED');
+    assert.equal((await dataImport.linkImportCompany('batch-a', 'gym / b', 'request-b', 'session', signal)).status, 'WAITING_ACTIVATION');
+    assert.match(calls[0].url, /data-import\/batches\/batch-a\/companies\/gym%20%2F%20b\/link$/);
+    assert.equal(calls[0].options.signal, signal);
+    assert.equal(calls[1].url, calls[0].url);
+    assert.equal(calls[1].options.method, 'POST');
+    assert.equal(calls[1].options.headers.Authorization, 'Bearer session');
+    assert.deepEqual(JSON.parse(calls[1].options.body), { companyRequestId: 'request-b' });
+    await assert.rejects(dataImport.linkImportCompany('batch-a', 'gym / b', 'request-c', 'session', signal), { status: 409, code: 'RESOURCE_CONFLICT' });
+  } finally { globalThis.fetch = previous; }
+});
 
 test('global scope strips operating context and company scope strips branch', () => {
   assert.equal(importScopeQuery({ scope: 'GLOBAL_MULTIEMPRESA', organizationId: 'company-a', branchId: 'branch-a' }), '?scope=GLOBAL_MULTIEMPRESA');

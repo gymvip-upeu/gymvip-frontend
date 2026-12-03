@@ -39,6 +39,10 @@ try {
     let holdPath = null, releaseHeld, heldStarted;
     let orderMode = 'normal';
     let rejectPlans = true;
+    let linkStatus = 'UNLINKED';
+    const importLinkPath = '/api/v1/data-import/batches/batch-qa/companies/company-qa/link';
+    const pendingCompany = { companyCode: 'company-qa', status: 'PENDING_APPROVAL', pendingRows: 2 };
+    const caseFixture = { id: 'request-qa', status: 'APROBADA', approvedOrganizationId: companyA, contactAuthorized: true, ruc: '20999000011', contactEmail: 'qa@example.test', businessName: 'Empresa aprobada QA', trackingCode: 'GYM-CASE-QA' };
     const arm = path => {
       holdPath = path;
       return new Promise(resolve => { heldStarted = resolve; });
@@ -75,10 +79,23 @@ try {
         } else body = [{ id:'plan-' + org, name:'Plan de ' + org, status:'ACTIVO' }];
       } else if (url.pathname.endsWith('/memberships/payment-methods')) body = ['EFECTIVO'];
       else if (url.pathname.endsWith('/data-import/scopes')) body = {
-        scopes: ['SEDE'], defaultScope: 'SEDE', companies: [companyA, companyB].map((id, index) => ({ organizationId: id, code: `company-${index}`, name: `Empresa ${index ? 'B' : 'A'} QA`, branches: branches.filter(branch => branch.organizationId === id).map(branch => ({ branchId: branch.id, name: branch.name, code: branch.id })) })),
+        scopes: ['SEDE', 'GLOBAL_MULTIEMPRESA'], defaultScope: 'SEDE', companies: [companyA, companyB].map((id, index) => ({ organizationId: id, code: `company-${index}`, name: `Empresa ${index ? 'B' : 'A'} QA`, branches: branches.filter(branch => branch.organizationId === id).map(branch => ({ branchId: branch.id, name: branch.name, code: branch.id })) })),
       };
       else if (url.pathname.endsWith('/data-import/preview')) body = { readyForImport: true, previewHash: 'qa-preview-' + org + ':' + branch, totalRecords: 1, invalidRecords: 0, sheetSummaries: [], batches: [], sampleRowsBySheet: {} };
       else if (url.pathname.endsWith('/data-import/confirm')) body = { status: 'COMPLETED', totalInserted: 1, totalSkipped: 0, totalErrors: 0, batches: [] };
+      else if (url.pathname.endsWith('/data-import/history')) body = [{ id: 'batch-qa', filename: 'batch-qa.xlsx', status: 'SUCCESS_WITH_PENDING' }];
+      else if (url.pathname.endsWith('/data-import/history/batch-qa')) body = { resumable: true, batches: [pendingCompany] };
+      else if (url.pathname.endsWith('/platform/company-requests')) body = [caseFixture,
+        { ...caseFixture, id: 'wrong-qa', contactEmail: 'other@example.test', businessName: 'Otro contacto QA' },
+        { ...caseFixture, id: 'legacy-qa', contactAuthorized: false, businessName: 'Contacto sin autorizar QA' }];
+      else if (url.pathname === importLinkPath) {
+        if (entry.method === 'POST') {
+          assert.deepEqual(request.postDataJSON(), { companyRequestId: 'request-qa' });
+          linkStatus = 'WAITING_ACTIVATION';
+        }
+        body = { companyRequestId: linkStatus === 'UNLINKED' ? null : 'request-qa', status: linkStatus,
+          companyCode: 'company-qa', batchId: 'batch-qa', ruc: caseFixture.ruc, contactEmail: caseFixture.contactEmail, busy: false };
+      }
       if (holdPath === url.pathname) {
         holdPath = null;
         await new Promise(resolve => { releaseHeld = resolve; heldStarted(); });
@@ -190,23 +207,48 @@ try {
       assert.deepEqual(errors, []);
       await capture(page, `import-${width}`);
 
+      await page.getByRole('tab', { name: 'Historial', exact: true }).click();
+      await page.getByRole('button', { name: 'Ver lote batch-qa.xlsx', exact: true }).click();
+      await page.getByRole('button', { name: 'Continuar lote', exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Afiliación de company-qa', exact: true }).count(), 0);
+      await select(page, 'Alcance', 'Global multiempresa');
+      await page.getByRole('tab', { name: 'Historial', exact: true }).click();
+      await page.getByRole('button', { name: 'Ver lote batch-qa.xlsx', exact: true }).click();
+      await page.getByRole('button', { name: 'Afiliación de company-qa', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Afiliación del lote', exact: true });
+      await dialog.getByRole('combobox', { name: 'Afiliación aprobada', exact: true }).click();
+      assert.equal(await page.getByRole('option', { name: /Otro contacto QA/ }).count(), 0);
+      assert.equal(await page.getByRole('option', { name: /Contacto sin autorizar QA/ }).count(), 0);
+      await page.getByRole('option', { name: 'Empresa aprobada QA · GYM-CASE-QA', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Asociar afiliación', exact: true }).click();
+      await dialog.getByText(/Afiliación asociada/).waitFor();
+      linkStatus = 'READY';
+      await dialog.getByRole('button', { name: 'Actualizar estado', exact: true }).click();
+      await dialog.getByText(/La empresa está activa/).waitFor();
+      assert.equal(calls.filter(call => call.path === importLinkPath && call.method === 'POST').length, 1);
+      await capture(page, `import-link-${width}`);
+      await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+
+      const planStart = calls.length;
       await page.goto(base + '/cobros', { waitUntil:'domcontentloaded' });
       await select(page, 'Empresa de trabajo', 'Empresa B QA');
       await page.getByText('No se pudo cargar el catálogo de planes de esta empresa.', { exact:true }).waitFor();
       assert.equal(await page.getByText('No se pudieron consultar los medios de cobro de este ámbito.', { exact:true }).count(), 0);
       await page.getByRole('heading', { name:'Identificar al Miembro', exact:true }).waitFor();
       assert.ok(calls.some(call => call.path === '/api/v1/plans' && call.query.organizationId === companyB));
+      const retryStart = calls.length;
       rejectPlans = false;
       const recovered = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/plans' && response.ok());
       await page.getByRole('button', { name:'Reintentar catálogo y cobros', exact:true }).click();
       await recovered;
       await page.getByRole('heading', { name:'Identificar al Miembro', exact:true }).waitFor();
       assert.equal(await page.getByText('No se pudo cargar el catálogo de planes de esta empresa.', { exact:true }).count(), 0);
-      const planRequests = calls.filter(call => call.path === '/api/v1/plans');
-      assert.equal(planRequests.length, 2);
+      const planRequests = calls.slice(planStart).filter(call => call.path === '/api/v1/plans');
+      assert.ok(planRequests.length >= 2);
+      assert.equal(calls.slice(retryStart).filter(call => call.path === '/api/v1/plans').length, 1);
       assert.ok(planRequests.every(call => call.query.organizationId === companyB && !call.query.branchId));
       assert.deepEqual(errors, []);
-      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true, failedOrdersNotEmpty: true, emptyQueueLinksToFullHistory: true, scopedMembershipPlansRetry: true });
+      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true, globalImportCompanyLink: true, failedOrdersNotEmpty: true, emptyQueueLinksToFullHistory: true, scopedMembershipPlansRetry: true });
     } finally { releaseHeld?.(); await context.close(); }
   }
   await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));

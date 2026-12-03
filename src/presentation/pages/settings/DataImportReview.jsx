@@ -47,11 +47,11 @@ export function saveImportFile(blob, filename) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ImportBatches({ batches }) {
+export function ImportBatches({ batches, onCompanyLink }) {
   if (!batches?.length) return null;
   return <TableContainer sx={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Desglose por empresa">
     <Table size="small" sx={{ minWidth: 540 }}>
-      <TableHead><TableRow>{['Empresa', 'Estado', 'Creadas', 'Omitidas', 'Pendientes', 'Errores'].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead>
+      <TableHead><TableRow>{['Empresa', 'Estado', 'Creadas', 'Omitidas', 'Pendientes', 'Errores'].map(label => <TableCell key={label}>{label}</TableCell>)}{onCompanyLink && <TableCell>Afiliación</TableCell>}</TableRow></TableHead>
       <TableBody>{batches.map(batch => <TableRow key={batch.companyCode}>
         <TableCell component="th" scope="row">{batch.companyCode}</TableCell>
         <TableCell><Chip size="small" variant="outlined" color={importStatusColor(batch.status)} label={importStatus(batch.status)} /></TableCell>
@@ -59,6 +59,7 @@ export function ImportBatches({ batches }) {
         <TableCell>{batch.skippedRows ?? 0}</TableCell>
         <TableCell>{batch.pendingRows ?? 0}</TableCell>
         <TableCell>{batch.errorRows ?? 0}</TableCell>
+        {onCompanyLink && <TableCell>{batch.status === 'PENDING_APPROVAL' && <Button variant="outlined" onClick={() => onCompanyLink(batch.companyCode)} aria-label={`Afiliación de ${batch.companyCode}`}>Ver afiliación</Button>}</TableCell>}
       </TableRow>)}</TableBody>
     </Table>
   </TableContainer>;
