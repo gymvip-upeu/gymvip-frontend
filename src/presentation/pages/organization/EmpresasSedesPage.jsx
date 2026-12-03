@@ -64,8 +64,8 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
 
   const handleCreateBranch = async (e) => {
     e.preventDefault();
-    if (requiresCompany) return;
-    if (!form.code.trim() || !form.name.trim() || !form.city.trim() || !form.district.trim() || !form.address.trim()) {
+    if (requiresCompany || submitting || !canManage) return;
+    if (!form.name.trim() || !form.city.trim() || !form.district.trim() || !form.address.trim()) {
       setError('Complete los campos obligatorios de la sede.');
       return;
     }
@@ -74,11 +74,12 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
     try {
       const payload = {
         ...form,
+        code: form.code.trim() || undefined,
         organizationId: organizationId || undefined,
         capacity: Math.max(1, Number(form.capacity) || 100),
       };
-      await createEnterpriseBranch(payload, token, organizationId);
-      setNotice(`Sede «${form.name}» registrada. Puedes publicarla después de revisar sus datos.`);
+      const created = await createEnterpriseBranch(payload, token, organizationId);
+      setNotice(`Sede «${form.name}» registrada con código ${created.code}. Puedes publicarla después de revisar sus datos.`);
       setShowCreate(false);
       setForm((prev) => ({ ...prev, code: '', name: '', district: '', address: '', phone: '' }));
       await loadEnterprise();
@@ -143,8 +144,8 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
           <h2 style={{ margin: 0, fontSize: '16px', color: 'var(--color-gold)' }}>Registrar Nueva Sede</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
             <div>
-              <label className="form-label" htmlFor="branch-code">Código único *</label>
-              <input id="branch-code" className="form-input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="lima-norte" required />
+              <label className="form-label" htmlFor="branch-code">Código externo (opcional)</label>
+              <input id="branch-code" className="form-input" maxLength={60} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="Generado si se deja vacío" />
             </div>
             <div>
               <label className="form-label" htmlFor="branch-name">Nombre de sede *</label>
@@ -174,7 +175,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
             <Button type="button" variant="secondary" onClick={() => setShowCreate(false)}>Cancelar</Button>
-            <Button type="submit" variant="primary" disabled={submitting}>{submitting ? 'Guardando…' : 'Crear Sede'}</Button>
+            <Button type="submit" variant="primary" disabled={submitting}><Icon name="plus" size={15} />{submitting ? 'Guardando…' : 'Crear Sede'}</Button>
           </div>
         </form>
       )}

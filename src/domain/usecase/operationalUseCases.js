@@ -4,7 +4,7 @@ export function createOperationalUseCases(repository) {
   assertRepository(repository, OPERATIONAL_OPERATIONS, 'operational');
 
   async function createEnterpriseBranch(payload, token, organizationId) {
-    if (['code','name','city','district','address'].some(key => !String(payload?.[key] || '').trim())) throw new Error('Complete los campos obligatorios de la sede.');
+    if (['name','city','district','address'].some(key => !String(payload?.[key] || '').trim())) throw new Error('Complete los campos obligatorios de la sede.');
     return repository.createEnterpriseBranch(payload, token, organizationId);
   }
   async function updateEnterpriseBranch(branch, action, token, organizationId) {

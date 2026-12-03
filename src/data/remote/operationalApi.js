@@ -19,7 +19,14 @@ export const requestPasswordReset = email => read('/api/v1/auth/password-reset/r
 export const confirmAccountPassword = ({ token, newPassword, recovery }) => read('/api/v1/auth/' + (recovery ? 'password-reset/confirm' : 'activate'), { method: 'POST', body: JSON.stringify({ token, newPassword }) }, null, 'No se pudo guardar la contraseña. Intenta nuevamente.');
 export const requestCredentialRecovery = (target, credentials, token, signal) => read(`/api/v1/security/${target.kind === 'member' ? 'members' : 'accounts'}/${encodeURIComponent(target.id)}/recovery${scopeQuery({ organizationId: target.organizationId, branchId: target.branchId })}`, { method: 'POST', body: JSON.stringify(credentials), signal }, token, 'No se pudo solicitar la recuperación. Revisa tus permisos y vuelve a intentarlo.');
 export const listEnterpriseBranches = (token, { signal, ...scope } = {}) => read('/api/v1/enterprise/branches' + scopeQuery(scope), { signal }, token, 'No se pudieron consultar las sedes autorizadas.', { array: true });
-export const createEnterpriseBranch = (payload, token, organizationId) => read('/api/v1/enterprise/branches' + scopeQuery({ organizationId }), { method: 'POST', body: JSON.stringify(payload) }, token, 'No se pudo registrar la nueva sede.', { empty: true });
+export async function createEnterpriseBranch(payload, token, organizationId) {
+  const result = await read('/api/v1/enterprise/branches' + scopeQuery({ organizationId }),
+    { method: 'POST', body: JSON.stringify(payload) }, token, 'No se pudo registrar la nueva sede.');
+  if (!result.id || typeof result.code !== 'string' || !result.code.trim()) {
+    throw new Error('No se pudo confirmar el código de la sede. Consulta el listado antes de reintentar.');
+  }
+  return result;
+}
 export const updateEnterpriseBranch = (branch, action, token, organizationId) => read(`/api/v1/enterprise/branches/${encodeURIComponent(branch.id)}/${action}${scopeQuery({ organizationId })}`, action === 'primary' ? { method: 'PUT' } : { method: 'PATCH', body: JSON.stringify({ published: !branch.published }) }, token, 'No se pudo actualizar la sede.', { empty: true });
 export const listFinancialBreakdown = (token, scope = {}, signal) => read('/api/v1/organization/financials' + (scopeQuery(scope) || '?'), { signal }, token, 'No se pudo consultar el desglose financiero.');
 export const listReminderCommunications = (token, signal) => read('/api/v1/reminders/communications', { signal }, token, 'No se pudo consultar el estado de los recordatorios.', { array: true });

@@ -64,6 +64,7 @@ jobs:
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-staff-role-policy.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-commercial-scope.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-company-onboarding.mjs
+          QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-enterprise-codes.mjs
 
       - name: Conservar evidencias de interfaz con datos simulados
         if: always()

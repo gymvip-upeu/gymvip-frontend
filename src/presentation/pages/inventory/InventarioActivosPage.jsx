@@ -11,6 +11,7 @@ import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
 import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Button } from '../../components/common/Button.jsx';
+import { Icon } from '../../components/common/Icons.jsx';
 import { VipTabBar } from '../../components/common/VipTabBar.jsx';
 
 export default function InventarioActivosPage({ scope }) {
@@ -24,6 +25,7 @@ export default function InventarioActivosPage({ scope }) {
   const [assets, setAssets] = useState([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [creatingAsset, setCreatingAsset] = useState(false);
   const [adjustForm, setAdjustForm] = useState({ supplementId: '', movementType: 'INGRESO', quantityDelta: 1, reason: '' });
   const [assetForm, setAssetForm] = useState({ assetCode: '', name: '', category: 'MUSCULACIÓN', brand: '', zoneLocation: 'Piso 1', notes: '' });
 
@@ -65,14 +67,24 @@ export default function InventarioActivosPage({ scope }) {
 
   const handleCreateAsset = async (e) => {
     e.preventDefault();
+    if (creatingAsset || !branchId || !assetForm.name.trim()) return;
+    setCreatingAsset(true);
     setError('');
+    setNotice('');
     try {
-      await createAssetApi({ ...assetForm, branchId }, token);
-      setNotice(`Equipo ${assetForm.assetCode.toUpperCase()} registrado.`);
+      const created = await createAssetApi({
+        ...assetForm,
+        name: assetForm.name.trim(),
+        assetCode: assetForm.assetCode.trim() || undefined,
+        branchId,
+      }, token);
+      setNotice(`Equipo ${created.assetCode} registrado.`);
       setAssetForm({ assetCode: '', name: '', category: 'MUSCULACIÓN', brand: '', zoneLocation: 'Piso 1', notes: '' });
       await loadAll();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setCreatingAsset(false);
     }
   };
 
@@ -171,11 +183,21 @@ export default function InventarioActivosPage({ scope }) {
       ) : (
         <>
           <form className="card" onSubmit={handleCreateAsset} style={{ padding: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', alignItems: 'end' }}>
-            <input className="form-input" placeholder="Código (ej. MAQ-001) *" value={assetForm.assetCode} onChange={(e) => setAssetForm({ ...assetForm, assetCode: e.target.value })} required />
-            <input className="form-input" placeholder="Nombre equipo *" value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} required />
-            <input className="form-input" placeholder="Marca" value={assetForm.brand} onChange={(e) => setAssetForm({ ...assetForm, brand: e.target.value })} />
-            <input className="form-input" placeholder="Zona / Piso" value={assetForm.zoneLocation} onChange={(e) => setAssetForm({ ...assetForm, zoneLocation: e.target.value })} />
-            <Button type="submit" variant="primary">Registrar Equipo</Button>
+            <label className="form-label">Código externo (opcional)
+              <input className="form-input" maxLength={60} placeholder="Generado si se deja vacío" value={assetForm.assetCode} onChange={(e) => setAssetForm({ ...assetForm, assetCode: e.target.value })} disabled={creatingAsset} />
+            </label>
+            <label className="form-label">Nombre del equipo
+              <input className="form-input" value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} required disabled={creatingAsset} />
+            </label>
+            <label className="form-label">Marca
+              <input className="form-input" value={assetForm.brand} onChange={(e) => setAssetForm({ ...assetForm, brand: e.target.value })} disabled={creatingAsset} />
+            </label>
+            <label className="form-label">Zona o piso
+              <input className="form-input" value={assetForm.zoneLocation} onChange={(e) => setAssetForm({ ...assetForm, zoneLocation: e.target.value })} disabled={creatingAsset} />
+            </label>
+            <Button type="submit" variant="primary" disabled={creatingAsset}>
+              <Icon name="plus" size={15} /> {creatingAsset ? 'Registrando…' : 'Registrar Equipo'}
+            </Button>
           </form>
 
           <div className="card" style={{ padding: 0, overflowX: 'auto' }}>

@@ -38,8 +38,13 @@ export const listInventoryMovementsApi = (token, branchId = '') =>
 export const listAssetsApi = (token, branchId = '') =>
   apiJson(`/api/v1/enterprise/ops/assets${branchId ? `?branchId=${branchId}` : ''}`, {}, token);
 
-export const createAssetApi = (payload, token) =>
-  apiJson('/api/v1/enterprise/ops/assets', { method: 'POST', body: JSON.stringify(payload) }, token);
+export async function createAssetApi(payload, token) {
+  const result = await apiJson('/api/v1/enterprise/ops/assets', { method: 'POST', body: JSON.stringify(payload) }, token);
+  if (!result?.id || typeof result.assetCode !== 'string' || !result.assetCode.trim()) {
+    throw new Error('No se pudo confirmar el código del equipo. Consulta el inventario antes de reintentar.');
+  }
+  return result;
+}
 
 export const updateAssetStatusApi = (id, operationalStatus, token) =>
   apiJson(`/api/v1/enterprise/ops/assets/${id}/status`, { method: 'PATCH', body: JSON.stringify({ operationalStatus }) }, token);
