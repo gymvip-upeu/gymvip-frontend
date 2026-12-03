@@ -55,7 +55,7 @@ test('B2B: alta admite cero socios y rechaza cantidades fuera del contrato', asy
 test('B2B: aprobación no confirma una empresa sin identificador', async () => {
   const { approveCompanyRequestApi } = await import('../src/data/remote/saasPlatformApi.js');
   const previous = globalThis.fetch;
-  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ status:'APROBADA' }) });
+  globalThis.fetch = async url => Response.json(String(url).endsWith('/legal/documents') ? [] : { status: 'APROBADA' });
   try {
     await assert.rejects(approveCompanyRequestApi('token', 'request-a', true, { requestId, contactAuthorized:true }), /confirmar/);
   } finally { globalThis.fetch = previous; }
@@ -84,15 +84,62 @@ test('B2B: aprobación opcional conserva comando exacto y contrato legado sin bo
   const { approveCompanyRequestApi } = await import('../src/data/remote/saasPlatformApi.js');
   const previous = globalThis.fetch;
   const calls = [];
-  globalThis.fetch = async (url, options) => { calls.push({ url, options }); return { ok: true, status: 200, json: async () => ({ requestId: 'request-a', organizationId: 'organization-a', status: 'APROBADA' }) }; };
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options });
+    return Response.json(String(url).endsWith('/legal/documents') ? [] : { requestId: 'request-a', organizationId: 'organization-a', status: 'APROBADA' });
+  };
   try {
     const command = { requestId, contactAuthorized: true };
     await approveCompanyRequestApi('token', 'request-a', true, command);
     await approveCompanyRequestApi('token', 'request-a', true, command);
-    assert.equal(typeof calls[0].options.body, 'string', 'Falta comando de aprobación');
-    assert.deepEqual(JSON.parse(calls[0].options.body), command);
-    assert.equal(calls[0].options.body, calls[1].options.body);
+    const checks = calls.filter(({ url }) => String(url).endsWith('/legal/documents'));
+    assert.equal(checks.length, 2);
+    assert.ok(checks.every(({ options }) => options.cache === 'no-store' && !options.headers.Authorization));
     await approveCompanyRequestApi('token', 'request-a');
-    assert.equal(calls[2].options.body, undefined);
+    const writes = calls.filter(({ options }) => options.method === 'POST');
+    assert.equal(writes.length, 3);
+    assert.deepEqual(JSON.parse(writes[0].options.body), command);
+    assert.equal(writes[0].options.body, writes[1].options.body);
+    assert.equal(writes[2].options.body, undefined);
+  } finally { globalThis.fetch = previous; }
+});
+
+test('B2B: el alta distingue ruta ausente, campos rechazados y respuesta incierta', async () => {
+  const { createOrganizationApi, lookupCompanyRucApi, approveCompanyRequestApi } = await import('../src/data/remote/saasPlatformApi.js');
+  const previous = globalThis.fetch;
+  try {
+    const calls = [];
+    globalThis.fetch = async (url, options) => {
+      calls.push({ url, options });
+      return Response.json({ code: 'ENDPOINT_NOT_FOUND' }, { status: 404 });
+    };
+    await assert.rejects(lookupCompanyRucApi(ruc), { message: /consulta de RUC.*versión/i, retrySameCommand: false });
+    await assert.rejects(createOrganizationApi('token', company), { message: /alta de empresas.*versión/i, retrySameCommand: false });
+    await assert.rejects(approveCompanyRequestApi('token', 'request-a', true, { requestId, contactAuthorized: true }), { message: /aprobación.*versión/i, retrySameCommand: false });
+    assert.ok(calls.every(({ url }) => !String(url).includes('/approve')));
+
+    globalThis.fetch = async () => Response.json({ code: 'DOCUMENT_NOT_FOUND' }, { status: 404 });
+    await assert.rejects(lookupCompanyRucApi(ruc), { message: /No encontramos ese RUC/, retrySameCommand: false });
+
+    globalThis.fetch = async () => Response.json({ code: 'VALIDATION_ERROR', details: [{ field: 'contactEmail', message: 'Contenido privado de prueba' }] }, { status: 400 });
+    await assert.rejects(createOrganizationApi('token', company), error => /correo del administrador/i.test(error.message)
+      && !error.message.includes('Contenido privado') && error.retrySameCommand === false);
+
+    globalThis.fetch = async () => { throw new TypeError('fetch http://privado.test'); };
+    await assert.rejects(createOrganizationApi('token', company), error => !error.message.includes('privado.test') && error.retrySameCommand === true);
+  } finally { globalThis.fetch = previous; }
+});
+
+test('B2B: confirma la solicitud correcta y orienta el próximo paso del operador', async () => {
+  const { approveCompanyRequestApi } = await import('../src/data/remote/saasPlatformApi.js');
+  const { companyCreationIssue } = await import(modelUrl);
+  const previous = globalThis.fetch;
+  const command = { requestId, contactAuthorized: true };
+  try {
+    globalThis.fetch = async url => Response.json(String(url).endsWith('/legal/documents') ? [] : { organizationId: 'organization-a', requestId: 'request-b' });
+    await assert.rejects(approveCompanyRequestApi('token', 'request-a', true, command), { message: /confirmar la aprobación/, retrySameCommand: true });
+    assert.match(companyCreationIssue({ ...company, district: '' }), /distrito/i);
+    assert.match(companyCreationIssue({ ...company, contactAuthorized: false }), /autoriza/i);
+    assert.equal(companyCreationIssue(company), '');
   } finally { globalThis.fetch = previous; }
 });

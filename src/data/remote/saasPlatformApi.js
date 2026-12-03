@@ -1,25 +1,61 @@
 import { httpClient } from './httpClient.js';
-import { companyOnboardingError } from '../../domain/model/companyOnboarding.js';
+import { companyFieldLabels, companyOnboardingError } from '../../domain/model/companyOnboarding.js';
 
-async function onboardingJson(path, options, token) {
-  const response = await httpClient(path, options, token);
+function onboardingHttpMessage(operation, status, body) {
+  if (body?.code === 'ENDPOINT_NOT_FOUND' || status === 405 || (status === 404 && body?.code !== 'RESOURCE_NOT_FOUND' && body?.code !== 'DOCUMENT_NOT_FOUND')) {
+    return `La ${operation} requiere actualizar la versión del servidor. Contacta al equipo de plataforma.`;
+  }
+  if (body?.code === 'VALIDATION_ERROR') {
+    const fields = new Set();
+    if (Array.isArray(body.details)) for (const detail of body.details) {
+      if (Object.hasOwn(companyFieldLabels, detail?.field)) fields.add(companyFieldLabels[detail.field]);
+    }
+    return fields.size ? `Revisa estos campos del formulario: ${[...fields].join(', ')}.` : 'Revisa los campos del formulario y vuelve a intentarlo.';
+  }
+  const known = companyOnboardingError(body?.code);
+  if (known) return known;
+  if (status === 400 || status === 422) return 'Hay datos inválidos. Revisa el formulario o el detalle de la solicitud.';
+  if (status === 401) return 'Tu sesión venció. Vuelve a iniciar sesión.';
+  if (status === 403) return 'Tu cuenta no tiene permiso para realizar esta operación.';
+  if (status === 404) return 'No encontramos el registro. Actualiza el listado de empresas o solicitudes.';
+  if (status === 409) return 'Hay un conflicto con el registro. Revisa el RUC, el contacto y el estado en el listado.';
+  if (status === 429) return 'Alcanzaste el límite de consultas. Espera unos minutos antes de reintentar.';
+  return operation === 'consulta de RUC'
+    ? 'La consulta de RUC no está disponible en este momento. Reintenta después.'
+    : 'No pudimos confirmar el resultado. Consulta el listado o reintenta con la misma referencia.';
+}
+
+function uncertainOnboarding(message) {
+  return Object.assign(new Error(message), { retrySameCommand: true });
+}
+
+async function onboardingJson(path, options, token, operation) {
+  let response;
+  try {
+    response = await httpClient(path, options, token);
+  } catch (failure) {
+    if (failure.name === 'AbortError') throw failure;
+    throw uncertainOnboarding(operation === 'consulta de RUC' ? 'Se interrumpió la consulta de RUC. Revisa tu conexión y vuelve a consultar.'
+      : 'Se interrumpió la conexión antes de confirmar el resultado. Reintenta con la misma referencia.');
+  }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = new Error(companyOnboardingError(body?.code));
-    error.code = body?.code;
-    error.status = response.status;
-    throw error;
+    throw Object.assign(new Error(onboardingHttpMessage(operation, response.status, body)), {
+      code: body?.code,
+      status: response.status,
+      retrySameCommand: [408, 429].includes(response.status) || response.status >= 500,
+    });
   }
   return body;
 }
 export async function lookupCompanyRucApi(ruc, signal) {
-  const body = await onboardingJson('/api/v1/public/company-ruc/lookup', { method:'POST', signal, body:JSON.stringify({ ruc }) });
+  const body = await onboardingJson('/api/v1/public/company-ruc/lookup', { method:'POST', signal, body:JSON.stringify({ ruc }) }, null, 'consulta de RUC');
   if (body?.success !== true || body.code !== 'FOUND' || body.ruc !== ruc || !body.businessName || !body.fiscalStatus || !body.fiscalCondition) throw new Error('No pudimos confirmar la consulta fiscal.');
   return body;
 }
 export async function createOrganizationApi(token, payload) {
-  const body = await onboardingJson('/api/v1/platform/organizations', { method:'POST', body:JSON.stringify(payload) }, token);
-  if (!body?.organizationId) throw new Error('No pudimos confirmar la creación. Consulta Empresas y sedes.');
+  const body = await onboardingJson('/api/v1/platform/organizations', { method:'POST', body:JSON.stringify(payload) }, token, 'alta de empresas');
+  if (!body?.organizationId) throw uncertainOnboarding('No pudimos confirmar la creación. Consulta Empresas y sedes.');
   return body;
 }
 
@@ -116,11 +152,16 @@ export async function reviewCompanyRequestApi(token, id, payload) {
 }
 
 export async function approveCompanyRequestApi(token, id, startTrial = true, command) {
+  if (command) {
+    // Este alias público se introdujo junto con el contrato idempotente. El endpoint legado admite POST pero ignora el body.
+    const documents = await onboardingJson('/api/v1/public/legal/documents', { cache: 'no-store' }, null, 'aprobación de empresas');
+    if (!Array.isArray(documents)) throw uncertainOnboarding('No pudimos comprobar la versión necesaria para aprobar. Actualiza y vuelve a intentarlo.');
+  }
   const result = await (command ? onboardingJson : apiJson)(`/api/v1/platform/company-requests/${encodeURIComponent(id)}/approve?startTrial=${startTrial}`, {
     method: 'POST',
     ...(command ? { body:JSON.stringify(command) } : {}),
-  }, token);
-  if (command && !result?.organizationId) throw new Error('No pudimos confirmar la aprobación. Consulta el listado antes de reintentar.');
+  }, token, 'aprobación de empresas');
+  if (command && (!result?.organizationId || result.requestId !== id)) throw uncertainOnboarding('No pudimos confirmar la aprobación. Consulta el listado antes de reintentar.');
   return result;
 }
 

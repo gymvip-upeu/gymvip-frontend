@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const base = new URL(process.env.QA_BASE_URL || 'http://127.0.0.1:5175');
 assert.ok(['localhost', '127.0.0.1'].includes(base.hostname));
+const evidence = 'node_modules/.cache/gymvip-qa/b2b-onboarding';
+await mkdir(evidence, { recursive: true });
 const organizationId = 'e1111111-1111-4111-8111-111111111111';
 const ruc = '20999000003';
 const directRuc = '20999000011';
@@ -31,6 +34,7 @@ async function open(width, role) {
   const errors = [];
   const approvals = [];
   const creations = [];
+  const scenario = { legacy: false, rejectContact: false };
   page.on('pageerror', error => errors.push(error.message));
   await context.addInitScript(user => localStorage.setItem('gymvip_session', JSON.stringify({ token: 'mock-b2b', user, lastActivity: Date.now() })), auth);
   await context.route('**/*', route => new URL(route.request().url()).origin === base.origin ? route.fallback() : route.abort());
@@ -41,6 +45,10 @@ async function open(width, role) {
     let body = [];
     if (pathname.endsWith('/auth/me')) body = auth;
     else if (pathname.endsWith('/preferences')) body = {};
+    else if (pathname.endsWith('/public/legal/documents') && scenario.legacy) {
+      status = 404;
+      body = { code: 'ENDPOINT_NOT_FOUND' };
+    }
     else if (pathname.endsWith('/platform/plans')) body = [
       { code: 'PRO', name: 'Pro QA', isActive: true },
       { code: 'ANTIGUO', name: 'Plan retirado QA', isActive: false },
@@ -51,8 +59,13 @@ async function open(width, role) {
       body = { success: true, code: 'FOUND', ruc:directRuc, businessName: directName, address: 'Dirección QA', fiscalStatus: 'ACTIVO', fiscalCondition: 'HABIDO' };
     } else if (pathname.endsWith('/platform/organizations') && method === 'POST') {
       creations.push(route.request().postDataJSON());
-      status = 201;
-      body = { ...company, organizationId:directId, organizationName:directName };
+      if (scenario.rejectContact) {
+        status = 409;
+        body = { code: 'CONTACT_ACCOUNT_CONFLICT' };
+      } else {
+        status = 201;
+        body = { ...company, organizationId:directId, organizationName:directName };
+      }
     } else if (pathname.endsWith('/platform/licenses')) {
       body = creations.length || approvals.length > 1 ? [{ id:'lic-qa', ...company, taxId:ruc, planCode:'PRO', status:'TRIAL' }] : [];
     } else if (pathname.endsWith('/platform/company-requests')) {
@@ -66,20 +79,31 @@ async function open(width, role) {
     } else if (pathname.endsWith('/metrics')) body = {};
     await route.fulfill({ status, json:body });
   });
-  return { context, page, errors, approvals, creations };
+  return { context, page, errors, approvals, creations, scenario };
 }
 
 try {
   for (const width of [390, 1440]) {
     const fixture = await open(width, 'SUPER_ADMIN');
-    const { context, page, errors, approvals, creations } = fixture;
+    const { context, page, errors, approvals, creations, scenario } = fixture;
     try {
       await page.goto(new URL('/plataforma/solicitudes', base).href);
       await page.getByRole('button', { name:'Rechazar opcionales', exact:true }).click();
+      scenario.legacy = true;
       await page.getByRole('button', { name:'Aprobar y crear', exact:true }).click();
       const approval = page.getByRole('dialog', { name:'Aprobar y crear empresa' });
       const confirm = approval.getByRole('button', { name:'Aprobar y crear', exact:true });
       assert.equal(await confirm.isEnabled(), false);
+      await approval.getByRole('checkbox', { name:/Autorizo a este contacto/ }).check();
+      await confirm.click();
+      await approval.getByText(/La aprobación de empresas requiere actualizar la versión/).waitFor();
+      assert.equal(approvals.length, 0);
+      assert.equal(await approval.getByRole('button', { name:'Reintentar operación' }).count(), 0);
+      await approval.screenshot({ path:`${evidence}/aprobacion-version-${width}.png`, animations:'disabled' });
+      await approval.getByRole('button', { name:'Cerrar' }).click();
+      await approval.waitFor({ state:'hidden' });
+      scenario.legacy = false;
+      await page.getByRole('button', { name:'Aprobar y crear', exact:true }).click();
       await approval.getByRole('checkbox', { name:/Autorizo a este contacto/ }).check();
       await confirm.click();
       await approval.getByText(/consulta fiscal no está disponible/).waitFor();
@@ -107,12 +131,25 @@ try {
       assert.equal(await page.getByRole('option', { name:'Plan retirado QA' }).count(), 0);
       await page.getByRole('option', { name:'Pro QA' }).click();
       await form.getByRole('checkbox', { name:/Autorizo a este contacto/ }).check();
+      scenario.rejectContact = true;
+      await form.getByRole('button', { name:'Crear empresa' }).click();
+      const contactError = form.getByText(/El correo pertenece a otra cuenta/);
+      await contactError.waitFor();
+      assert.ok(await contactError.evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight;
+      }));
+      await form.screenshot({ path:`${evidence}/alta-contacto-${width}.png`, animations:'disabled' });
+      await form.getByRole('textbox', { name:'Correo del administrador' }).fill('nuevo@example.test');
+      scenario.rejectContact = false;
       await form.getByRole('button', { name:'Crear empresa' }).click();
       await page.getByText(/Empresa creada, pendiente de activación del contacto/).waitFor();
-      assert.equal(creations.length, 1);
-      assert.equal(creations[0].estimatedMembers, 0);
-      assert.equal(creations[0].ruc, directRuc);
-      assert.equal(creations[0].legalAccepted, undefined);
+      assert.equal(creations.length, 2);
+      assert.notEqual(creations[0].requestId, creations[1].requestId);
+      assert.equal(creations[1].contactEmail, 'nuevo@example.test');
+      assert.equal(creations[1].estimatedMembers, 0);
+      assert.equal(creations[1].ruc, directRuc);
+      assert.equal(creations[1].legalAccepted, undefined);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
       assert.deepEqual(errors, []);
       console.log('B2B portal ' + width + ' px: aprobación, reintento, alta y selección');

@@ -28,26 +28,48 @@ export const companyCountLimits = Object.freeze({
   estimatedMembers: Object.freeze({ min: 0, max: 1000000 }),
 });
 
+export const companyFieldLabels = Object.freeze({
+  ruc: 'RUC',
+  commercialName: 'Nombre comercial',
+  city: 'Ciudad',
+  district: 'Distrito',
+  contactName: 'Nombre del contacto',
+  contactEmail: 'Correo del administrador',
+  contactPhone: 'Teléfono de contacto',
+  branchesCount: 'Sedes estimadas',
+  estimatedMembers: 'Socios estimados',
+  requestedPlanCode: 'Plan solicitado',
+  contactAuthorized: 'Autorización del contacto',
+});
+
+const companyText = (input, field) => String(input[field] || '').trim();
+const companyCount = raw => typeof raw === 'number' || (typeof raw === 'string' && raw.trim()) ? Number(raw) : NaN;
+
+export function companyCreationIssue(input) {
+  if (!isValidRuc(input.ruc)) return 'Introduce un RUC válido de 11 dígitos.';
+  for (const [field, max] of Object.entries(companyFieldLimits)) {
+    const value = companyText(input, field);
+    if (!value || value.length > max) return `Revisa el campo ${companyFieldLabels[field]}.`;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(companyText(input, 'contactEmail'))) return 'Introduce un correo válido para el administrador.';
+  for (const [field, { min, max }] of Object.entries(companyCountLimits)) {
+    const value = companyCount(input[field]);
+    if (!Number.isInteger(value) || value < min || value > max) return `Revisa las cantidades estimadas. ${companyFieldLabels[field]} admite enteros de ${min} a ${max}.`;
+  }
+  return input.contactAuthorized === true ? '' : 'Autoriza al contacto para administrar la empresa.';
+}
+
 export function companyCreationPayload(input) {
   const command = companyApprovalPayload(input.requestId, input.contactAuthorized);
-  if (!isValidRuc(input.ruc)) throw new Error('Introduce un RUC válido de 11 dígitos.');
+  const issue = companyCreationIssue(input);
+  if (issue) throw new Error(issue);
   const payload = { ...command, ruc: input.ruc, startTrial: input.startTrial === true };
-  for (const [field, max] of Object.entries(companyFieldLimits)) {
-    const value = String(input[field] || '').trim();
-    if (!value || value.length > max) throw new Error('Completa los datos de empresa y contacto dentro de la longitud permitida.');
-    payload[field] = value;
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.contactEmail)) throw new Error('Introduce el correo del contacto.');
-  for (const [field, { min, max }] of Object.entries(companyCountLimits)) {
-    const raw = input[field];
-    const value = typeof raw === 'number' || (typeof raw === 'string' && raw.trim()) ? Number(raw) : NaN;
-    if (!Number.isInteger(value) || value < min || value > max) throw new Error('Revisa las cantidades estimadas.');
-    payload[field] = value;
-  }
+  for (const field of Object.keys(companyFieldLimits)) payload[field] = companyText(input, field);
+  for (const field of Object.keys(companyCountLimits)) payload[field] = companyCount(input[field]);
   return payload;
 }
 export function companyOnboardingError(code) {
-  return ({
+  const messages = {
     INVALID_RUC:'Introduce un RUC válido de 11 dígitos.',
     DOCUMENT_NOT_FOUND:'No encontramos ese RUC. Revisa el número e inténtalo nuevamente.',
     RATE_LIMITED:'Alcanzaste el límite de consultas. Espera unos minutos antes de reintentar.',
@@ -62,5 +84,6 @@ export function companyOnboardingError(code) {
     LEGAL_ACCEPTANCE_REQUIRED:'El contacto debe aceptar las condiciones vigentes.',
     LEGAL_VERSION_OUTDATED:'Las condiciones cambiaron. Actualiza la página y vuelve a revisarlas.',
     INVITATION_INVALID_OR_EXPIRED:'El enlace venció o ya fue utilizado. Solicita una nueva invitación al administrador de plataforma.',
-  })[code] || 'No pudimos confirmar la operación. Consulta el listado antes de reintentar.';
+  };
+  return Object.hasOwn(messages, code) ? messages[code] : '';
 }
