@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const base = new URL(process.env.QA_BASE_URL || 'http://127.0.0.1:5175');
@@ -6,6 +7,8 @@ assert.ok(['localhost', '127.0.0.1'].includes(base.hostname));
 const organizationId = 'e1111111-1111-4111-8111-111111111111';
 const branchId = 'e2222222-2222-4222-8222-222222222222';
 const user = { id:'company-qa', roles:['ADMIN_EMPRESA'], email:'operador@example.test', organizationId, branchId, mfaEnabled:true };
+const output = 'node_modules/.cache/gymvip-qa/enterprise';
+await mkdir(output, { recursive:true });
 const browser = await chromium.launch({ headless:true, ...(process.platform === 'win32' ? { channel:'msedge' } : {}) });
 try {
   for (const width of [390,1440]) {
@@ -13,6 +16,11 @@ try {
     const calls = [];
     const rows = [{ id:branchId, organizationId, name:'Central QA', code:'central', status:'ACTIVO' }];
     const errors = [];
+    const candidate = { accountId:'manager-qa', name:'Gerente QA', email:'gerente@example.test' };
+    let manager = null;
+    let revision = 0;
+    let simulateConflict = true;
+    let managerWrites = 0;
     try {
       await context.addInitScript(actor => localStorage.setItem('gymvip_session',JSON.stringify({token:'qa-company',user:actor,lastActivity:Date.now()})),user);
       await context.route('**/*',route=>new URL(route.request().url()).origin===base.origin?route.fallback():route.abort());
@@ -34,6 +42,21 @@ try {
           calls.push(request.postDataJSON());
           body = { id:'equipo-qa', assetCode:'ACT-GENERADO' };
           status = 201;
+        } else if (pathname === `/api/v1/enterprise/branches/${branchId}/manager`) {
+          assert.equal(new URL(request.url()).searchParams.get('organizationId'),organizationId);
+          if (request.method() === 'PUT') {
+            managerWrites++;
+            assert.deepEqual(request.postDataJSON(), { managerAccountId:candidate.accountId, expectedRevision:revision });
+            if (simulateConflict) {
+              simulateConflict = false;
+              revision++;
+              await route.fulfill({ status:409, json:{ code:'RESOURCE_CONFLICT' } });
+              return;
+            }
+            manager = candidate;
+            revision++;
+          }
+          body = { organizationId, branchId, status:manager ? 'ASSIGNED' : 'PENDING', manager, revision, candidates:[candidate] };
         }
         await route.fulfill({status,json:body});
       });
@@ -52,6 +75,26 @@ try {
       assert.equal(calls[0].organizationId,organizationId);
       assert.equal('code' in calls[0],false);
 
+      await page.getByRole('button',{name:'Gerente de Central QA',exact:true}).click();
+      const managerDialog = page.getByRole('dialog',{name:'Gerente de sede',exact:true});
+      const chooseManager = async () => {
+        await managerDialog.getByRole('combobox',{name:'Asignar gerente',exact:true}).click();
+        await page.getByRole('option',{name:'Gerente QA · gerente@example.test',exact:true}).click();
+      };
+      await managerDialog.getByText('Pendiente de asignación',{exact:true}).waitFor();
+      await chooseManager();
+      await managerDialog.getByRole('button',{name:'Guardar asignación',exact:true}).click();
+      await managerDialog.getByText(/La asignación o la elegibilidad cambió/).waitFor();
+      assert.equal(await managerDialog.getByRole('button',{name:'Guardar asignación',exact:true}).isEnabled(),false);
+      await managerDialog.getByRole('button',{name:'Actualizar',exact:true}).click();
+      await chooseManager();
+      await managerDialog.getByRole('button',{name:'Guardar asignación',exact:true}).click();
+      await managerDialog.getByText('Asignación guardada.',{exact:true}).waitFor();
+      assert.equal(managerWrites, 2);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.screenshot({path:`${output}/manager-${width}.png`,fullPage:true});
+      await managerDialog.getByRole('button',{name:'Cerrar',exact:true}).click();
+
       await page.goto(new URL('/inventario',base).href);
       await page.getByRole('tab',{name:/Activos y Máquinas/}).click();
       assert.equal(await page.getByLabel('Código externo (opcional)').inputValue(),'');
@@ -61,7 +104,7 @@ try {
       assert.equal(calls[1].branchId,branchId);
       assert.equal('assetCode' in calls[1],false);
       assert.deepEqual(errors,[]);
-      console.log(`Códigos servidor a ${width}px: sede y equipo, API simulada.`);
+      console.log(`Códigos y gerente a ${width}px: sede, equipo, conflicto y revalidación, API simulada.`);
     } finally { await context.close(); }
   }
 } finally { await browser.close(); }

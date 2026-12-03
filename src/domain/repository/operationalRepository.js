@@ -8,6 +8,8 @@ export const OPERATIONAL_OPERATIONS = Object.freeze([
   "listEnterpriseBranches",
   "createEnterpriseBranch",
   "updateEnterpriseBranch",
+  "readBranchManager",
+  "assignBranchManager",
   "listFinancialBreakdown",
   "listReminderCommunications",
   "getSystemHealth",

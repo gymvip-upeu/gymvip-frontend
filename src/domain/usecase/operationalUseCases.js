@@ -25,6 +25,8 @@ export function createOperationalUseCases(repository) {
     listEnterpriseBranches: (...args) => repository.listEnterpriseBranches(...args),
     createEnterpriseBranch,
     updateEnterpriseBranch,
+    readBranchManager: (...args) => repository.readBranchManager(...args),
+    assignBranchManager: (...args) => repository.assignBranchManager(...args),
     listFinancialBreakdown: (...args) => repository.listFinancialBreakdown(...args),
     listReminderCommunications: (...args) => repository.listReminderCommunications(...args),
     getSystemHealth: (...args) => repository.getSystemHealth(...args),

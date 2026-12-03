@@ -28,6 +28,11 @@ export async function createEnterpriseBranch(payload, token, organizationId) {
   return result;
 }
 export const updateEnterpriseBranch = (branch, action, token, organizationId) => read(`/api/v1/enterprise/branches/${encodeURIComponent(branch.id)}/${action}${scopeQuery({ organizationId })}`, action === 'primary' ? { method: 'PUT' } : { method: 'PATCH', body: JSON.stringify({ published: !branch.published }) }, token, 'No se pudo actualizar la sede.', { empty: true });
+function branchManagerPath(branchId, organizationId) {
+  return `/api/v1/enterprise/branches/${encodeURIComponent(branchId)}/manager${scopeQuery({ organizationId })}`;
+}
+export const readBranchManager = (branchId, organizationId, token, signal) => read(branchManagerPath(branchId, organizationId), { signal }, token, 'No se pudo consultar el gerente de la sede.');
+export const assignBranchManager = (branchId, organizationId, payload, token, signal) => read(branchManagerPath(branchId, organizationId), { method: 'PUT', body: JSON.stringify(payload), signal }, token, 'No se pudo guardar el gerente de la sede.');
 export const listFinancialBreakdown = (token, scope = {}, signal) => read('/api/v1/organization/financials' + (scopeQuery(scope) || '?'), { signal }, token, 'No se pudo consultar el desglose financiero.');
 export const listReminderCommunications = (token, signal) => read('/api/v1/reminders/communications', { signal }, token, 'No se pudo consultar el estado de los recordatorios.', { array: true });
 export const getSystemHealth = (token, signal) => read('/api/v1/system/status', { signal }, token, 'Consulta de salud fallida');

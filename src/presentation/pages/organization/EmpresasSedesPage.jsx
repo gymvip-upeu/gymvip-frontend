@@ -5,6 +5,7 @@ import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 // ==============================================================================
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { Button as MuiButton, Stack } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { hasPermission, isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
 import { Alert } from '../../components/common/Alert.jsx';
@@ -13,6 +14,7 @@ import { Button } from '../../components/common/Button.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState.jsx';
 import PlatformCompaniesPanel from '../platform/PlatformCompaniesPanel.jsx';
+import BranchManagerDialog from './BranchManagerDialog.jsx';
 
 export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelector, onOpenCompany }) {
   const { listEnterpriseBranches, createEnterpriseBranch, updateEnterpriseBranch } = useApplicationServices().operational;
@@ -28,6 +30,8 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [showCreate, setShowCreate] = useState(false);
+  const [managerBranch, setManagerBranch] = useState(null);
+  const managerContext = JSON.stringify([user?.id, token, organizationId, scope.branchId]);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     organizationId: '',
@@ -218,8 +222,14 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
                   </td>
                   {canManage && (
                     <td>
-                      <Button variant="secondary" disabled={submitting} onClick={() => updateBranch(b, 'primary')}>Usar como principal</Button>
-                      <Button variant="secondary" disabled={submitting} onClick={() => updateBranch(b, 'publication')}>{b.published ? 'Ocultar' : 'Publicar'}</Button>
+                      <Stack sx={{ alignItems: 'flex-start', gap: 1, py: 0.5, minWidth: 174 }}>
+                        {b.status === 'ACTIVO' && <MuiButton variant="outlined" startIcon={<Icon name="shield-check" size={16} />} aria-label={`Gerente de ${b.name}`}
+                          onClick={() => setManagerBranch({ branch: b, context: managerContext })}>Gerente</MuiButton>}
+                        <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+                          <MuiButton variant="outlined" startIcon={<Icon name="home" size={16} />} disabled={submitting} onClick={() => updateBranch(b, 'primary')}>Usar como principal</MuiButton>
+                          <MuiButton variant="outlined" startIcon={<Icon name={b.published ? 'eye-off' : 'eye'} size={16} />} disabled={submitting} onClick={() => updateBranch(b, 'publication')}>{b.published ? 'Ocultar' : 'Publicar'}</MuiButton>
+                        </Stack>
+                      </Stack>
                     </td>
                   )}
                 </tr>
@@ -228,6 +238,8 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
           </table>
         </div>
       )}
+      {canManage && managerBranch?.context === managerContext && <BranchManagerDialog branch={managerBranch.branch}
+        organizationId={organizationId} token={token} onClose={() => setManagerBranch(null)} />}
     </section>
   );
 }
