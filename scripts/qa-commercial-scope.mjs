@@ -84,9 +84,19 @@ try {
       };
       else if (url.pathname.endsWith('/data-import/preview')) body = { readyForImport: true, previewHash: 'qa-preview-' + org + ':' + branch, totalRecords: 1, invalidRecords: 0, sheetSummaries: [], batches: [], sampleRowsBySheet: {} };
       else if (url.pathname.endsWith('/data-import/confirm')) body = { status: 'COMPLETED', totalInserted: 1, totalSkipped: 0, totalErrors: 0, batches: [] };
+      else if (url.pathname.endsWith('/data-import/templates/empty')) {
+        await route.fulfill({ status:200, contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', body:'synthetic-xlsx' });
+        return;
+      }
       else if (url.pathname.endsWith('/data-import/history')) body = [{ id: 'batch-qa', filename: 'batch-qa.xlsx', status: 'SUCCESS_WITH_PENDING' }];
       else if (url.pathname.endsWith('/data-import/history/batch-qa')) body = { resumable: true, batches: [pendingCompany] };
-      else if (url.pathname.endsWith('/data-export/members')) {
+      else if (url.pathname.endsWith('/data-export/staff')) {
+        body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
+          items:[{ firstName:'Operador QA', lastName:'Sede B', status:'ACTIVO', roles:['GERENTE_SEDE'], organizationName:'Empresa B QA', branchName:'Centro B QA' }] };
+      } else if (url.pathname.endsWith('/data-export/inventory')) {
+        body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
+          items:[{ name:'Barra de prueba', stockAvailable:12, minStockThreshold:2, organizationName:'Empresa B QA', branchName:'Centro B QA' }] };
+      } else if (url.pathname.endsWith('/data-export/members')) {
         const pageIndex = Number(entry.query.page);
         body = { scope:entry.query.scope, page:pageIndex, size:100, totalElements:101, totalPages:2, hasNext:pageIndex===0, capped:false,
           items:[{ memberCode:`SOCIO-${pageIndex+1}`, firstName:'Socio', lastName:'Sintético', status:'ACTIVO', organizationCode:'company-b', organizationName:'Empresa B QA', branchCode:'centro-b', branchName:'Centro B QA' }] };
@@ -203,6 +213,13 @@ try {
       await page.getByRole('button', { name: 'Centro de espacios', exact: true }).click();
       await page.getByRole('button', { name: 'Abrir espacio Importación masiva', exact: true }).click();
       await page.getByRole('heading', { name: 'Ámbito de importación', exact: true }).waitFor();
+      for (const [label, dataset] of [['Personal', 'PERSONAL'], ['Inventario inicial', 'INVENTARIO']]) {
+        await select(page, 'Datos de la plantilla', label);
+        const templateDownload = page.waitForEvent('download');
+        await page.getByRole('button', { name:'Descargar plantilla', exact:true }).click();
+        assert.equal((await templateDownload).suggestedFilename(), `GYMVIP_SEDE_${dataset}_empty.xlsx`);
+        assert.ok(calls.some(call => call.path.endsWith('/templates/empty') && call.query.dataset === dataset && call.query.branchId === branchB));
+      }
       await page.locator('input[type="file"]').setInputFiles({ name: 'qa.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('synthetic-mocked-xlsx') });
       await page.getByRole('button', { name: 'Validar archivo', exact: true }).click();
       await page.getByRole('checkbox', { name: 'Revisé el ámbito y las filas incluidas.', exact: true }).check();
@@ -213,8 +230,8 @@ try {
       assert.deepEqual(errors, []);
       await capture(page, `import-${width}`);
 
-      await page.getByRole('tab', { name:'Exportar miembros', exact:true }).click();
-      await page.getByRole('cell', { name:'Socio Sintético', exact:true }).waitFor();
+      await page.getByRole('tab', { name:'Exportar datos', exact:true }).click();
+      await page.getByRole('rowheader', { name:'SOCIO-1', exact:true }).waitFor();
       const firstExport = calls.find(call => call.path.endsWith('/data-export/members'));
       assert.deepEqual(firstExport.query, { scope:'SEDE', organizationId:companyB, branchId:branchB, page:'0', size:'100' });
       await page.getByRole('button', { name:'Siguiente', exact:true }).click();
@@ -222,6 +239,14 @@ try {
       const downloaded = page.waitForEvent('download');
       await page.getByRole('button', { name:'Descargar página CSV', exact:true }).click();
       assert.equal((await downloaded).suggestedFilename(), 'GYMVIP_MIEMBROS_SEDE_2.csv');
+      await select(page,'Datos a exportar','Personal');
+      await page.getByRole('rowheader',{name:'Operador QA',exact:true}).waitFor();
+      await select(page,'Datos a exportar','Inventario');
+      await page.getByRole('rowheader',{name:'Barra de prueba',exact:true}).waitFor();
+      for (const dataset of ['staff','inventory']) {
+        const call = calls.find(call => call.path.endsWith(`/data-export/${dataset}`));
+        assert.deepEqual(call.query, { scope:'SEDE', organizationId:companyB, branchId:branchB, page:'0', size:'100' });
+      }
       await capture(page, `export-${width}`);
 
       await page.getByRole('tab', { name: 'Historial', exact: true }).click();

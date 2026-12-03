@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext.jsx';
 
 import { ImportBatches, ImportReview, importStatus, importStatusColor, saveImportFile } from './DataImportReview.jsx';
 import { updateImportDecision, toggleImportExclusion } from '../../../domain/policy/importCorrections.js';
-import { isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
+import { hasPermission, isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
 import ImportCompanyLinkDialog from './ImportCompanyLinkDialog.jsx';
 import MemberExportPanel from './MemberExportPanel.jsx';
 
@@ -105,6 +105,7 @@ function ImportWorkspace({ scope, token }) {
   const { downloadCorrectedDataImportApi, previewDataImportApi, confirmDataImportApi, downloadDataImportTemplate, getDataImportHistoryApi, getDataImportBatchApi } = useApplicationServices().dataImport;
 
   const [tab, setTab] = useState(0);
+  const [template, setTemplate] = useState('');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [decisions, setDecisions] = useState([]);
@@ -211,8 +212,8 @@ function ImportWorkspace({ scope, token }) {
 
   function download(type) {
     run('Preparando plantilla', async signal => {
-      const blob = await downloadDataImportTemplate(type, token, scope, signal);
-      if (!signal.aborted) saveImportFile(blob, 'GYMVIP_' + scope.scope + '_' + type + '.xlsx');
+      const blob = await downloadDataImportTemplate(type, token, scope, signal, template);
+      if (!signal.aborted) saveImportFile(blob, ['GYMVIP', scope.scope, template, type].filter(Boolean).join('_') + '.xlsx');
     });
   }
 
@@ -247,7 +248,7 @@ function ImportWorkspace({ scope, token }) {
     <Tabs value={tab} onChange={(_, value) => value === 1 ? loadHistory() : setTab(value)} aria-label="Centro de importación" variant="scrollable" scrollButtons="auto">
       <Tab id="import-file-tab" aria-controls="import-file-panel" label="Importar archivo" disabled={Boolean(busy)} />
       <Tab id="import-history-tab" aria-controls="import-history-panel" label="Historial" disabled={Boolean(busy)} />
-      <Tab id="import-export-tab" aria-controls="import-export-panel" label="Exportar miembros" disabled={Boolean(busy)} />
+      <Tab id="import-export-tab" aria-controls="import-export-panel" label="Exportar datos" disabled={Boolean(busy)} />
     </Tabs>
     {busy && <LinearProgress aria-label={busy} />}
     {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
@@ -262,6 +263,12 @@ function ImportWorkspace({ scope, token }) {
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
         <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Prepara el archivo</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Usa la plantilla de este ámbito. Se omiten los registros existentes y se conservan sus datos.</Typography>
+        <TextField select fullWidth label="Datos de la plantilla" value={template} disabled={Boolean(busy)} onChange={event => setTemplate(event.target.value)} sx={{ maxWidth: 320, mb: 2 }}>
+          <MenuItem value="">Todos los datos autorizados</MenuItem>
+          {hasPermission(user, 'employees.create') && <MenuItem value="PERSONAL">Personal</MenuItem>}
+          {hasPermission(user, 'inventory.adjust') && <MenuItem value="INVENTARIO">Inventario inicial</MenuItem>}
+        </TextField>
+        {template === 'INVENTARIO' && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Usa el código de barras de un suplemento existente en cada sede. La carga inicial conserva el stock ya registrado.</Typography>}
         <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', mb: 2 }}>
           <Button variant="outlined" disabled={Boolean(busy)} onClick={() => download('empty')}>Descargar plantilla</Button>
           <Button disabled={Boolean(busy)} onClick={() => download('example')}>Descargar ejemplo</Button>
@@ -330,7 +337,7 @@ function ImportWorkspace({ scope, token }) {
           <Button sx={{ mt: 2 }} color="primary" variant="contained" disabled={Boolean(busy)} onClick={resumeBatch}>Continuar lote</Button>}
       </Box>}
     </Paper> : <Box role="tabpanel" id="import-export-panel" aria-labelledby="import-export-tab" sx={{ minWidth: 0 }}>
-      <MemberExportPanel token={token} scope={scope} />
+      <MemberExportPanel token={token} scope={scope} user={user} />
     </Box>}
     {linkCompany && detail && <ImportCompanyLinkDialog batchId={detail.id} companyCode={linkCompany} token={token} onClose={() => setLinkCompany('')} />}
   </Stack>;

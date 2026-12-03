@@ -11,4 +11,5 @@ export const DATA_IMPORT_OPERATIONS = Object.freeze([
   "getImportCompanyLink",
   "linkImportCompany",
   "readMemberExport",
+  "readDataExport",
 ]);

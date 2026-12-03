@@ -21,8 +21,10 @@ function fileBody(file, decisions) {
 export async function getDataImportScopesApi(token, signal) {
   return read(await httpClient('/api/v1/data-import/scopes', { signal }, token), 'No se pudieron consultar tus ámbitos de importación.');
 }
-export async function downloadDataImportTemplate(type = 'empty', token, scope = {}, signal) {
-  const response = await httpClient(`/api/v1/data-import/templates/${encodeURIComponent(type)}${importScopeQuery(scope)}`, { signal }, token);
+export async function downloadDataImportTemplate(type = 'empty', token, scope = {}, signal, dataset = '') {
+  const params = new URLSearchParams(importScopeQuery(scope));
+  if (dataset) params.set('dataset', dataset);
+  const response = await httpClient(`/api/v1/data-import/templates/${encodeURIComponent(type)}${params.size ? `?${params}` : ''}`, { signal }, token);
   if (!response.ok) { await read(response, 'No se pudo descargar la plantilla.'); }
   return response.blob();
 }
@@ -53,17 +55,20 @@ function importCompanyLinkPath(batchId, companyCode) {
   return `/api/v1/data-import/batches/${encodeURIComponent(batchId)}/companies/${encodeURIComponent(companyCode)}/link`;
 }
 
-export async function readMemberExport(token, scope, page, signal) {
+export async function readDataExport(dataset, token, scope, page, signal) {
+  if (!['members', 'staff', 'inventory'].includes(dataset)) throw new Error('Selecciona un conjunto de datos disponible.');
   const params = new URLSearchParams(importScopeQuery(scope));
   params.set('page', String(page));
   params.set('size', '100');
-  const response = await httpClient(`/api/v1/data-export/members?${params}`, { signal }, token);
-  const data = await read(response, 'No se pudo consultar la exportación de miembros para este ámbito.');
+  const response = await httpClient(`/api/v1/data-export/${dataset}?${params}`, { signal }, token);
+  const data = await read(response, response.status === 403 ? 'Tu rol no permite exportar estos datos en el ámbito seleccionado.' : 'No se pudo consultar la exportación para este ámbito.');
   if (!Array.isArray(data.items) || data.page !== page || data.scope !== scope.scope) {
     throw new Error('No se pudo confirmar el ámbito y la página de la exportación.');
   }
   return data;
 }
+
+export const readMemberExport = (...args) => readDataExport('members', ...args);
 
 export async function getImportCompanyLink(batchId, companyCode, token, signal) {
   const response = await httpClient(importCompanyLinkPath(batchId, companyCode), { signal }, token);
