@@ -53,6 +53,18 @@ function importCompanyLinkPath(batchId, companyCode) {
   return `/api/v1/data-import/batches/${encodeURIComponent(batchId)}/companies/${encodeURIComponent(companyCode)}/link`;
 }
 
+export async function readMemberExport(token, scope, page, signal) {
+  const params = new URLSearchParams(importScopeQuery(scope));
+  params.set('page', String(page));
+  params.set('size', '100');
+  const response = await httpClient(`/api/v1/data-export/members?${params}`, { signal }, token);
+  const data = await read(response, 'No se pudo consultar la exportación de miembros para este ámbito.');
+  if (!Array.isArray(data.items) || data.page !== page || data.scope !== scope.scope) {
+    throw new Error('No se pudo confirmar el ámbito y la página de la exportación.');
+  }
+  return data;
+}
+
 export async function getImportCompanyLink(batchId, companyCode, token, signal) {
   const response = await httpClient(importCompanyLinkPath(batchId, companyCode), { signal }, token);
   return read(response, 'No se pudo consultar la afiliación de esta empresa en el lote.');

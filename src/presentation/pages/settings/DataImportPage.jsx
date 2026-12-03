@@ -7,6 +7,7 @@ import { ImportBatches, ImportReview, importStatus, importStatusColor, saveImpor
 import { updateImportDecision, toggleImportExclusion } from '../../../domain/policy/importCorrections.js';
 import { isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
 import ImportCompanyLinkDialog from './ImportCompanyLinkDialog.jsx';
+import MemberExportPanel from './MemberExportPanel.jsx';
 
 const scopeLabels = {
   GLOBAL_MULTIEMPRESA: 'Global multiempresa',
@@ -243,9 +244,10 @@ function ImportWorkspace({ scope, token }) {
   }
 
   return <Stack sx={{ gap: 2.5, minWidth: 0 }}>
-    <Tabs value={tab} onChange={(_, value) => value === 1 ? loadHistory() : setTab(0)} aria-label="Centro de importación">
+    <Tabs value={tab} onChange={(_, value) => value === 1 ? loadHistory() : setTab(value)} aria-label="Centro de importación" variant="scrollable" scrollButtons="auto">
       <Tab id="import-file-tab" aria-controls="import-file-panel" label="Importar archivo" disabled={Boolean(busy)} />
       <Tab id="import-history-tab" aria-controls="import-history-panel" label="Historial" disabled={Boolean(busy)} />
+      <Tab id="import-export-tab" aria-controls="import-export-panel" label="Exportar miembros" disabled={Boolean(busy)} />
     </Tabs>
     {busy && <LinearProgress aria-label={busy} />}
     {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
@@ -304,7 +306,7 @@ function ImportWorkspace({ scope, token }) {
           <Button onClick={loadHistory}>Ver historial</Button>
         </Stack>
       </Paper>}
-    </Stack> : <Paper variant="outlined" role="tabpanel" id="import-history-panel" aria-labelledby="import-history-tab" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
+    </Stack> : tab === 1 ? <Paper variant="outlined" role="tabpanel" id="import-history-panel" aria-labelledby="import-history-tab" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: { sm: 'center' }, justifyContent: 'space-between', mb: 2 }}>
         <Typography component="h2" variant="h6">Historial del ámbito</Typography>
         <Button variant="outlined" disabled={Boolean(busy)} onClick={loadHistory}>Actualizar historial</Button>
@@ -327,7 +329,9 @@ function ImportWorkspace({ scope, token }) {
         {detail.resumable === true &&
           <Button sx={{ mt: 2 }} color="primary" variant="contained" disabled={Boolean(busy)} onClick={resumeBatch}>Continuar lote</Button>}
       </Box>}
-    </Paper>}
+    </Paper> : <Box role="tabpanel" id="import-export-panel" aria-labelledby="import-export-tab" sx={{ minWidth: 0 }}>
+      <MemberExportPanel token={token} scope={scope} />
+    </Box>}
     {linkCompany && detail && <ImportCompanyLinkDialog batchId={detail.id} companyCode={linkCompany} token={token} onClose={() => setLinkCompany('')} />}
   </Stack>;
 }

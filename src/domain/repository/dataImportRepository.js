@@ -10,4 +10,5 @@ export const DATA_IMPORT_OPERATIONS = Object.freeze([
   "getDataImportBatchApi",
   "getImportCompanyLink",
   "linkImportCompany",
+  "readMemberExport",
 ]);
