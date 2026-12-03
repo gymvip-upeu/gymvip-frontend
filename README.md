@@ -10,6 +10,18 @@ Otros módulos: directorio y caja, asistencia QR, horarios, inventario y compras
 
 En Importación masiva, SUPER_ADMIN puede abrir el historial global, entrar al lote y asociar sus empresas pendientes con una afiliación aprobada. El servidor valida RUC y contacto. Tras la activación, se vuelve a validar el XLSX original antes de confirmar. Para sedes y activos, dejar vacío el código externo permite que la API genere el código y lo devuelva en el resultado.
 
+## Operación multiempresa
+
+| Área | Alcance en esta rama |
+| --- | --- |
+| Afiliaciones B2B | Consulta fiscal, revisión y aprobación desde la tabla y alta directa por SUPER_ADMIN. El portal verifica la versión del contrato antes de enviar un comando de aprobación y conserva su idempotencia si la respuesta es incierta. |
+| Empresas y sedes | Búsqueda por nombre o RUC, códigos de sede generados por la API y designación de gerente con revisión, ámbito e historial. La sede principal de la cuenta determina su elegibilidad. |
+| Navegación de plataforma | El acceso de SUPER_ADMIN abre el centro de módulos con el modo hub habilitado. Las rutas directas conservan permisos. Dentro de un espacio se vuelve a Módulos mediante la acción de cabecera. |
+| Centro de datos | Plantillas XLSX para personal y stock inicial, vista previa, corrección y confirmación. CSV paginado de miembros, personal y stock de suplementos con las columnas del ámbito autorizado. |
+| Comercio e inventario | Catálogo, pedidos, reservas, conciliación operativa, preparación y retiro. El ticket de retiro y la constancia de pago tienen flujos separados. |
+
+Los flujos que dependen de la API requieren el backend aprobado del PR #39 o una revisión posterior compatible. El CI de `0845762` verificó 318 pruebas y los recorridos B2B y de datos a 390 y 1440 px con respuestas sintéticas. El despliegue de producción y la entrega de invitaciones se verifican por separado. [Último CI funcional](https://github.com/gymvip-upeu/gymvip-frontend/actions/runs/47086601860)
+
 ## Arquitectura
 
 La migración del 02/12/2026 adapta las capas del proyecto de referencia Kotlin/Compose a React. Las dependencias se comprueban sobre todo `src/`; el nombre de una carpeta por sí solo no acredita la separación.
