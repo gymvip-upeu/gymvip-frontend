@@ -1,8 +1,12 @@
 # GYM VIP — Portal web
 
-[![CI](https://github.com/gymvip-upeu/gymvip-frontend/actions/workflows/ci.yml/badge.svg?branch=ACOSTA-MEJORAS-Y-ACTUALIZACIONES)](https://github.com/gymvip-upeu/gymvip-frontend/actions/workflows/ci.yml)
+[CI y evidencia por commit](https://github.com/gymvip-upeu/gymvip-frontend/actions/workflows/ci.yml)
 
 SPA de gestión multiempresa: miembros y membresías, asistencia, personal, comercio e inventario, finanzas, comunicación, soporte y consola SaaS. La interfaz conserva autorización por rol, empresa y sede; la API vuelve a comprobar cada operación.
+
+Esta documentación corresponde a `Desarrollo-de-gym-multiempresa`. La rama se revisa por PR hacia `develop`. La consola permite a SUPER_ADMIN aprobar solicitudes B2B desde la tabla y abrir el alta directa. La activación del contacto llega por enlace de un uso. Membresías usa el catálogo de la empresa seleccionada, conserva estados separados de carga y ofrece un reintento. Los permisos efectivos y cambios de estado se resuelven en la API.
+
+Otros módulos: directorio y caja, asistencia QR, horarios, inventario y compras, planes, preparación de pedidos y retiro, importación con vista previa, reportes, soporte, avisos, perfil y preferencias. La web pública y el cliente móvil usan contratos específicos de la misma API.
 
 ## Arquitectura
 
@@ -105,4 +109,4 @@ La documentación canónica está en `../documentos/` del workspace GYMVIP. Esos
 - [Arquitectura y modelos](../documentos/ARQUITECTURA_Y_MODELOS.md).
 - [Evidencias QA](../documentos/EVIDENCIAS_QA_SEGURIDAD.md).
 
-Trabajar en `ACOSTA-MEJORAS-Y-ACTUALIZACIONES` y presentar PR hacia develop con CI del SHA pertinente. Commits: `feature - descripción`, `fix - descripción` o `docs - descripción`, menores de 72 caracteres y con un propósito. Respetar AGENTS.md raíz y de este repositorio.
+Trabajar en `Desarrollo-de-gym-multiempresa` y presentar PR hacia `develop` con CI del SHA pertinente. Cada commit tiene un propósito y usa el prefijo `feature -`, `fix -` o `docs -`, con un máximo de 20 caracteres para el mensaje completo.
