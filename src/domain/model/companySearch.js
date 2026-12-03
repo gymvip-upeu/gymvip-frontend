@@ -1,6 +1,8 @@
+const isNumericSearch = value => /^\d[\d\s]*$/.test(value.trim());
+
 export function limitCompanySearch(value) {
-  const trimmed = value.trim();
-  return /^\d[\d\s]*$/.test(trimmed) ? trimmed.replace(/\s/g, '').slice(0, 11) : value.slice(0, 120);
+  const digits = isNumericSearch(value) ? value.replace(/\s/g, '') : '';
+  return digits.length > 11 ? digits.slice(0, 11) : value.slice(0, 120);
 }
 
 function normalize(value) {
@@ -9,5 +11,7 @@ function normalize(value) {
 
 export function matchesCompanySearch(fields, query) {
   const searchable = normalize(fields.join(' '));
-  return normalize(query.trim()).split(/\s+/).every(word => searchable.includes(word));
+  const text = normalize(query.trim());
+  return (isNumericSearch(text) && searchable.includes(text.replace(/\s/g, '')))
+    || text.split(/\s+/).every(word => searchable.includes(word));
 }

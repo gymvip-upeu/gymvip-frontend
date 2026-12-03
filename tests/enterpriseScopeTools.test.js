@@ -7,9 +7,12 @@ import { createApplication } from '../src/di/createApplication.js';
 test('the directory bounds a numeric RUC and keeps multiple words in a name', () => {
   assert.equal(limitCompanySearch('201 38122256 1234'), '20138122256');
   assert.equal(limitCompanySearch('  Gym 24 horas en Lima '), '  Gym 24 horas en Lima ');
+  assert.equal(limitCompanySearch('24 '), '24 ');
+  assert.equal(limitCompanySearch('24 7 Fitness'), '24 7 Fitness');
   assert.equal(limitCompanySearch('X'.repeat(160)).length, 120);
   assert.equal(matchesCompanySearch(['Centro Físico VIP', '20138122256'], 'fisico vip'), true);
   assert.equal(matchesCompanySearch(['Centro Físico VIP', '20138122256'], '201381'), true);
+  assert.equal(matchesCompanySearch(['Centro Físico VIP', '20138122256'], '201 381'), true);
   assert.equal(matchesCompanySearch(['Centro Físico VIP', '20138122256'], 'otro vip'), false);
 });
 
