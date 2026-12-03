@@ -63,6 +63,8 @@ export default function MembershipsPage({ onNavigate: _onNavigate }) {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [catalogErrors, setCatalogErrors] = useState({});
+  const [catalogAttempt, retryCatalog] = useState(0);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(null);
   const [paymentLink, setPaymentLink] = useState(null);
@@ -87,23 +89,28 @@ export default function MembershipsPage({ onNavigate: _onNavigate }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
+    setLoading(true);
+    setCatalogErrors({});
+    Promise.allSettled([
       getPaymentMethods(token),
       listPlansApi('ACTIVO', token),
     ])
-      .then(([available, catalog]) => {
+      .then(([methodResult, planResult]) => {
         if (!active) return;
+        const methodsOk = methodResult.status === 'fulfilled' && Array.isArray(methodResult.value);
+        const plansOk = planResult.status === 'fulfilled' && Array.isArray(planResult.value);
+        const available = methodsOk ? methodResult.value : [];
         setMethods(available);
         setMethod(available[0] || '');
-        setPlans(catalog);
+        setPlans(plansOk ? planResult.value : []);
+        setCatalogErrors({ plans: !plansOk, methods: !methodsOk });
       })
-      .catch((e) => active && setError(e.message))
       .finally(() => active && setLoading(false));
 
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, catalogAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -260,6 +267,16 @@ export default function MembershipsPage({ onNavigate: _onNavigate }) {
       </div>
 
       {error && <Alert variant="danger" message={error} onClose={() => setError('')} />}
+      {(catalogErrors.plans || catalogErrors.methods) && (
+        <section className="card" aria-label="Problemas al cargar el catálogo" style={{ padding: 16, marginBottom: 16 }}>
+          {catalogErrors.plans && <Alert variant="danger" message="No se pudo cargar el catálogo de planes de esta empresa." />}
+          {catalogErrors.methods && <Alert variant="danger" message="No se pudieron consultar los medios de cobro de este ámbito." />}
+          <Button variant="secondary" onClick={() => retryCatalog(attempt => attempt + 1)} disabled={busy}>
+            <Icon name="refresh" size={15} />
+            Reintentar catálogo y cobros
+          </Button>
+        </section>
+      )}
 
       {/* Operación Pendiente / Incierta de Red */}
       {pending && (
@@ -508,7 +525,7 @@ export default function MembershipsPage({ onNavigate: _onNavigate }) {
                 </fieldset>
               </form>
 
-              {!plans.length && (
+              {!catalogErrors.plans && !plans.length && (
                 <p style={{ color: 'var(--color-warning)', fontSize: '13px', marginTop: '12px' }}>
                   No hay planes activos configurados en el sistema.
                 </p>

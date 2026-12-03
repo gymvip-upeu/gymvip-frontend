@@ -38,6 +38,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     let holdPath = null, releaseHeld, heldStarted;
     let orderMode = 'normal';
+    let rejectPlans = true;
     const arm = path => {
       holdPath = path;
       return new Promise(resolve => { heldStarted = resolve; });
@@ -67,6 +68,12 @@ try {
         }
         else body = [{ supplementId: 'supplement-' + branch, name: 'STOCK-' + branch.slice(-4), currentStock: org === companyA ? 7 : 12 }];
       } else if (url.pathname.endsWith('/catalog/supplements')) body = { content: [], totalElements: 0, totalPages: 0 };
+      else if (url.pathname === '/api/v1/plans') {
+        if (!org || rejectPlans) {
+          status = org ? 503 : 403;
+          body = { message:'Tarifario sintético no disponible.' };
+        } else body = [{ id:'plan-' + org, name:'Plan de ' + org, status:'ACTIVO' }];
+      } else if (url.pathname.endsWith('/memberships/payment-methods')) body = ['EFECTIVO'];
       else if (url.pathname.endsWith('/data-import/scopes')) body = {
         scopes: ['SEDE'], defaultScope: 'SEDE', companies: [companyA, companyB].map((id, index) => ({ organizationId: id, code: `company-${index}`, name: `Empresa ${index ? 'B' : 'A'} QA`, branches: branches.filter(branch => branch.organizationId === id).map(branch => ({ branchId: branch.id, name: branch.name, code: branch.id })) })),
       };
@@ -182,7 +189,24 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       assert.deepEqual(errors, []);
       await capture(page, `import-${width}`);
-      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true, failedOrdersNotEmpty: true, emptyQueueLinksToFullHistory: true });
+
+      await page.goto(base + '/cobros', { waitUntil:'domcontentloaded' });
+      await select(page, 'Empresa de trabajo', 'Empresa B QA');
+      await page.getByText('No se pudo cargar el catálogo de planes de esta empresa.', { exact:true }).waitFor();
+      assert.equal(await page.getByText('No se pudieron consultar los medios de cobro de este ámbito.', { exact:true }).count(), 0);
+      await page.getByRole('heading', { name:'Identificar al Miembro', exact:true }).waitFor();
+      assert.ok(calls.some(call => call.path === '/api/v1/plans' && call.query.organizationId === companyB));
+      rejectPlans = false;
+      const recovered = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/plans' && response.ok());
+      await page.getByRole('button', { name:'Reintentar catálogo y cobros', exact:true }).click();
+      await recovered;
+      await page.getByRole('heading', { name:'Identificar al Miembro', exact:true }).waitFor();
+      assert.equal(await page.getByText('No se pudo cargar el catálogo de planes de esta empresa.', { exact:true }).count(), 0);
+      const planRequests = calls.filter(call => call.path === '/api/v1/plans');
+      assert.equal(planRequests.length, 2);
+      assert.ok(planRequests.every(call => call.query.organizationId === companyB && !call.query.branchId));
+      assert.deepEqual(errors, []);
+      results.push({ width, passed: true, mockedApi: true, scopedOrdersStock: true, lateResponsesDiscarded: true, registrationContext: true, importPreviewConfirmContext: true, failedOrdersNotEmpty: true, emptyQueueLinksToFullHistory: true, scopedMembershipPlansRetry: true });
     } finally { releaseHeld?.(); await context.close(); }
   }
   await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));

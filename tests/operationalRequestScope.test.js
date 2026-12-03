@@ -26,6 +26,23 @@ test('contexto nunca se aplica a rutas públicas, de plataforma, identidad o aut
   } finally { clear(); }
 });
 
+test('tarifario operativo usa la empresa vigente y descarta una respuesta de la anterior', () => {
+  const token = 'sesion-operativa';
+  const clearA = setOperationalRequestScope(token, { organizationId:'empresa-a', branchId:'sede-a' });
+  const first = scopeOperationalRequest('/api/v1/plans?status=ACTIVO', token);
+  assert.equal(first.endpoint, '/api/v1/plans?status=ACTIVO&organizationId=empresa-a');
+  const clearB = setOperationalRequestScope(token, { organizationId:'empresa-b', branchId:'sede-b' });
+  try {
+    assert.throws(() => assertOperationalRequestCurrent(first), { name:'AbortError' });
+    assert.equal(scopeOperationalRequest('/api/v1/plans?organizationId=empresa-a&branchId=sede-a', token).endpoint,
+      '/api/v1/plans?organizationId=empresa-b');
+    assert.equal(scopeOperationalRequest('/api/v1/platform/plans', token).endpoint, '/api/v1/platform/plans');
+  } finally {
+    clearA();
+    clearB();
+  }
+});
+
 test('respuesta tardía, token anterior y limpieza vieja no contaminan la nueva empresa', () => {
   const clearA = setOperationalRequestScope('sesion-a', { organizationId: 'empresa-a', branchId: 'sede-a' });
   const requestA = scopeOperationalRequest('/api/v1/clients', 'sesion-a');
