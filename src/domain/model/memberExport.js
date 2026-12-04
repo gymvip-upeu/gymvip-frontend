@@ -12,12 +12,14 @@ export const exportColumns = {
   staff: [['firstName', 'Nombres'], ['lastName', 'Apellidos'], ['status', 'Estado'], ['roles', 'Roles'], ...scopeColumns],
   inventory: [['name', 'Producto'], ['brand', 'Marca'], ['category', 'Categoría'], ['presentation', 'Presentación'],
     ['stockAvailable', 'Disponible'], ['minStockThreshold', 'Stock mínimo'], ['pricePen', 'Precio PEN'], ...scopeColumns],
+  assets: [['assetCode', 'Código de activo'], ['name', 'Activo'], ['category', 'Categoría'], ['brand', 'Marca'],
+    ['operationalStatus', 'Estado operativo'], ...scopeColumns],
 };
 
 export function allowedExportTypes(user, scope) {
   const branchManager = user?.roles?.some(role => normalizeRoleCode(role) === 'GERENTE_SEDE');
   const staff = hasPermission(user, 'employees.read') && (!branchManager || scope === 'SEDE');
-  return ['members', ...(staff ? ['staff'] : []), ...(hasPermission(user, 'inventory.read') ? ['inventory'] : [])];
+  return ['members', ...(staff ? ['staff'] : []), ...(hasPermission(user, 'inventory.read') ? ['inventory', 'assets'] : [])];
 }
 
 export function exportCell(value) {

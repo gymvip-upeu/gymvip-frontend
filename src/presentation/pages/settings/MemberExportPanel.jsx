@@ -4,8 +4,8 @@ import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 import { allowedExportTypes, exportCell, exportColumns, exportCsv } from '../../../domain/model/memberExport.js';
 import { saveImportFile } from './DataImportReview.jsx';
 
-const labels = { members: 'Miembros', staff: 'Personal', inventory: 'Inventario' };
-const fileLabels = { members: 'MIEMBROS', staff: 'PERSONAL', inventory: 'INVENTARIO' };
+const labels = { members: 'Miembros', staff: 'Personal', inventory: 'Inventario', assets: 'Activos fijos' };
+const fileLabels = { members: 'MIEMBROS', staff: 'PERSONAL', inventory: 'INVENTARIO', assets: 'ACTIVOS' };
 
 export default function MemberExportPanel({ token, scope, user }) {
   const [selection, setSelection] = useState('members');

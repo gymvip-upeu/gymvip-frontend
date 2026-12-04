@@ -93,6 +93,9 @@ try {
       else if (url.pathname.endsWith('/data-export/staff')) {
         body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
           items:[{ firstName:'Operador QA', lastName:'Sede B', status:'ACTIVO', roles:['GERENTE_SEDE'], organizationName:'Empresa B QA', branchName:'Centro B QA' }] };
+      } else if (url.pathname.endsWith('/data-export/assets')) {
+        body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
+          items:[{ assetCode:'ACT-QA', name:'Banco de prueba', operationalStatus:'OPERATIVO', organizationName:'Empresa B QA', branchName:'Centro B QA' }] };
       } else if (url.pathname.endsWith('/data-export/inventory')) {
         body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
           items:[{ name:'Barra de prueba', stockAvailable:12, minStockThreshold:2, organizationName:'Empresa B QA', branchName:'Centro B QA' }] };
@@ -243,7 +246,12 @@ try {
       await page.getByRole('rowheader',{name:'Operador QA',exact:true}).waitFor();
       await select(page,'Datos a exportar','Inventario');
       await page.getByRole('rowheader',{name:'Barra de prueba',exact:true}).waitFor();
-      for (const dataset of ['staff','inventory']) {
+      await select(page,'Datos a exportar','Activos fijos');
+      await page.getByRole('rowheader',{name:'ACT-QA',exact:true}).waitFor();
+      const assetDownload = page.waitForEvent('download');
+      await page.getByRole('button', { name:'Descargar página CSV', exact:true }).click();
+      assert.equal((await assetDownload).suggestedFilename(), 'GYMVIP_ACTIVOS_SEDE_1.csv');
+      for (const dataset of ['staff','inventory','assets']) {
         const call = calls.find(call => call.path.endsWith(`/data-export/${dataset}`));
         assert.deepEqual(call.query, { scope:'SEDE', organizationId:companyB, branchId:branchB, page:'0', size:'100' });
       }

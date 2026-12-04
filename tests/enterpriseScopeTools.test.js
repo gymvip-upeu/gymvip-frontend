@@ -24,14 +24,17 @@ test('member export escapes separators and formula prefixes and excludes unknown
 });
 
 test('staff and inventory exports use separate allowed columns and effective permissions', () => {
-  assert.deepEqual(allowedExportTypes({ roles: ['GERENTE_SEDE'], permissions: ['inventory.read'] }), ['members', 'inventory']);
+  assert.deepEqual(allowedExportTypes({ roles: ['GERENTE_SEDE'], permissions: ['inventory.read'] }), ['members', 'inventory', 'assets']);
   const multiRole = { roles: ['GERENTE_SEDE', 'ADMIN_EMPRESA'], permissions: ['employees.read', 'inventory.read'] };
-  assert.deepEqual(allowedExportTypes(multiRole, 'EMPRESA'), ['members', 'inventory']);
-  assert.deepEqual(allowedExportTypes(multiRole, 'SEDE'), ['members', 'staff', 'inventory']);
+  assert.deepEqual(allowedExportTypes(multiRole, 'EMPRESA'), ['members', 'inventory', 'assets']);
+  assert.deepEqual(allowedExportTypes(multiRole, 'SEDE'), ['members', 'staff', 'inventory', 'assets']);
   const staff = exportCsv('staff', [{ firstName: 'Ana', roles: ['RECEPCION', 'CAJERO'], email: 'omit@example.test' }]);
   assert.match(staff, /RECEPCION, CAJERO/);
   assert.doesNotMatch(staff, /omit@example/);
   assert.match(exportCsv('inventory', [{ name: '=1+1', stockAvailable: 5 }]), /"'=1\+1"/);
+  const assets = exportCsv('assets', [{ assetCode: 'AC-001', name: 'Banco', serialNumber: 'private-test' }]);
+  assert.match(assets, /AC-001/);
+  assert.doesNotMatch(assets, /private-test/);
 });
 
 test('the application uses the selected company and revision for manager assignment and leaves global export unscoped', async () => {
@@ -52,7 +55,9 @@ test('the application uses the selected company and revision for manager assignm
     assert.match(calls[2].url, /data-export\/members\?scope=GLOBAL_MULTIEMPRESA&page=0&size=100$/);
     await dataImport.readDataExport('inventory', 'token', { scope: 'GLOBAL_MULTIEMPRESA' }, 0);
     assert.match(calls[3].url, /data-export\/inventory\?scope=GLOBAL_MULTIEMPRESA&page=0&size=100$/);
+    await dataImport.readDataExport('assets', 'token', { scope: 'GLOBAL_MULTIEMPRESA' }, 0);
+    assert.match(calls[4].url, /data-export\/assets\?scope=GLOBAL_MULTIEMPRESA&page=0&size=100$/);
     await assert.rejects(dataImport.readDataExport('unrecognized', 'token', { scope: 'GLOBAL_MULTIEMPRESA' }, 0));
-    assert.equal(calls.length, 4);
+    assert.equal(calls.length, 5);
   } finally { globalThis.fetch = previousFetch; }
 });
