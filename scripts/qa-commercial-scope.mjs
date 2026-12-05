@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const base = process.env.QA_BASE_URL || 'http://127.0.0.1:5178';
@@ -96,6 +96,9 @@ try {
       } else if (url.pathname.endsWith('/data-export/assets')) {
         body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
           items:[{ assetCode:'ACT-QA', name:'Banco de prueba', operationalStatus:'OPERATIVO', organizationName:'Empresa B QA', branchName:'Centro B QA' }] };
+      } else if (url.pathname.endsWith('/data-export/kardex')) {
+        body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
+          items:[{ name:'Producto Kardex QA', movementType:'SALIDA', quantityDelta:-2, stockAfter:0, createdAtUtc:'2026-12-04T14:00:00Z', branchName:'Centro B QA' }] };
       } else if (url.pathname.endsWith('/data-export/inventory')) {
         body = { scope:entry.query.scope, page:0, size:100, totalElements:1, totalPages:1, hasNext:false, capped:false,
           items:[{ name:'Barra de prueba', stockAvailable:12, minStockThreshold:2, organizationName:'Empresa B QA', branchName:'Centro B QA' }] };
@@ -251,7 +254,16 @@ try {
       const assetDownload = page.waitForEvent('download');
       await page.getByRole('button', { name:'Descargar página CSV', exact:true }).click();
       assert.equal((await assetDownload).suggestedFilename(), 'GYMVIP_ACTIVOS_SEDE_1.csv');
-      for (const dataset of ['staff','inventory','assets']) {
+      await select(page,'Datos a exportar','Kardex');
+      await page.getByRole('rowheader',{name:'Producto Kardex QA',exact:true}).waitFor();
+      const ledgerDownload = page.waitForEvent('download');
+      await page.getByRole('button', { name:'Descargar página CSV', exact:true }).click();
+      const ledgerFile = await ledgerDownload;
+      assert.equal(ledgerFile.suggestedFilename(), 'GYMVIP_KARDEX_SEDE_1.csv');
+      const ledgerCsv = await readFile(await ledgerFile.path(), 'utf8');
+      assert.ok(ledgerCsv.includes('"Producto Kardex QA","SALIDA",-2,0,'));
+      assert.ok(ledgerCsv.includes('"Centro B QA"'));
+      for (const dataset of ['staff','inventory','assets','kardex']) {
         const call = calls.find(call => call.path.endsWith(`/data-export/${dataset}`));
         assert.deepEqual(call.query, { scope:'SEDE', organizationId:companyB, branchId:branchB, page:'0', size:'100' });
       }

@@ -56,7 +56,7 @@ function importCompanyLinkPath(batchId, companyCode) {
 }
 
 export async function readDataExport(dataset, token, scope, page, signal) {
-  if (!['members', 'staff', 'inventory', 'assets'].includes(dataset)) throw new Error('Selecciona un conjunto de datos disponible.');
+  if (!['members', 'staff', 'inventory', 'assets', 'kardex'].includes(dataset)) throw new Error('Selecciona un conjunto de datos disponible.');
   const params = new URLSearchParams(importScopeQuery(scope));
   params.set('page', String(page));
   params.set('size', '100');
