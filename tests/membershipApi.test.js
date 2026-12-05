@@ -5,7 +5,7 @@ import { SourceTextModule, SyntheticModule } from 'node:vm';
 
 // Exercise the actual transport module without a browser or additional dependencies.
 async function apiWith(transport) {
-  const code = await readFile(new URL('../src/api/membershipApi.js', import.meta.url), 'utf8');
+  const code = await readFile(new URL('../src/data/remote/membershipApi.js', import.meta.url), 'utf8');
   const api = new SourceTextModule(code);
   await api.link(() => new SyntheticModule(['httpClient'], function () {
     this.setExport('httpClient', transport);

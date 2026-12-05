@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
 
 async function apiWith(transport) {
-  const api = new SourceTextModule(await readFile(new URL('../src/api/jorgeApi.js', import.meta.url), 'utf8'));
+  const api = new SourceTextModule(await readFile(new URL('../src/data/remote/jorgeApi.js', import.meta.url), 'utf8'));
   await api.link(() => new SyntheticModule(['httpClient'], function () { this.setExport('httpClient', transport); }));
   await api.evaluate(); return api.namespace;
 }

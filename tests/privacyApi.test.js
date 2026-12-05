@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {listPrivacyRequests,reviewPrivacyRequest} from '../src/api/privacyApi.js';
-import {getTerminalChallengeApi} from '../src/api/attendanceApi.js';
+import {listPrivacyRequests,reviewPrivacyRequest} from '../src/data/remote/privacyApi.js';
+import {getTerminalChallengeApi} from '../src/data/remote/attendanceApi.js';
 test('bandeja ARCO envía credencial, filtro, página y cancelación al contrato real',async()=>{
  const original=globalThis.fetch;let captured;
  globalThis.fetch=async(url,options)=>{captured={url,options};return new Response('[]',{status:200});};

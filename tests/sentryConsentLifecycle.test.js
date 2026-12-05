@@ -15,7 +15,7 @@ test('revocar consentimiento detiene Replay sin envío pendiente antes de cerrar
     close: async timeout => { calls.push(['close', timeout]); },
   };
   const context = vm.createContext({ console });
-  const source = await readFile(new URL('../src/config/sentry.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/data/telemetry/sentry.js', import.meta.url), 'utf8');
   const module = new vm.SourceTextModule(source, { context });
   await module.link(specifier => {
     const exports = specifier === '@sentry/react' ? sdk : { hasTelemetryConsent: () => allowed };

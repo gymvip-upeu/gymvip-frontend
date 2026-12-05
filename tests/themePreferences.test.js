@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getUiPreferencesStorageKey, sanitizeUiPreferences } from '../src/services/uiPreferences.js';
+import { getUiPreferencesStorageKey, sanitizeUiPreferences } from '../src/domain/model/uiPreferences.js';
 
 class LocalStorageMock {
   constructor() {

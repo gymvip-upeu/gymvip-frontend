@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQrPayload } from '../src/utils/qrParser.js';
+import { parseQrPayload } from '../src/shared/utils/qrParser.js';
 
 test('parseQrPayload: reconoce código directo de miembro MAR-XXXXXX', () => {
   const result = parseQrPayload('MAR-2B7A89');

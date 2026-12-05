@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
-import { validateLogin } from '../src/validators/authValidator.js';
+import { validateLogin } from '../src/domain/model/validation/authValidator.js';
 
 async function authApiWith(transport) {
-  const api = new SourceTextModule(await readFile(new URL('../src/api/authApi.js', import.meta.url), 'utf8'));
+  const api = new SourceTextModule(await readFile(new URL('../src/data/remote/authApi.js', import.meta.url), 'utf8'));
   await api.link(() => new SyntheticModule(['httpClient'], function () { this.setExport('httpClient', transport); }));
   await api.evaluate();
   return api.namespace;

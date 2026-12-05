@@ -64,7 +64,7 @@ jobs:
           SWA_DEPLOY_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
-          import { normalizeDeploymentUrl } from './src/config/environment.js';
+          import { normalizeDeploymentUrl } from './src/data/config/environment.js';
           import { readFileSync } from 'node:fs';
           const api = normalizeDeploymentUrl(process.env.VITE_API_BASE_URL);
           normalizeDeploymentUrl(process.env.VITE_PUBLIC_SITE_URL);

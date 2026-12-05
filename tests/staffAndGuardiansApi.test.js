@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   listAccountsApi, createAccountApi, updateAccountRoleApi, updateStaffProfileApi, inactivateAccountApi,
-} from '../src/api/staffApi.js';
-import { getClientGuardiansApi, registerGuardianApi, deleteGuardianApi } from '../src/api/clientGuardianApi.js';
+} from '../src/data/remote/staffApi.js';
+import { getClientGuardiansApi, registerGuardianApi, deleteGuardianApi } from '../src/data/remote/clientGuardianApi.js';
 
 test('personal: alta, cambio de rol, perfil e inactivación usan los métodos y cuerpos esperados', async () => {
   const original = globalThis.fetch;

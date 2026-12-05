@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialCompanyVerification, matchingAutomaticCheck, verificationPayload, canApproveCompanyRequest, companyRequestReceivedDay } from '../src/services/companyRequestReview.js';
+import { initialCompanyVerification, matchingAutomaticCheck, verificationPayload, canApproveCompanyRequest, companyRequestReceivedDay } from '../src/domain/policy/companyRequestReview.js';
 const now=Date.parse('2026-12-02T17:00:00Z');
 const row={ruc:'20123456789',businessName:'Empresa declarada',fiscalStatus:'OBSERVADO',fiscalCondition:'OBSERVADO'};
 const values={fiscalStatus:'ACTIVO',fiscalCondition:'HABIDO',verifiedBusinessName:'Empresa verificada',representativeEvidence:'Expediente representante',contactConfirmed:false};

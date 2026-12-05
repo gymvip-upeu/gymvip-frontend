@@ -1,7 +1,23 @@
+import { sanitizeHubPreferences } from '../src/domain/policy/hubPreferences.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSuperAdminHubEnabled, superAdminHubModules, sanitizeHubPreferences, superAdminWorkspaceNavigation } from '../src/services/superAdminHub.js';
-import { canAccessRoute } from '../src/security/routePolicies.js';
+import { isSuperAdminHubEnabled, superAdminHubModules, superAdminWorkspaceNavigation } from '../src/presentation/navigation/superAdminHub.js';
+import { canAccessRoute } from '../src/domain/policy/routePolicies.js';
+import { resolveNavigationDecision } from '../src/app/routes/useRouteNavigation.js';
+
+test('navigation chooses the hub before rendering the login landing and preserves direct routes', () => {
+  const platform = { roles: ['SUPER_ADMIN'] };
+  const hub = { entryView: 'modules', modules: superAdminHubModules(platform) };
+  const legacy = { modules: [] };
+  for (const pathname of ['/', '/home', '/Inicio/']) {
+    assert.deepEqual(resolveNavigationDecision(platform, hub, pathname), { view: 'modules', replace: true });
+  }
+  assert.deepEqual(resolveNavigationDecision(platform, hub, '/plataforma/solicitudes'), { view: 'platformRequests', replace: false });
+  assert.deepEqual(resolveNavigationDecision(platform, hub, '/mi-perfil'), { view: 'profile', replace: false });
+  assert.deepEqual(resolveNavigationDecision(platform, legacy, '/inicio'), { view: 'home', replace: false });
+  assert.deepEqual(resolveNavigationDecision({ ...platform, mfaEnrollmentRequired: true }, hub, '/'), { view: 'home', replace: false });
+  assert.deepEqual(resolveNavigationDecision({ roles: ['RECEPCION'] }, legacy, '/plataforma/solicitudes'), { view: 'forbidden', replace: true });
+});
 
 test('workspace beta is exclusively for a fully authenticated SUPER_ADMIN and has an off switch', () => {
   const root={roles:['SUPER_ADMIN']};

@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loginApi, verifyMfaLoginApi } from '../src/api/authApi.js';
+import { loginApi, verifyMfaLoginApi } from '../src/data/remote/authApi.js';
 
 test('TEC-09: loginApi devuelve desafío MFA y verifyMfaLoginApi emite JWT final tras TOTP válido', async () => {
   const originalFetch = globalThis.fetch;

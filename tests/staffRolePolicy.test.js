@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as policy from '../src/validators/staffValidator.js';
+import * as policy from '../src/domain/model/validation/staffValidator.js';
 
 const roles = [
   { code: 'RECEPCION', privileged: false },
@@ -11,6 +11,15 @@ const roles = [
   { code: 'SOPORTE_PLATAFORMA', privileged: true },
   { code: 'FUTURE_PRIVILEGED', privileged: true },
 ];
+
+test('own staff identity uses account IDs despite a stale email and falls back to normalized email for legacy payloads', () => {
+  assert.equal(typeof policy.isCurrentStaffAccount, 'function');
+  assert.equal(policy.isCurrentStaffAccount({ id: 'same', email: 'current@example.test' }, { id: 'same', email: 'previous@example.test' }), true);
+  assert.equal(policy.isCurrentStaffAccount({ id: 'first', email: 'same@example.test' }, { id: 'other', email: 'same@example.test' }), false);
+  assert.equal(policy.isCurrentStaffAccount({ email: '  Owner@Example.Test ' }, { id: 'legacy', email: 'owner@example.test' }), true);
+  assert.equal(policy.isCurrentStaffAccount({}, {}), false);
+  assert.equal(policy.isCurrentStaffAccount(null, { id: 'account' }), false);
+});
 
 test('ordinary creation rejects known privileged roles before POST staff', () => {
   for (const role of ['ADMIN_EMPRESA', 'SUPER_ADMIN', 'SOPORTE_PLATAFORMA']) {

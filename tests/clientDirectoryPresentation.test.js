@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clientDirectoryPresentation } from '../src/services/clientDirectoryPresentation.js';
+import { clientDirectoryPresentation } from '../src/presentation/model/clientDirectoryPresentation.js';
 test('responsable sin miembros recibe una explicación de sede y solo acciones disponibles',()=>{
  const result=clientDirectoryPresentation({user:{roles:['GERENTE_SEDE']},query:'',canImport:false});
  assert.match(result.title,/sede/i);assert.match(result.subtitle,/Nuevo Miembro/);assert.doesNotMatch(result.subtitle,/Importar/);

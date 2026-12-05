@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import { regroupAdministrationNavigation } from '../src/services/configurationNavigation.js';
-import { filterOperationalBranches } from '../src/security/enterpriseScope.js';
+import { regroupAdministrationNavigation } from '../src/domain/policy/configurationNavigation.js';
+import { filterOperationalBranches } from '../src/domain/policy/enterpriseScope.js';
 test('SUPER_ADMIN gestiona las áreas de la empresa elegida sin cambiar el acceso global',()=>{
  const groups=[{id:'operations',items:[{id:'attendance'}]},{id:'sales',items:[{id:'supplements'}]},{id:'members',items:[{id:'clients'},{id:'coverage'},{id:'memberships'}]},{id:'administration',items:[{id:'platformDashboard'}]}];
  const out=regroupAdministrationNavigation(groups,{roles:['SUPER_ADMIN']},{organizationId:'org'});

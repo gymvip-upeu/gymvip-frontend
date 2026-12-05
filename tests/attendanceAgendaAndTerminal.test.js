@@ -8,7 +8,7 @@ import {
   getTerminalFeedApi,
   getAttendanceAgendaApi,
   exportAttendanceCsvApi,
-} from '../src/api/attendanceApi.js';
+} from '../src/data/remote/attendanceApi.js';
 
 test('getTerminalFeedApi: invoca /api/v1/attendance/terminals/{terminalId}/feed y soporta signal de aborto', async () => {
   const originalFetch = globalThis.fetch;

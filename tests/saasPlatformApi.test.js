@@ -10,10 +10,10 @@ import {
   calculateSimulatorApi,
   saveCommercialProfileApi,
   createGroupPromotionApi,
-} from '../src/api/saasPlatformApi.js';
-import { registerUnauthorizedHandler } from '../src/api/httpClient.js';
-import { hasPermission } from '../src/security/permissionsService.js';
-import { resolveViewFromPath } from '../src/routes/routeConfig.js';
+} from '../src/data/remote/saasPlatformApi.js';
+import { registerUnauthorizedHandler } from '../src/data/remote/httpClient.js';
+import { hasPermission } from '../src/domain/policy/permissionsService.js';
+import { resolveViewFromPath } from '../src/app/routes/routeConfig.js';
 
 test('RBAC SaaS: SUPER_ADMIN gobierna plataforma; ADMIN de empresa NO tiene platform.manage', () => {
   assert.equal(hasPermission({ roles: ['SUPER_ADMIN'] }, 'platform.manage'), true);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateImage, uploadAvatar, uploadCommercialImage, requestEmailChange, confirmEmailChange, loadProfileImage } from '../src/api/profileMediaApi.js';
+import { validateImage, uploadAvatar, uploadCommercialImage, requestEmailChange, confirmEmailChange, loadProfileImage } from '../src/data/remote/profileMediaApi.js';
 
 test('image uploads reject unsupported types and enforce separate avatar and gallery limits', () => {
   assert.throws(() => validateImage({ type: 'image/svg+xml', size: 10 }), /JPG o PNG/);

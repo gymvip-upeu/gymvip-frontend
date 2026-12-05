@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasPermission, resolveEffectivePermissions } from '../src/security/permissionsService.js';
-import { readBrowserConsent, saveBrowserConsent, CONSENT_KEY } from '../src/services/browserConsent.js';
-import { resolveViewFromPath } from '../src/routes/routeConfig.js';
+import { hasPermission, resolveEffectivePermissions } from '../src/domain/policy/permissionsService.js';
+import { readBrowserConsent, saveBrowserConsent, CONSENT_KEY } from '../src/data/browser/browserConsent.js';
+import { resolveViewFromPath } from '../src/app/routes/routeConfig.js';
 
 test('diagnóstico es exclusivo SUPER_ADMIN incluso ante permisos antiguos recibidos', () => {
   for (const role of ['ADMIN','ADMIN_EMPRESA','GERENTE','GERENTE_GENERAL','SOPORTE_PLATAFORMA','RECEPCION','CLIENTE']) {

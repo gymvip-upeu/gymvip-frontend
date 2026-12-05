@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
+import { httpClient } from '../src/data/remote/httpClient.js';
+import { setOperationalRequestScope } from '../src/data/session/operationalRequestScope.js';
 
 async function apiWith(transport) {
-  const api = new SourceTextModule(await readFile(new URL('../src/api/catalogApi.js', import.meta.url), 'utf8'));
+  const api = new SourceTextModule(await readFile(new URL('../src/data/remote/catalogApi.js', import.meta.url), 'utf8'));
   await api.link(() => new SyntheticModule(['httpClient'], function () { this.setExport('httpClient', transport); }));
   await api.evaluate();
   return api.namespace;
@@ -12,6 +14,26 @@ async function apiWith(transport) {
 const product = {id:'product',name:'Whey',version:2,images:[{id:'photo'}],availability:'DISPONIBLE',published:true};
 const promotion = {id:'offer',version:2,supplement:product,state:'VIGENTE',enabled:true};
 const response = data => ({ok:true,json:async()=>data});
+
+test('supplement registration transport preserves the selected organization and branch', async () => {
+  const previous = globalThis.fetch;
+  let sent;
+  const clear = setOperationalRequestScope('workspace-session', { organizationId: 'company-b', branchId: 'branch-b' });
+  globalThis.fetch = async (url, options) => {
+    sent = { url: new URL(url, 'http://localhost'), options };
+    return new Response(JSON.stringify(product), { status: 200 });
+  };
+  try {
+    const api = await apiWith(httpClient);
+    await api.saveSupplement(null, { name: 'Whey', pricePen: '30', reviewed: true }, [], 'workspace-session', 'branch-b');
+    assert.equal(sent.url.pathname, '/api/v1/catalog/supplements');
+    assert.equal(sent.url.searchParams.get('organizationId'), 'company-b');
+    assert.equal(sent.url.searchParams.get('branchId'), 'branch-b');
+    assert.equal(sent.options.method, 'POST');
+    assert.equal(sent.options.headers.Authorization, 'Bearer workspace-session');
+    assert.equal(sent.options.headers['Content-Type'], undefined);
+  } finally { clear(); globalThis.fetch = previous; }
+});
 
 test('catalog rejects null and incomplete lists instead of treating them as empty', async()=>{
   for(const data of [null,{}, {content:[]}, {content:[{}],totalElements:1,totalPages:1}]) {

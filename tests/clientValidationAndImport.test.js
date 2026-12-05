@@ -4,8 +4,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateClientRegistration } from '../src/validators/clientValidator.js';
-import { previewClientImport, confirmClientImport } from '../src/services/clientImportService.js';
+import { validateClientRegistration } from '../src/domain/model/validation/clientValidator.js';
+import { previewClientImport, confirmClientImport } from '../src/data/remote/clientImportApi.js';
 
 test('validateClientRegistration: campos obligatorios faltantes devuelven errores específicos', () => {
   const emptyData = {

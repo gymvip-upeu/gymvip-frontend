@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {
   getFacilitiesApi, createFacilityApi, updateFacilityStatusApi, restoreFacilityApi,
   getChannelStatusApi,
-} from '../src/api/facilityApi.js';
-import { getFaqCatalogApi, createFaqApi, editFaqApi, transitionFaqApi } from '../src/api/faqApi.js';
+} from '../src/data/remote/facilityApi.js';
+import { getFaqCatalogApi, createFaqApi, editFaqApi, transitionFaqApi } from '../src/data/remote/faqApi.js';
 
 test('instalaciones: consulta, alta, cambio de estado y restauración conservan autorización y datos', async () => {
   const original = globalThis.fetch;

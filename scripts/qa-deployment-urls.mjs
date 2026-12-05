@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 // API responses are intercepted; this does not verify a deployed origin or CORS.
 const base=process.env.QA_BASE_URL||'http://127.0.0.1:5176';
 const out='node_modules/.cache/gymvip-qa/deployment-urls';
-const source=await readFile(new URL('../src/config/environment.js',import.meta.url),'utf8');
+const source=await readFile(new URL('../src/data/config/environment.js',import.meta.url),'utf8');
 await mkdir(out,{recursive:true});
 const scenarios=[
  {id:'production-https-prefix',env:{DEV:false,VITE_API_BASE_URL:'https://api.example.test/gateway/api/v1/',VITE_PUBLIC_SITE_URL:'https://portal.example.test/base/'},api:'https://api.example.test/gateway/api/v1/auth/me',directory:'https://portal.example.test/base/gimnasios/'},
@@ -28,7 +28,7 @@ try {
   let moduleIntercepted=0;
   const user={id:'qa-deployment',email:'deployment@example.test',firstName:'Prueba',roles:['CLIENTE'],directoryOnly:true,mfaEnabled:true};
   await ctx.addInitScript(user=>localStorage.setItem('gymvip_session',JSON.stringify({token:'qa-deployment-fixture',user,lastActivity:Date.now()})),user);
-  await page.route('**/src/config/environment.js*',route=>{moduleIntercepted++;return route.fulfill({contentType:'text/javascript',body:'const __deploymentEnv = '+JSON.stringify(scenario.env)+';\n'+source.replaceAll('import.meta.env','__deploymentEnv')});});
+  await page.route('**/src/data/config/environment.js*',route=>{moduleIntercepted++;return route.fulfill({contentType:'text/javascript',body:'const __deploymentEnv = '+JSON.stringify(scenario.env)+';\n'+source.replaceAll('import.meta.env','__deploymentEnv')});});
   await page.route('**/*ingest*',route=>route.fulfill({json:{}}));
   await page.route('**/api/v1/**',route=>{requests.push({url:route.request().url(),bearer:route.request().headers().authorization==='Bearer qa-deployment-fixture'});return route.fulfill({json:user});});
   try {

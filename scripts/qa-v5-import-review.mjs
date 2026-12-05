@@ -11,8 +11,8 @@ await mkdir(evidence, { recursive: true });
 const source = `
 import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
 import {ThemeProvider,createTheme,CssBaseline} from '@mui/material';
-import {ImportReview} from './src/pages/settings/DataImportReview.jsx';
-import {updateImportDecision,toggleImportExclusion} from './src/services/importCorrections.js';
+import {ImportReview} from './src/presentation/pages/settings/DataImportReview.jsx';
+import {updateImportDecision,toggleImportExclusion} from './src/domain/policy/importCorrections.js';
 const members=Array.from({length:1140},(_,i)=>({rowNumber:i+2,status:'ERROR',issues:['País desconocido; revisar el código ISO.'],diagnostics:[{field:'pais',code:'INVALID_COUNTRY_CODE',message:'País no reconocido',dependencyType:'NONE'}],data:{empresa_codigo:i<300?'vip-center-fit':'empresa-qa-'+(i%6),sede_codigo:'sede-central',nombres:'Persona sintética '+i,pais:'Perú',numero_documento:String(i).padStart(8,'0')}}));
 const waiting=Array.from({length:150},(_,i)=>({rowNumber:i+2,status:'PENDING_APPROVAL',issues:['Espera aprobación empresarial.'],diagnostics:[{field:'empresa_codigo',code:'COMPANY_APPROVAL_REQUIRED',message:'Espera aprobación empresarial.',dependencyType:'COMPANY_APPROVAL'}],data:{empresa_codigo:'empresa-qa-'+(i%6),nombre:'Registro sintético'}}));
 const preview={totalRecords:1290,sheetSummaries:[{sheetName:'MIEMBROS',totalRows:1140},{sheetName:'EMPRESAS',totalRows:150}],sampleRowsBySheet:{MIEMBROS:members,EMPRESAS:waiting},batches:[{companyCode:'empresa-qa-0',status:'PENDING_APPROVAL',totalRows:150,pendingRows:150}]};

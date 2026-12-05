@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reportQuery, REPORT_METRICS, getReportApi } from '../src/api/reportsApi.js';
+import { reportQuery, REPORT_METRICS, getReportApi } from '../src/data/remote/reportsApi.js';
 
 test('reportQuery uses the same checked metrics for screen and export', () => {
   const selected = ['attendance', 'lowStock'];

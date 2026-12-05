@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { SourceTextModule, SyntheticModule } from 'node:vm';
 const { createTheme } = createRequire(import.meta.url)('@mui/material/styles');
 test('vistas operativas heredan paleta, tipografía y accesibilidad del tema seleccionado', async () => {
- const module = new SourceTextModule(await readFile(new URL('../src/theme/operationalTheme.js', import.meta.url),'utf8'));
+ const module = new SourceTextModule(await readFile(new URL('../src/presentation/theme/operationalTheme.js', import.meta.url),'utf8'));
  await module.link(() => new SyntheticModule(['createTheme'],function(){ this.setExport('createTheme',createTheme); }));
  await module.evaluate();
  assert.equal(typeof module.namespace.operationalTheme,'function','debe extender el tema padre en vez de fijar una paleta');

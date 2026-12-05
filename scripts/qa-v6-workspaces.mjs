@@ -79,7 +79,7 @@ try {
       await page.waitForFunction(()=>document.body.textContent.includes('Colaborador B Sintético'));
       assert.ok(calls.some(call=>call.path.endsWith('/accounts')&&call.query.organizationId===orgB&&call.query.branchId===branchB));
       await geometry(page);await page.screenshot({path:resolve(evidence,'personal-'+width+'.png'),fullPage:true});
-      await page.getByRole('button',{name:'Centro de espacios',exact:true}).click();
+      await page.getByRole('button',{name:'Volver a módulos',exact:true}).click();
       await page.getByRole('heading',{name:'Accesos recientes',exact:true}).waitFor();
       await page.getByRole('button',{name:'Abrir espacio Empresas y sedes',exact:true}).click();
       await page.waitForURL('**/empresas');
@@ -88,7 +88,7 @@ try {
       await page.getByText('Sede A Norte',{exact:true}).last().waitFor();
       assert.equal(await page.getByText('Sede B Centro',{exact:true}).count(),0);
       await geometry(page);await page.screenshot({path:resolve(evidence,'sedes-'+width+'.png'),fullPage:true});
-      await page.getByRole('button',{name:'Centro de espacios',exact:true}).click();
+      await page.getByRole('button',{name:'Volver a módulos',exact:true}).click();
       await page.getByRole('button',{name:'Abrir espacio Afiliaciones B2B',exact:true}).click();
       await page.getByRole('button',{name:/^Revisar solicitud de Gimnasio sintético/}).click();
       const dialog=page.getByRole('dialog',{name:'Revisar solicitud de afiliación',exact:false});await dialog.waitFor();await assertReviewHeading(dialog);

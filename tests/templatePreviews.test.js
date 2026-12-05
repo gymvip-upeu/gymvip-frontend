@@ -14,12 +14,14 @@ async function catalog() {
     } },
     window: { dispatchEvent: () => { events++; } }, Event: class { constructor(type) { this.type = type; } },
   });
-  const communications = new SourceTextModule(await readFile(new URL('../src/services/whatsappCommunications.js', import.meta.url), 'utf8'));
+  const communications = new SourceTextModule(await readFile(new URL('../src/domain/model/communications.js', import.meta.url), 'utf8'));
   await communications.link(() => new SyntheticModule(['getCommunicationsApi'], function () { this.setExport('getCommunicationsApi', () => {}); }));
-  const previews = new SourceTextModule(await readFile(new URL('../src/services/templatePreviews.js', import.meta.url), 'utf8'));
-  await previews.link(() => communications);
+  const drafts = new SourceTextModule(await readFile(new URL('../src/data/local/templateDrafts.js', import.meta.url), 'utf8'));
+  await drafts.link(() => communications);
+  const previews = new SourceTextModule(await readFile(new URL('../src/data/local/templatePreviews.js', import.meta.url), 'utf8'));
+  await previews.link(specifier => specifier === './templateDrafts.js' ? drafts : communications);
   await previews.evaluate();
-  return { previews: previews.namespace, communications: communications.namespace, values, failWrites: () => { failWrites = true; }, events: () => events };
+  return { previews: previews.namespace, communications: { ...communications.namespace, ...drafts.namespace }, values, failWrites: () => { failWrites = true; }, events: () => events };
 }
 
 test('Guardar un borrador no cambia la vista previa aprobada; aprobar sí la actualiza y persiste', async () => {

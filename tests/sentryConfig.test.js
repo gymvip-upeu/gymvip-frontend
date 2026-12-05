@@ -6,7 +6,7 @@ import {
   clearSentryUser,
   addSentryBreadcrumb,
   triggerSentryTestVerification,
-} from '../src/config/sentry.js';
+} from '../src/data/telemetry/sentry.js';
 
 test('Sentry: DSN por defecto apunta al proyecto oficial de GYM VIP', () => {
   assert.ok(DEFAULT_SENTRY_DSN.includes('o4512046118797312'));

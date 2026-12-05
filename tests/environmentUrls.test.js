@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createContext, SourceTextModule } from 'node:vm';
-import * as environment from '../src/config/environment.js';
+import * as environment from '../src/data/config/environment.js';
 
 const loopbackHttp = ['http://localhost:8081', 'http://127.0.0.1:8081', 'http://127.42.0.1:8081', 'http://[::1]:8081'];
 const remoteHttp = ['http://api.example.test', 'http://localhost.example.test', 'http://192.168.1.5:8081', 'http://0.0.0.0:8081', 'http://[::]:8081'];
@@ -16,7 +16,7 @@ const invalidAddresses = [
 ];
 
 async function configured(env = {}) {
- const module = new SourceTextModule(await readFile(new URL('../src/config/environment.js', import.meta.url), 'utf8'), {
+ const module = new SourceTextModule(await readFile(new URL('../src/data/config/environment.js', import.meta.url), 'utf8'), {
   context: createContext({ URL, process: { env: { NODE_ENV: 'development' } } }),
   initializeImportMeta(meta) { meta.env = env; },
  });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setOperationalRequestScope, scopeOperationalRequest, assertOperationalRequestCurrent } from '../src/security/operationalRequestScope.js';
+import { setOperationalRequestScope, scopeOperationalRequest, assertOperationalRequestCurrent } from '../src/data/session/operationalRequestScope.js';
 
 test('peticiones legacy GET y POST llevan contexto seleccionado y conservan filtros', () => {
   const clear = setOperationalRequestScope('sesion-a', { organizationId: 'empresa-a', branchId: 'sede-a' });
@@ -24,6 +24,23 @@ test('contexto nunca se aplica a rutas públicas, de plataforma, identidad o aut
       assert.equal(scopeOperationalRequest(endpoint, 'sesion-a').endpoint, endpoint);
     }
   } finally { clear(); }
+});
+
+test('tarifario operativo usa la empresa vigente y descarta una respuesta de la anterior', () => {
+  const token = 'sesion-operativa';
+  const clearA = setOperationalRequestScope(token, { organizationId:'empresa-a', branchId:'sede-a' });
+  const first = scopeOperationalRequest('/api/v1/plans?status=ACTIVO', token);
+  assert.equal(first.endpoint, '/api/v1/plans?status=ACTIVO&organizationId=empresa-a');
+  const clearB = setOperationalRequestScope(token, { organizationId:'empresa-b', branchId:'sede-b' });
+  try {
+    assert.throws(() => assertOperationalRequestCurrent(first), { name:'AbortError' });
+    assert.equal(scopeOperationalRequest('/api/v1/plans?organizationId=empresa-a&branchId=sede-a', token).endpoint,
+      '/api/v1/plans?organizationId=empresa-b');
+    assert.equal(scopeOperationalRequest('/api/v1/platform/plans', token).endpoint, '/api/v1/platform/plans');
+  } finally {
+    clearA();
+    clearB();
+  }
 });
 
 test('respuesta tardía, token anterior y limpieza vieja no contaminan la nueva empresa', () => {

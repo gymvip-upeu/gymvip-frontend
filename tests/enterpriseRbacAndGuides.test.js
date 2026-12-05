@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasPermission, hasAnyPermission, resolveEffectivePermissions } from '../src/security/permissionsService.js';
-import { STAFF_ROLES, validateStaffCreation } from '../src/validators/staffValidator.js';
+import { hasPermission, hasAnyPermission, resolveEffectivePermissions } from '../src/domain/policy/permissionsService.js';
+import { STAFF_ROLES, validateStaffCreation } from '../src/domain/model/validation/staffValidator.js';
 
 test('RBAC: ADMIN y SUPER_ADMIN poseen permisos de plataforma y personal', () => {
   const superAdmin = { roles: ['SUPER_ADMIN'] };
