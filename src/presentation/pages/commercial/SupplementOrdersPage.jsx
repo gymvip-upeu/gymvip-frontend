@@ -12,6 +12,8 @@ import { Button } from '../../components/common/Button.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import { VipTabBar } from '../../components/common/VipTabBar.jsx';
 import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
+import { hasPermission, normalizeRoleCode } from '../../../domain/policy/permissionsService.js';
+import SupplementPosDialog from './SupplementPosDialog.jsx';
 
 const QUEUE_TABS = [
   { id: 'PENDIENTE_PAGO', label: 'Efectivo pendiente', icon: 'clock' },
@@ -24,8 +26,13 @@ const QUEUE_TABS = [
 export default function SupplementOrdersPage({ scope = {} }) {
   const { listAdminOrdersApi, getAdminOrderApi, getAdminOrderPaymentLinkApi, approveOrderPaymentApi, rejectOrderPaymentApi, markOrderReadyForPickupApi, inspectPickupTokenApi, deliverOrderByTokenApi, cleanupExpiredReservationsApi } = useApplicationServices().supplementOrder;
 
-  const { token, isBusinessExecutive, isRecepcion } = useAuth();
+  const { token, user, isBusinessExecutive, isRecepcion } = useAuth();
   const isExecutive = isBusinessExecutive();
+  const posRoles = (user?.roles || []).map(normalizeRoleCode);
+  const canCreatePos = hasPermission(user, 'orders.dispatch') && hasPermission(user, 'payments.create') &&
+    posRoles.some(role => ['ADMIN', 'ADMIN_EMPRESA', 'GERENTE', 'GERENTE_GENERAL', 'GERENTE_SEDE', 'RECEPCION', 'CAJERO'].includes(role)) &&
+    !posRoles.some(role => ['SUPER_ADMIN', 'SOPORTE_PLATAFORMA'].includes(role));
+  const [posOpen, setPosOpen] = useState(false);
 
   const [activeTab, setActiveTab] = useState('PENDIENTE_PAGO');
   const [scannerMode, setScannerMode] = useState(false);
@@ -231,6 +238,9 @@ export default function SupplementOrdersPage({ scope = {} }) {
         </p>
 
         <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+          {canCreatePos && <Button onClick={() => setPosOpen(true)} disabled={!scope.branchId || actionLoading}>
+            <Icon name="plus" size={15} /><span>Venta de mostrador</span>
+          </Button>}
           <Button
             variant={scannerMode ? 'primary' : 'secondary'}
             onClick={() => {
@@ -255,6 +265,14 @@ export default function SupplementOrdersPage({ scope = {} }) {
           </Button>
         </div>
       </div>
+
+      {canCreatePos && !scope.branchId && <Alert variant="info" message="Selecciona una sede para registrar una venta de mostrador." />}
+      {canCreatePos && <SupplementPosDialog open={posOpen && Boolean(scope.branchId)} scope={scope} onClose={() => setPosOpen(false)} onCreated={order => {
+        setPosOpen(false);
+        setActiveTab(QUEUE_TABS.some(tab => tab.id === order.orderStatus) ? order.orderStatus : 'TODOS');
+        setNotice(`Pedido ${order.orderNumber || ''} registrado. El pago se confirma por separado en su bandeja.`);
+        setReloadKey(value => value + 1);
+      }} />}
 
       {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
       {error && <Alert variant="danger" message={error} onClose={() => setError('')} />}
