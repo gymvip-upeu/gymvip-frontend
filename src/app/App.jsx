@@ -43,8 +43,8 @@ function ApplicationContent() {
   if (['/activar-cuenta', '/restablecer-contrasena'].includes(window.location.pathname)) {
     return (
       <MuiThemeProvider theme={gymVipMuiTheme}>
-        <BrowserPrivacy />
         <AccountActivationPage recovery={window.location.pathname === '/restablecer-contrasena'} />
+        <BrowserPrivacy />
       </MuiThemeProvider>
     );
   }
