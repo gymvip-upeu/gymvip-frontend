@@ -35,7 +35,7 @@ try {
       if (request.method() !== 'GET') mutations.push(path);
       if (path.endsWith('/auth/me')) body = user;
       else if (path.endsWith('/preferences')) body = {};
-      else if (path.endsWith('/platform/licenses')) body = [{ id: 'license', organizationId, organizationName: 'Empresa QA', status: 'ACTIVA', planCode: 'PRO' }];
+      else if (path.endsWith('/platform/licenses')) body = [{ id: 'license', organizationId, organizationName: 'Empresa QA', organizationStatus: 'ACTIVO', status: 'ACTIVA', planCode: 'PRO' }];
       else if (path.endsWith('/branches')) body = [{ id: branchId, organizationId, name: 'Sede QA', status: 'ACTIVO' }];
       else if (path.endsWith('/rbac/roles') || path.endsWith('/rbac/assignable-roles')) body = roles;
       else if (path.endsWith('/accounts')) body = [...staff, { id: user.id, email: 'previous-operator@example.test', firstName: 'Mi cuenta', roles: user.roles, status: 'ACTIVO' }];
