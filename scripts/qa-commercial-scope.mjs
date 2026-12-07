@@ -39,6 +39,7 @@ try {
     let holdPath = null, releaseHeld, heldStarted;
     let orderMode = 'normal';
     let rejectPlans = true;
+    let transferDecided = false;
     let linkStatus = 'UNLINKED';
     const importLinkPath = '/api/v1/data-import/batches/batch-qa/companies/company-qa/link';
     const pendingCompany = { companyCode: 'company-qa', status: 'PENDING_APPROVAL', pendingRows: 2 };
@@ -59,6 +60,11 @@ try {
       else if (url.pathname.endsWith('/preferences')) body = {};
       else if (url.pathname.endsWith('/platform/licenses')) body = [companyA, companyB].map((id, index) => ({ id, organizationId: id, organizationName: `Empresa ${index ? 'B' : 'A'} QA`, status: 'ACTIVA', planCode: 'PRO', taxId: index ? '20999000022' : '20999000011' }));
       else if (url.pathname.endsWith('/platform/plans')) body = ['STARTER','PRO','ENTERPRISE'].map((code,i) => ({ id:code, code, name:`Plan ${code}`, monthlyFeePen:(i+1)*100, maxBranches:i+1, maxUsers:(i+1)*10, transactionCommissionPct:0.03 }));
+      else if (url.pathname === '/api/v1/membership-transfers') body = [{ id:'transfer-qa', memberName:'Socio Traslado QA', planName:'Plan QA', originBranchName:'Centro B QA', destinationBranchName:'Nueva sede QA', status:transferDecided?'APROBADA':'PENDIENTE', decisionReason:'Solicitud revisada' }];
+      else if (url.pathname === '/api/v1/membership-transfers/transfer-qa/decision') {
+        transferDecided = true;
+        body = { id:'transfer-qa', status:'APROBADA' };
+      }
       else if (url.pathname.endsWith('/branches')) {
         if (url.pathname.includes('/platform/organizations/')) body = branches.filter(item => url.pathname.includes(item.organizationId));
         else if (!org) { status = 403; body = { message: 'Selecciona una empresa para consultar sus sedes.' }; }
@@ -309,6 +315,23 @@ try {
       assert.ok(planRequests.length >= 2);
       assert.equal(calls.slice(retryStart).filter(call => call.path === '/api/v1/plans').length, 1);
       assert.ok(planRequests.every(call => call.query.organizationId === companyB && !call.query.branchId));
+      await page.getByRole('rowheader', { name:/Socio Traslado QA/ }).waitFor();
+      await page.getByRole('button', { name:'Aprobar', exact:true }).click();
+      const transferDialog = page.getByRole('dialog', { name:'Aprobar traslado', exact:true });
+      await transferDialog.waitFor();
+      assert.ok(await transferDialog.getByRole('button', { name:'Confirmar decisión' }).isDisabled());
+      await transferDialog.getByRole('textbox', { name:'Motivo de la decisión' }).fill('Solicitud revisada');
+      await transferDialog.getByRole('button', { name:'Cancelar', exact:true }).click();
+      assert.equal(calls.filter(call => call.path.endsWith('/transfer-qa/decision')).length, 0);
+      await page.getByRole('button', { name:'Aprobar', exact:true }).click();
+      await transferDialog.getByRole('textbox', { name:'Motivo de la decisión' }).fill('Solicitud revisada');
+      await transferDialog.getByRole('button', { name:'Confirmar decisión' }).click();
+      await transferDialog.waitFor({ state:'hidden' });
+      await page.getByRole('cell', { name:'Aprobada', exact:true }).waitFor();
+      const transferCall = calls.find(call => call.path.endsWith('/transfer-qa/decision'));
+      assert.equal(transferCall.query.organizationId, companyB);
+      assert.equal(calls.filter(call => call.path.endsWith('/transfer-qa/decision')).length, 1);
+      await capture(page, 'transfer-' + width);
       await page.goto(base + '/plataforma/licencias', { waitUntil:'domcontentloaded' });
       await page.getByRole('heading',{name:'Licencias SaaS y comisiones',exact:true}).waitFor();
       await page.getByRole('heading',{name:'Licencias por empresa',exact:true}).waitFor();

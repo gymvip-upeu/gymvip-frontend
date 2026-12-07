@@ -33,6 +33,20 @@ function branchManagerPath(branchId, organizationId) {
 }
 export const readBranchManager = (branchId, organizationId, token, signal) => read(branchManagerPath(branchId, organizationId), { signal }, token, 'No se pudo consultar el gerente de la sede.');
 export const assignBranchManager = (branchId, organizationId, payload, token, signal) => read(branchManagerPath(branchId, organizationId), { method: 'PUT', body: JSON.stringify(payload), signal }, token, 'No se pudo guardar el gerente de la sede.');
+export const listMembershipTransfers = (scope, token, signal) => read('/api/v1/membership-transfers' + scopeQuery(scope), { signal }, token, 'No se pudieron consultar los traslados.', { array: true });
+const transferPolicyPath = (id, organizationId) => '/api/v1/plans/' + encodeURIComponent(id) + '/transfer-policy' + scopeQuery({ organizationId });
+export const readPlanTransferPolicy = (id, organizationId, token, signal) => read(transferPolicyPath(id, organizationId), { signal }, token, 'No se pudo consultar la política de traslado.');
+export async function updatePlanTransferPolicy(id, command, organizationId, token) {
+  const result = await read(transferPolicyPath(id, organizationId), { method: 'PATCH', body: JSON.stringify(command) }, token, 'Actualiza la política antes de volver a guardar.');
+  if (result.allowed !== command.allowed || !Number.isInteger(result.revision) || result.revision <= command.expectedRevision) throw new Error('No se confirmó el cambio. Actualiza la política antes de reintentar.');
+  return result;
+}
+export async function decideMembershipTransfer(id, command, scope, token) {
+  const result = await read('/api/v1/membership-transfers/' + encodeURIComponent(id) + '/decision' + scopeQuery(scope),
+    { method: 'POST', body: JSON.stringify(command) }, token, 'No se pudo confirmar la decisión. Actualiza el listado antes de reintentar.');
+  if (result.id !== id || result.status !== command.status) throw new Error('Actualiza los traslados para confirmar el resultado de la operación.');
+  return result;
+}
 export const listFinancialBreakdown = (token, scope = {}, signal) => read('/api/v1/organization/financials' + (scopeQuery(scope) || '?'), { signal }, token, 'No se pudo consultar el desglose financiero.');
 export const listReminderCommunications = (token, signal) => read('/api/v1/reminders/communications', { signal }, token, 'No se pudo consultar el estado de los recordatorios.', { array: true });
 export const getSystemHealth = (token, signal) => read('/api/v1/system/status', { signal }, token, 'Consulta de salud fallida');

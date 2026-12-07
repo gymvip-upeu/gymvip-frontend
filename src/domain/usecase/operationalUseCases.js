@@ -27,6 +27,20 @@ export function createOperationalUseCases(repository) {
     updateEnterpriseBranch,
     readBranchManager: (...args) => repository.readBranchManager(...args),
     assignBranchManager: (...args) => repository.assignBranchManager(...args),
+    listMembershipTransfers: (...args) => repository.listMembershipTransfers(...args),
+    readPlanTransferPolicy: (...args) => repository.readPlanTransferPolicy(...args),
+    updatePlanTransferPolicy: (id, body, organizationId, token) => {
+      if (typeof body?.allowed !== 'boolean' || !Number.isInteger(body.expectedRevision) || body.expectedRevision < 0
+          || !body.reason?.trim() || body.reason.length > 500) throw new Error('Indica la política y un motivo de hasta 500 caracteres.');
+      return repository.updatePlanTransferPolicy(id, { ...body, reason: body.reason.trim() }, organizationId, token);
+    },
+    decideMembershipTransfer: (id, command, scope, token) => {
+      if (!id || !['APROBADA', 'RECHAZADA'].includes(command?.status) || !command?.reason?.trim()
+          || command.reason.trim().length > 500) {
+        throw new Error('Indica la decisión y un motivo de hasta 500 caracteres.');
+      }
+      return repository.decideMembershipTransfer(id, { ...command, reason: command.reason.trim() }, scope, token);
+    },
     listFinancialBreakdown: (...args) => repository.listFinancialBreakdown(...args),
     listReminderCommunications: (...args) => repository.listReminderCommunications(...args),
     getSystemHealth: (...args) => repository.getSystemHealth(...args),

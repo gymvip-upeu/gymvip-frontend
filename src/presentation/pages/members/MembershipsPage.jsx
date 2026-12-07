@@ -14,6 +14,8 @@ import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import MembershipCalendar from '../../components/common/MembershipCalendar.jsx';
+import MembershipTransfersPanel from './MembershipTransfersPanel.jsx';
+import { hasPermission, normalizeRoleCode } from '../../../domain/policy/permissionsService.js';
 import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
 
 const dateLabel = (value) => {
@@ -35,7 +37,7 @@ const methodLabel = (value) =>
     CULQI: 'CulqiLink',
   }[value] || value);
 
-export default function MembershipsPage({ onNavigate: _onNavigate }) {
+export default function MembershipsPage({ onNavigate: _onNavigate, scope = {} }) {
   const { readPendingSale, savePendingSale, removeTabSetting } = useApplicationServices().uiPreferences;
 
   const { listPlansApi } = useApplicationServices().plan;
@@ -260,6 +262,7 @@ export default function MembershipsPage({ onNavigate: _onNavigate }) {
 
   return (
     <div className="memberships-page" style={{ maxWidth: '1120px', margin: '0 auto' }}>
+      <TransferWorkspace scope={scope} />
       <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>
           Contrate o renueve membresías con cobro presencial en caja, comprobante interno e idempotencia.
@@ -729,4 +732,13 @@ export default function MembershipsPage({ onNavigate: _onNavigate }) {
       )}
     </div>
   );
+}
+
+function TransferWorkspace({ scope }) {
+  const { user, token } = useAuth();
+  const roles = (user?.roles || []).map(normalizeRoleCode);
+  const allowed = roles.some(role => ['SUPER_ADMIN', 'ADMIN_EMPRESA', 'ADMIN', 'GERENTE_GENERAL', 'GERENTE', 'GERENTE_SEDE'].includes(role))
+    && hasPermission(user, 'memberships.renew');
+  if (!allowed || roles.includes('SUPER_ADMIN') && !scope.organizationId) return null;
+  return <MembershipTransfersPanel key={JSON.stringify([token, scope.organizationId, scope.branchId])} scope={scope} />;
 }
