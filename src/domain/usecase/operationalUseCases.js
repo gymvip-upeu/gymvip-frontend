@@ -5,6 +5,7 @@ export function createOperationalUseCases(repository) {
 
   async function createEnterpriseBranch(payload, token, organizationId) {
     if (['name','city','district','address'].some(key => !String(payload?.[key] || '').trim())) throw new Error('Complete los campos obligatorios de la sede.');
+    if (payload.capacity != null && (!Number.isInteger(payload.capacity) || payload.capacity < 1 || payload.capacity > 100000)) throw new Error('El aforo debe ser un entero entre 1 y 100 000 personas.');
     return repository.createEnterpriseBranch(payload, token, organizationId);
   }
   async function updateEnterpriseBranch(branch, action, token, organizationId) {
