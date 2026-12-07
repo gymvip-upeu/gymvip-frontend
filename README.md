@@ -124,3 +124,7 @@ La documentación canónica está en `../documentos/` del workspace GYMVIP. Esos
 - [Evidencias QA](../documentos/EVIDENCIAS_QA_SEGURIDAD.md).
 
 Trabajar en `Desarrollo-de-gym-multiempresa` y presentar PR hacia `develop` con CI del SHA pertinente. Cada commit tiene un propósito y usa el prefijo `feature -`, `fix -` o `docs -`, con un máximo de 20 caracteres para el mensaje completo.
+
+## Privacidad del navegador
+
+La primera visita permite seguir usando el portal mientras muestra una franja inferior de hasta un cuarto de la pantalla. Configurar abre las preferencias detalladas. Aceptar o rechazar conserva la decisión por versión. Escape descarta cambios pendientes y devuelve el foco al botón que abrió la configuración. El permiso de notificaciones se solicita desde las preferencias y la telemetría se activa por consentimiento expreso.
