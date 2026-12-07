@@ -6,7 +6,7 @@ import { createApplication } from '../di/createApplication.js';
 import { ApplicationProvider } from '../presentation/contexts/ApplicationContext.jsx';
 import React, { useMemo } from 'react';
 import { ThemeProvider as MuiThemeProvider, CssBaseline } from '@mui/material';
-import { AuthProvider } from '../presentation/contexts/AuthContext.jsx';
+import { AuthProvider, useAuth } from '../presentation/contexts/AuthContext.jsx';
 import { PreferencesProvider } from '../presentation/contexts/PreferencesContext.jsx';
 import { ThemeProvider, useThemePreferences } from '../presentation/contexts/ThemeContext.jsx';
 import { NotificationProvider } from '../presentation/contexts/NotificationContext.jsx';
@@ -17,6 +17,7 @@ import AccountActivationPage from '../presentation/pages/auth/AccountActivationP
 import gymVipMuiTheme, { createGymVipMuiTheme } from '../presentation/theme/gymVipMuiTheme.js';
 
 function ThemedWorkspaceShell() {
+  const { user } = useAuth();
   const { effectiveTheme, preferences } = useThemePreferences();
   const muiTheme = useMemo(
     () => createGymVipMuiTheme(effectiveTheme, preferences?.contrast || 'normal'),
@@ -28,7 +29,7 @@ function ThemedWorkspaceShell() {
       <CssBaseline />
       <NotificationProvider>
         <AppRoutes />
-        <BrowserPrivacy />
+        <BrowserPrivacy floating={!user} />
       </NotificationProvider>
     </MuiThemeProvider>
   );

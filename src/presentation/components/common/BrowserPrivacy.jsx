@@ -4,7 +4,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import { CONSENT_EVENT } from '../../../domain/model/browserConsent.js';
 
 
-export default function BrowserPrivacy() {
+export default function BrowserPrivacy({ floating = true }) {
   const { readBrowserConsent, saveBrowserConsent, requestBrowserNotifications } = useApplicationServices().browser;
   const { syncSentryConsent } = useApplicationServices().telemetry;
 
@@ -18,17 +18,17 @@ export default function BrowserPrivacy() {
 
   useEffect(() => {
     if (focusAfterSave.current && consent && !open) {
-      reopen.current?.focus({ preventScroll: true });
+      reopen.current?.focus({ preventScroll: floating });
       focusAfterSave.current = false;
     }
-  }, [consent, open]);
+  }, [consent, open, floating]);
 
   const showSettings = () => {
     setTelemetry(consent?.telemetry || false);
     setOpen(true);
   };
   const restoreFocus = () => {
-    (consent ? reopen : configure).current?.focus({ preventScroll: true });
+    (consent ? reopen : configure).current?.focus({ preventScroll: floating });
   };
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function BrowserPrivacy() {
             <Button ref={configure} variant="outlined" onClick={showSettings}>Configurar</Button>
           </Stack>
         </Stack>
-      </Box> : <Box component="footer" aria-label="Preferencias de privacidad" sx={{ position: 'fixed', bottom: 'max(8px, env(safe-area-inset-bottom))', right: 12, zIndex: 1200, display: 'flex', justifyContent: 'flex-end' }}>
+      </Box> : <Box component="footer" aria-label="Preferencias de privacidad" sx={{ position: floating ? 'fixed' : 'relative', bottom: floating ? 'max(8px, env(safe-area-inset-bottom))' : undefined, right: floating ? 12 : undefined, mx: floating ? 0 : 1.5, my: floating ? 0 : 1, zIndex: 1200, display: 'flex', justifyContent: 'flex-end' }}>
         <Button ref={reopen} size="small" variant="outlined" sx={{ bgcolor: 'background.paper' }} onClick={showSettings}>Privacidad y permisos</Button>
       </Box>}
       <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ transition: { onExited: restoreFocus } }} maxWidth="sm" fullWidth aria-labelledby="browser-privacy-title">
