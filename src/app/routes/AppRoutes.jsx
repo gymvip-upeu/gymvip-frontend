@@ -222,7 +222,7 @@ export function AppRoutes() {
             {currentView === 'supplements' && <SupplementsPage scope={activeScope} onBranchChange={updateOperationalBranch} />}
             {currentView === 'supplementOrders' && <SupplementOrdersPage scope={activeScope} />}
             {currentView === 'promotions' && <PromotionsPage />}
-            {currentView === 'memberships' && <MembershipsPage onNavigate={handleNavigate} />}
+            {currentView === 'memberships' && <MembershipsPage scope={activeScope} onNavigate={handleNavigate} />}
             {currentView === 'reminders' && <ReminderConfigPage />}
             {currentView === 'faq' && <FaqPage />}
             {currentView === 'facilities' && <FacilitiesPage />}

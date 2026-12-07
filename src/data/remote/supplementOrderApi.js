@@ -4,6 +4,19 @@
 
 import { httpClient } from './httpClient.js';
 
+export async function createPosOrderApi(payload, scope, token = null) {
+  if (!scope?.branchId) throw Object.assign(new Error('Selecciona una sede para registrar la venta.'), { status: 400 });
+  const query = new URLSearchParams({ ...(scope.organizationId ? { organizationId: scope.organizationId } : {}), branchId: scope.branchId });
+  const response = await httpClient(`/api/v1/admin/orders/pos?${query}`, { method: 'POST', body: JSON.stringify(payload) }, token);
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw Object.assign(new Error(result?.message || 'No se pudo registrar la venta de mostrador.'), { status: response.status });
+  if (typeof result?.id !== 'string' || !result.id || result.clientId !== payload.clientId || !Array.isArray(result.items) ||
+      result.paymentMethod !== 'EFECTIVO_MOSTRADOR' || result.paymentEnvironment !== 'SANDBOX' || !Number.isFinite(Number(result.totalPen))) {
+    throw Object.assign(new Error('No se pudo confirmar el pedido. Recupera la misma solicitud antes de crear otra venta.'), { status: 502 });
+  }
+  return result;
+}
+
 export async function listAdminOrdersApi(statusOrParams = '', token = null, signal) {
   const params = new URLSearchParams();
   if (typeof statusOrParams === 'string') {

@@ -35,7 +35,7 @@ try {
           if (request.method() === 'POST') {
             const data = request.postDataJSON();
             calls.push(data);
-            body = { ...data, id:'sede-qa', code:'sede-generada', status:'ACTIVO' };
+            body = { ...data, id:'sede-qa', code:data.code?.trim().toLowerCase(), status:'ACTIVO' };
             rows.push(body);
             status = 201;
           } else body = rows;
@@ -72,14 +72,42 @@ try {
       await page.goto(new URL('/empresas',base).href);
       await page.getByRole('button',{name:'Rechazar opcionales',exact:true}).click();
       await page.getByRole('button',{name:'Nueva Sede',exact:true}).click();
-      assert.equal(await page.getByLabel('Código externo (opcional)').inputValue(),'');
+      assert.equal(await page.getByRole('textbox',{name:'Código de sede',exact:true}).count(),1);
+      const assignedCode = await page.getByRole('textbox',{name:'Código de sede',exact:true}).inputValue();
+      assert.match(assignedCode,/^se-[2-9a-hj-np-z]{6}$/);
+      assert.equal(await page.getByRole('textbox',{name:'Código de sede',exact:true}).getAttribute('readonly'),'');
       await page.getByLabel('Nombre de sede').fill('Sede QA');
-      await page.getByLabel('Distrito').fill('Lima');
+      const choose = async (label,value) => {
+        await page.getByRole('combobox',{name:label,exact:true}).click();
+        await page.getByRole('option',{name:value,exact:true}).click();
+      };
+      await choose('Departamento','Lima');
+      await choose('Ciudad / provincia','Lima');
+      await choose('Distrito','Los Olivos');
+      await choose('Días de atención','Lunes a sábado');
+      await choose('Apertura','06:00');
+      await choose('Cierre','22:00');
       await page.getByLabel('Dirección').fill('Dirección QA');
+      const capacity = page.getByRole('textbox',{name:'Aforo máximo',exact:true});
+      await capacity.fill('2e3');
+      assert.equal(await capacity.inputValue(),'150');
+      await capacity.fill('0');
       await page.getByRole('button',{name:'Crear Sede',exact:true}).click();
-      await page.getByText(/registrada con código sede-generada/).waitFor();
+      await page.getByText('El aforo debe ser un número entero entre 1 y 100 000 personas.',{exact:true}).waitFor();
+      assert.equal(calls.length,0);
+      await capacity.fill('250');
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.evaluate(()=>Promise.all(document.getAnimations().filter(animation=>animation.effect?.getTiming().iterations!==Infinity).map(animation=>animation.finished.catch(()=>{}))));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:`${output}/branch-form-${width}.png`,fullPage:true});
+      await page.getByRole('button',{name:'Crear Sede',exact:true}).click();
+      await page.getByText(`Sede «Sede QA» registrada con código ${assignedCode}. Puedes publicarla después de revisar sus datos.`,{exact:true}).waitFor();
       assert.equal(calls[0].organizationId,organizationId);
-      assert.equal('code' in calls[0],false);
+      assert.equal(calls[0].code,assignedCode);
+      assert.equal(calls[0].capacity,250);
+      assert.equal(calls[0].city,'Lima');
+      assert.equal(calls[0].district,'Los Olivos');
+      assert.equal(calls[0].scheduleSummary,'Lun–Sáb 06:00–22:00');
 
       await page.getByRole('button',{name:'Gerente de Central QA',exact:true}).click();
       const managerDialog = page.getByRole('dialog',{name:'Gerente de sede',exact:true});

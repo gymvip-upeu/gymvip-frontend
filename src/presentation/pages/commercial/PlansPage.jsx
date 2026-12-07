@@ -12,6 +12,7 @@ import { Button } from '../../components/common/Button.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState.jsx';
 import PlanModal from '../../components/modals/PlanModal.jsx';
+import PlanTransferPolicy from './PlanTransferPolicy.jsx';
 import { hasPermission, isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
 
 export default function PlansPage({ scope, onNavigate }) {
@@ -213,6 +214,7 @@ export default function PlansPage({ scope, onNavigate }) {
                       <td style={{ textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', gap: '8px' }}>
                           <Button variant="secondary" onClick={() => handleEdit(p)} style={{ fontSize: '12px', minHeight: '30px' }}>Editar</Button>
+                          <PlanTransferPolicy key={token + ':' + organizationId + ':' + p.id} plan={p} organizationId={organizationId} />
                           <Button variant="secondary" onClick={() => setConfirmStatusPlan(p)} style={{ fontSize: '12px', minHeight: '30px', color: isActive ? 'var(--color-danger)' : 'var(--color-success)' }}>
                             {isActive ? 'Inactivar' : 'Activar'}
                           </Button>
@@ -315,6 +317,7 @@ export default function PlansPage({ scope, onNavigate }) {
                       <Icon name="edit" size={14} />
                       <span>Editar Tarifa</span>
                     </Button>
+                    <PlanTransferPolicy key={token + ':' + organizationId + ':' + p.id} plan={p} organizationId={organizationId} />
                     <Button
                       variant="secondary"
                       onClick={() => setConfirmStatusPlan(p)}

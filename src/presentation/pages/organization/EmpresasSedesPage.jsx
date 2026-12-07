@@ -15,6 +15,7 @@ import { Icon } from '../../components/common/Icons.jsx';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState.jsx';
 import PlatformCompaniesPanel from '../platform/PlatformCompaniesPanel.jsx';
 import BranchManagerDialog from './BranchManagerDialog.jsx';
+import BranchRegistrationForm from './BranchRegistrationForm.jsx';
 
 export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelector, onOpenCompany }) {
   const { listEnterpriseBranches, createEnterpriseBranch, updateEnterpriseBranch } = useApplicationServices().operational;
@@ -33,18 +34,6 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
   const [managerBranch, setManagerBranch] = useState(null);
   const managerContext = JSON.stringify([user?.id, token, organizationId, scope.branchId]);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    organizationId: '',
-    code: '',
-    name: '',
-    city: 'Lima',
-    district: '',
-    address: '',
-    phone: '',
-    scheduleSummary: '',
-    servicesSummary: '',
-    capacity: 150,
-  });
 
   const loadEnterprise = useCallback(async (signal) => {
     if (requiresCompany) { setBranches([]); setLoading(false); return; }
@@ -66,29 +55,15 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
     return () => controller.abort();
   }, [loadEnterprise]);
 
-  const handleCreateBranch = async (e) => {
-    e.preventDefault();
+  const handleCreateBranch = async (payload) => {
     if (requiresCompany || submitting || !canManage) return;
-    if (!form.name.trim() || !form.city.trim() || !form.district.trim() || !form.address.trim()) {
-      setError('Complete los campos obligatorios de la sede.');
-      return;
-    }
     setSubmitting(true);
     setError('');
     try {
-      const payload = {
-        ...form,
-        code: form.code.trim() || undefined,
-        organizationId: organizationId || undefined,
-        capacity: Math.max(1, Number(form.capacity) || 100),
-      };
-      const created = await createEnterpriseBranch(payload, token, organizationId);
-      setNotice(`Sede «${form.name}» registrada con código ${created.code}. Puedes publicarla después de revisar sus datos.`);
+      const created = await createEnterpriseBranch({ ...payload, organizationId:organizationId || undefined }, token, organizationId);
+      setNotice(`Sede «${payload.name}» registrada con código ${created.code}. Puedes publicarla después de revisar sus datos.`);
       setShowCreate(false);
-      setForm((prev) => ({ ...prev, code: '', name: '', district: '', address: '', phone: '' }));
       await loadEnterprise();
-    } catch (e) {
-      setError(e.message);
     } finally {
       setSubmitting(false);
     }
@@ -133,7 +108,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
           </Button>
           {canManage && (
             <Button variant="primary" disabled={submitting} onClick={() => setShowCreate((v) => !v)}>
-              <Icon name="plus" size={15} />
+              <Icon name={showCreate ? 'x-circle' : 'plus'} size={15} />
               <span>{showCreate ? 'Cancelar' : 'Nueva Sede'}</span>
             </Button>
           )}
@@ -143,46 +118,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
       {error && <Alert variant="danger" message={error} onClose={() => setError('')} />}
       {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
 
-      {showCreate && canManage && (
-        <form className="card" onSubmit={handleCreateBranch} style={{ padding: '20px', display: 'grid', gap: '14px' }}>
-          <h2 style={{ margin: 0, fontSize: '16px', color: 'var(--color-gold)' }}>Registrar Nueva Sede</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
-            <div>
-              <label className="form-label" htmlFor="branch-code">Código externo (opcional)</label>
-              <input id="branch-code" className="form-input" maxLength={60} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="Generado si se deja vacío" />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="branch-name">Nombre de sede *</label>
-              <input id="branch-name" className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Sede Lima Norte" required />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="branch-city">Ciudad *</label>
-              <input id="branch-city" className="form-input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="branch-district">Distrito *</label>
-              <input id="branch-district" className="form-input" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} placeholder="Los Olivos" required />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="branch-address">Dirección *</label>
-              <input id="branch-address" className="form-input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="branch-schedule">Horario de atención</label>
-              <input id="branch-schedule" className="form-input" value={form.scheduleSummary}
-                onChange={(e) => setForm({ ...form, scheduleSummary: e.target.value })} placeholder="Lun–Vie 06:00–22:00" />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="branch-capacity">Aforo máximo</label>
-              <input id="branch-capacity" type="number" min="1" className="form-input" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Math.max(1, Number(e.target.value) || 1) })} />
-            </div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-            <Button type="button" variant="secondary" onClick={() => setShowCreate(false)}>Cancelar</Button>
-            <Button type="submit" variant="primary" disabled={submitting}><Icon name="plus" size={15} />{submitting ? 'Guardando…' : 'Crear Sede'}</Button>
-          </div>
-        </form>
-      )}
+      {showCreate && canManage && <BranchRegistrationForm submitting={submitting} onSubmit={handleCreateBranch} onCancel={() => setShowCreate(false)} />}
 
       {loading ? (
         <div className="card" style={{ padding: '24px' }}><LoadingState message="Consultando empresas y sedes..." /></div>

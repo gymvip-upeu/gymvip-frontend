@@ -124,3 +124,18 @@ La documentación canónica está en `../documentos/` del workspace GYMVIP. Esos
 - [Evidencias QA](../documentos/EVIDENCIAS_QA_SEGURIDAD.md).
 
 Trabajar en `Desarrollo-de-gym-multiempresa` y presentar PR hacia `develop` con CI del SHA pertinente. Cada commit tiene un propósito y usa el prefijo `feature -`, `fix -` o `docs -`, con un máximo de 20 caracteres para el mensaje completo.
+
+## Privacidad del navegador
+
+La primera visita permite seguir usando el portal mientras muestra una franja inferior de hasta un cuarto de la pantalla. Configurar abre las preferencias detalladas. Aceptar o rechazar conserva la decisión por versión. Escape descarta cambios pendientes y devuelve el foco al botón que abrió la configuración. El permiso de notificaciones se solicita desde las preferencias y la telemetría se activa por consentimiento expreso.
+
+
+## Fase 0 · Sedes, personal y operación
+
+El alta de sede usa código corto visible y de solo lectura, departamento/provincia/distrito del catálogo INEI compartido con el portal, días y horas definidos y aforo entero con límites. La empresa y sede seleccionadas se conservan en cada operación. El alta de personal distingue empresa activa de licencia activa y explica activaciones pendientes o fallos de consulta antes de permitir el formulario.
+
+Traslados permite revisar solicitudes en el ámbito autorizado y configurar por plan una política versionada. Se conservan los alias históricos ADMIN/GERENTE; una respuesta incompleta no confirma el cambio. Solicitar un traslado no equivale a cambiar la sede preferida.
+
+La venta de mostrador sandbox conserva UUID y contenido de una solicitud incierta al recargar. Usa precios del servidor y crea efectivo pendiente, sin marcarlo como cobrado ni emitir CPE. SUPER_ADMIN no adquiere esta venta diaria por seleccionar empresa.
+
+Las pruebas de interfaz a 390/1440 abarcan empresa/sede, errores, sesión reemplazada, reintentos e idempotencia. El CI ejecuta los scripts versionados de estos recorridos y privacidad, además de contratos, lint, build y límites de capas. Consultar el resultado del SHA del PR; estos cambios no se declaran disponibles en producción hasta verificar el despliegue.

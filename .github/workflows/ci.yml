@@ -59,12 +59,16 @@ jobs:
           trap 'kill $preview_pid' EXIT
           node scripts/qa-role-relevance.mjs
           node scripts/qa-routing.mjs
+          node scripts/qa-browser-privacy.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-v4-integrations-import.mjs
           QA_BASE_URL=http://127.0.0.1:5175 QA_EVIDENCE_DIR=node_modules/.cache/gymvip-qa/v6-workspaces node scripts/qa-v6-workspaces.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-staff-role-policy.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-commercial-scope.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-company-onboarding.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-enterprise-codes.mjs
+          QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-staff-organization-state.mjs
+          QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-supplement-pos.mjs
+          QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-transfer-role-compat.mjs
 
       - name: Conservar evidencias de interfaz con datos simulados
         if: always()
@@ -77,6 +81,10 @@ jobs:
             node_modules/.cache/gymvip-qa/v6-workspaces/
             node_modules/.cache/gymvip-qa/staff-role-policy/
             node_modules/.cache/gymvip-qa/commercial-scope/
+            node_modules/.cache/gymvip-qa/enterprise/
+            node_modules/.cache/gymvip-qa/staff-organization-state/
+            node_modules/.cache/gymvip-qa/pos/
+            node_modules/.cache/gymvip-qa/transfer-role-compat/
           if-no-files-found: ignore
 
       - name: Publicar Artefacto de Distribución Web

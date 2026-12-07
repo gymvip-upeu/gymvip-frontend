@@ -3,8 +3,8 @@ import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 // GYM VIP — Pantalla: StaffPage (Personal, Roles RBAC, Permisos y Auditoría)
 // ==============================================================================
 
-import React, { useMemo, useState } from 'react';
-import { Dialog, DialogActions, DialogContent, DialogTitle, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert as MuiAlert, Dialog, DialogActions, DialogContent, DialogTitle, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
 
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useStaff } from '../../hooks/useStaff.js';
@@ -26,13 +26,37 @@ const PAGE_SIZE = 6;
 
 export default function StaffPage({ scope, onNavigate, contextSelector }) {
   const { changePrivilegedStaffRoleApi } = useApplicationServices().staff;
+  const { listPlatformCompanyOptions } = useApplicationServices().platformContext;
 
   const { token, isAdmin, isGerente, user } = useAuth();
   const platform = isSuperAdminAccount(user);
   const contextReady = !platform || Boolean(scope?.organizationId);
   const canViewStaff = hasPermission(user, 'employees.read') || isAdmin() || (isGerente && isGerente());
+  const canCreateStaff = hasPermission(user, 'employees.create');
   const canManageRoles = hasPermission(user, 'employees.assign_role');
   const canManagePrivilegedRoles = platform && !user?.mfaEnrollmentRequired;
+  const organizationId = scope?.organizationId || '';
+  const [companyCheck, setCompanyCheck] = useState(null);
+  const [companyAttempt, retryCompanyCheck] = useState(0);
+  const currentCompanyCheck = companyCheck?.token === token && companyCheck.organizationId === organizationId ? companyCheck : null;
+  const companyState = currentCompanyCheck?.state || 'loading';
+  const organizationAllowsCreation = !platform || companyState === 'active';
+
+  useEffect(() => {
+    if (!platform || !organizationId || !canCreateStaff) return;
+    const controller = new AbortController();
+    setCompanyCheck(null);
+    listPlatformCompanyOptions(token, controller.signal).then(rows => {
+      const company = rows.find(row => row.organizationId === organizationId);
+      const state = company?.organizationStatus === 'ACTIVO' ? 'active'
+        : company?.organizationStatus === 'PENDIENTE_ACTIVACION' ? 'pending'
+          : company?.organizationStatus === 'INACTIVO' ? 'inactive' : 'unknown';
+      if (!controller.signal.aborted) setCompanyCheck({ token, organizationId, state });
+    }).catch(() => {
+      if (!controller.signal.aborted) setCompanyCheck({ token, organizationId, state: 'unknown' });
+    });
+    return () => controller.abort();
+  }, [platform, organizationId, canCreateStaff, token, listPlatformCompanyOptions, companyAttempt]);
 
   const {
     accounts,
@@ -161,13 +185,31 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
           </p>
         </div>
 
-        {hasPermission(user, 'employees.create') && operationalRoles.length > 0 && (
-          <Button variant="primary" onClick={() => setIsCreateOpen(true)} style={{ minHeight: '44px', fontSize: '14px' }}>
+        {canCreateStaff && operationalRoles.length > 0 && (
+          <Button variant="primary" disabled={!organizationAllowsCreation}
+            aria-describedby={platform && !organizationAllowsCreation ? 'staff-company-availability' : undefined}
+            onClick={() => setIsCreateOpen(true)} style={{ minHeight: '44px', fontSize: '14px' }}>
             <Icon name="plus" size={16} />
             <span>Nuevo Colaborador</span>
           </Button>
         )}
       </div>
+
+      {platform && canCreateStaff && !organizationAllowsCreation && (
+        <MuiAlert id="staff-company-availability" severity={companyState === 'loading' ? 'info' : 'warning'} sx={{ mb: 2 }}>
+          <Stack sx={{ gap: 1.5 }}>
+            <Typography variant="body2">
+              {companyState === 'loading' ? 'Consultando el estado de la empresa antes de habilitar el alta de personal…'
+                : companyState === 'pending' ? 'La empresa seleccionada está pendiente de activación. Su contacto debe completar la activación antes de registrar colaboradores.'
+                  : companyState === 'inactive' ? 'La empresa seleccionada está inactiva. No se pueden registrar colaboradores en ella.'
+                    : 'No se pudo confirmar el estado de la empresa seleccionada. Vuelve a consultarlo antes de registrar colaboradores.'}
+            </Typography>
+            {companyState === 'pending' && onNavigate && <Button variant="secondary" style={{ alignSelf: 'flex-start' }} onClick={() => onNavigate('platformRequests')}>Revisar activación</Button>}
+            {companyState === 'inactive' && onNavigate && <Button variant="secondary" style={{ alignSelf: 'flex-start' }} onClick={() => onNavigate('platformDashboard')}>Revisar empresa</Button>}
+            {companyState === 'unknown' && <Button variant="secondary" style={{ alignSelf: 'flex-start' }} onClick={() => retryCompanyCheck(attempt => attempt + 1)}>Reintentar</Button>}
+          </Stack>
+        </MuiAlert>
+      )}
 
       <GuideHint
         title="Control granular y protección de administradores"
@@ -521,7 +563,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
         )}
       </Dialog>
 
-      {isCreateOpen && (
+      {isCreateOpen && organizationAllowsCreation && (
         <StaffModal scope={scope} token={token} assignableRoles={operationalRoles} onClose={() => setIsCreateOpen(false)} onSuccess={handleCreateSuccess} />
       )}
 
