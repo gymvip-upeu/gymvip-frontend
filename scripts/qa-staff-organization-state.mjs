@@ -74,7 +74,13 @@ try {
       try {
         await page.goto(base + '/personal', { waitUntil: 'domcontentloaded' });
         const privacy = page.getByRole('button', { name: 'Rechazar opcionales', exact: true });
-        if (await privacy.count()) await privacy.click();
+        if (await privacy.count()) {
+          const beforeConsentScroll = await page.evaluate(() => window.scrollY);
+          await privacy.click();
+          await settle(page);
+          assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - beforeConsentScroll) <= 2,
+            'Saving consent must not jump to the end of the workspace');
+        }
         if (scenario !== 'legacy-admin') {
           await page.getByRole('combobox', { name: 'Empresa de trabajo', exact: true }).click();
           await page.getByRole('option', { name: 'Empresa QA', exact: true }).click();

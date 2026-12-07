@@ -1,5 +1,5 @@
 import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
 import { CONSENT_EVENT } from '../../../domain/model/browserConsent.js';
 
@@ -15,20 +15,30 @@ export default function BrowserPrivacy({ floating = true }) {
   const reopen = useRef(null);
   const configure = useRef(null);
   const focusAfterSave = useRef(false);
+  const focusWorkspace = useRef(false);
+  const restoreFocus = useCallback(() => {
+    if (focusWorkspace.current && !floating) {
+      const main = document.querySelector('main');
+      if (main) {
+        if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+        main.focus({ preventScroll: true });
+        return;
+      }
+    }
+    (consent ? reopen : configure).current?.focus({ preventScroll: true });
+  }, [consent, floating]);
 
   useEffect(() => {
     if (focusAfterSave.current && consent && !open) {
-      reopen.current?.focus({ preventScroll: floating });
+      restoreFocus();
       focusAfterSave.current = false;
     }
-  }, [consent, open, floating]);
+  }, [consent, open, restoreFocus]);
 
   const showSettings = () => {
+    focusWorkspace.current = false;
     setTelemetry(consent?.telemetry || false);
     setOpen(true);
-  };
-  const restoreFocus = () => {
-    (consent ? reopen : configure).current?.focus({ preventScroll: floating });
   };
 
   useEffect(() => {
@@ -48,6 +58,7 @@ export default function BrowserPrivacy({ floating = true }) {
   }, []);
 
   const save = (enabled) => {
+    focusWorkspace.current = !floating && !consent;
     focusAfterSave.current = true;
     const next = saveBrowserConsent(enabled);
     setConsent(next);
