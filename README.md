@@ -139,3 +139,7 @@ Traslados permite revisar solicitudes en el ámbito autorizado y configurar por 
 La venta de mostrador sandbox conserva UUID y contenido de una solicitud incierta al recargar. Usa precios del servidor y crea efectivo pendiente, sin marcarlo como cobrado ni emitir CPE. SUPER_ADMIN no adquiere esta venta diaria por seleccionar empresa.
 
 Las pruebas de interfaz a 390/1440 abarcan empresa/sede, errores, sesión reemplazada, reintentos e idempotencia. El CI ejecuta los scripts versionados de estos recorridos y privacidad, además de contratos, lint, build y límites de capas. Consultar el resultado del SHA del PR; estos cambios no se declaran disponibles en producción hasta verificar el despliegue.
+
+## Paquete Azure sin recursos nuevos
+
+Además del despliegue Vercel, CI prepara un [artefacto verificable del portal](docs/azure-portal-artifact.md) para alojarlo en la aplicación Azure existente. Mantiene Clean Architecture y usa una compilación aislada, API del mismo origen, SHA fuente e inventario SHA-256. No carga `.env` privados ni publica automáticamente. El adaptador Spring y su comprobación real siguen pendientes; el paquete no equivale a un portal Azure desplegado.
