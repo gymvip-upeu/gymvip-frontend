@@ -3,10 +3,14 @@ import react from '@vitejs/plugin-react';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
-  const authToken = env.SENTRY_AUTH_TOKEN || process.env.SENTRY_AUTH_TOKEN;
+  // The shared Azure image uses an isolated, explicitly public environment.
+  // Private local .env files must never affect its reproducible CI artifact.
+  const azurePortal = process.env.GYMVIP_AZURE_PORTAL_BUILD === 'true';
+  const env = azurePortal ? {} : loadEnv(mode, process.cwd(), '');
+  const authToken = azurePortal ? undefined : env.SENTRY_AUTH_TOKEN || process.env.SENTRY_AUTH_TOKEN;
 
   return {
+    envDir: azurePortal ? false : undefined,
     build: {
       sourcemap: authToken ? 'hidden' : false,
       rollupOptions: {

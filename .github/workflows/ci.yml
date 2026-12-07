@@ -23,6 +23,9 @@ jobs:
     steps:
       - name: Checkout Código Fuente
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Configurar Node.js 22 LTS
         uses: actions/setup-node@v4
@@ -92,3 +95,14 @@ jobs:
         with:
           name: frontend-dist
           path: dist/
+
+      - name: Preparar portal Azure aislado sin despliegue
+        run: node scripts/build-azure-portal.mjs
+
+      - name: Conservar portal Azure verificable
+        uses: actions/upload-artifact@v4
+        with:
+          name: azure-portal-${{ github.event.pull_request.head.sha || github.sha }}
+          path: node_modules/.cache/gymvip-azure/package/
+          if-no-files-found: error
+          retention-days: 14
