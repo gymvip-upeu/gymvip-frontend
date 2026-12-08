@@ -25,7 +25,7 @@ const pendingFromTab = page => page.evaluate(() => Object.keys(sessionStorage).f
 const results = [];
 const browser = await chromium.launch({ headless: true, ...(process.platform === 'win32' ? { channel: 'msedge' } : {}) });
 
-async function fixture(width, role) {
+async function fixture(width, role, { cashOpen = true } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 1050 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
@@ -44,7 +44,17 @@ async function fixture(width, role) {
     else if (url.pathname.endsWith('/preferences')) body = {};
     else if (url.pathname.endsWith('/platform/licenses')) body = [{ id: company, organizationId: company, organizationName: 'Empresa de Prueba', status: 'ACTIVA', planCode: 'PRO', taxId: '20999000011' }];
     else if (url.pathname.endsWith('/branches')) body = [{ id: branch, organizationId: company, name: 'Sede de Prueba', status: 'ACTIVO' }];
-    else if (url.pathname === '/api/v1/clients') {
+    else if (url.pathname === '/api/v1/finance/cash-registers') {
+      assert.equal(request.method(), 'GET');
+      assert.equal(call.query.organizationId, company); assert.equal(call.query.branchId, branch);
+      body = {
+        items: [{ id: id('99999999-9999-4999-8999', 1), branchId: branch, code: 'CAJA-QA-POS',
+          environment: 'SANDBOX', status: cashOpen ? 'ABIERTA' : 'CERRADA', revision: cashOpen ? 0 : 1,
+          openedAt: '2026-12-01T08:00:00Z', openingPen: 200, expectedCashPen: 200,
+          declaredCashPen: cashOpen ? null : 200, closedAt: cashOpen ? null : '2026-12-01T18:00:00Z' }],
+        capabilities: { sandboxEnabled: true, canOperate: true, canReverse: false, canExport: false },
+      };
+    } else if (url.pathname === '/api/v1/clients') {
       assert.equal(call.query.organizationId, company); assert.equal(call.query.branchId, branch);
       body = pageOf(members, url);
     } else if (url.pathname === '/api/v1/catalog/supplements') {
@@ -104,6 +114,7 @@ try {
       const { context, page, calls, posts, errors } = test;
       try {
         await test.openPage();
+        assert.equal(calls.filter(call => call.path === '/api/v1/finance/cash-registers').length, 0, 'Closed POS dialog must not query cash');
         await page.getByRole('button', { name: 'Venta de mostrador', exact: true }).click();
         let dialog = page.getByRole('dialog', { name: 'Venta de mostrador · prueba', exact: true });
         await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
@@ -157,6 +168,27 @@ try {
         results.push({ width, role, passed: true, mockedApi: true, scopedPaginatedSearch: true, cancelDoesNotPost: true, reloadPreservesCommand: true, manualRetrySameRequest: true, pendingCashNotConfirmed: true, recoveryVisibleAndFocused: true, mismatchRejected });
       } catch (error) { await capture(page, `${role.toLowerCase()}-${width}-failure`).catch(() => {}); throw error; }
       finally { await context.close(); }
+
+      const closed = await fixture(width, role, { cashOpen: false });
+      try {
+        await closed.openPage();
+        assert.equal(closed.calls.filter(call => call.path === '/api/v1/finance/cash-registers').length, 0, 'Closed POS dialog must not query cash');
+        await closed.page.getByRole('button', { name: 'Venta de mostrador', exact: true }).click();
+        const dialog = closed.page.getByRole('dialog', { name: 'Venta de mostrador · prueba', exact: true });
+        await dialog.getByText('No hay una caja de prueba abierta.', { exact: false }).waitFor();
+        assert.ok(closed.calls.some(call => call.path === '/api/v1/finance/cash-registers' && call.method === 'GET'));
+        assert.ok(await dialog.getByRole('textbox', { name: 'Buscar socio', exact: true }).isDisabled());
+        assert.ok(await dialog.getByRole('textbox', { name: 'Buscar producto', exact: true }).isDisabled());
+        assert.ok(await dialog.getByRole('button', { name: 'Crear pedido pendiente', exact: true }).isDisabled());
+        await capture(closed.page, `${role.toLowerCase()}-${width}-closed-cash`);
+        await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+        await dialog.waitFor({ state: 'hidden' });
+        assert.equal(closed.posts.length, 0);
+        assert.equal(closed.calls.filter(call => call.method === 'POST').length, 0, 'Closed cash must not send any mutation');
+        assert.equal((await pendingFromTab(closed.page)).length, 0);
+        assert.deepEqual(closed.errors, []);
+        results.push({ width, role, passed: true, mockedApi: true, cashClosed: true, controlsDisabled: true, noMutations: true });
+      } finally { await closed.context.close(); }
     }
     const test = await fixture(width, 'SUPER_ADMIN');
     try {
