@@ -23,9 +23,12 @@ import MemberSale from '../../components/members/MemberSale.jsx';
 import MemberCredentials from '../../components/members/MemberCredentials.jsx';
 import MemberConfirmation from '../../components/members/MemberConfirmation.jsx';
 import MemberProfilePage from './MemberProfilePage.jsx';
+import CrmWorkspace from './CrmWorkspace.jsx';
+import EnterpriseBranchWorkspace from '../../components/common/EnterpriseBranchWorkspace.jsx';
+import { canReadCrm } from '../../../domain/policy/crmPolicy.js';
 import { dateLabel, stateLabel } from '../../components/members/memberUtils.js';
 
-export default function ClientsPage() {
+export default function ClientsPage({ scope, onNavigate }) {
   const { memberOverview } = useApplicationServices().member;
 
   const { token, user, isAdmin, isBusinessExecutive } = useAuth();
@@ -58,6 +61,7 @@ export default function ClientsPage() {
     return null;
   });
   const [credentials, setCredentials] = useState(null);
+  const [crmOpen, setCrmOpen] = useState(false);
 
   // Sincronización de ruta para el modal de importación (/miembros/importar)
   useEffect(() => {
@@ -183,6 +187,7 @@ export default function ClientsPage() {
         </form>
         {/* Acciones principales de alta e importación */}
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+          {scope && canReadCrm(user) && <Button variant="secondary" onClick={() => setCrmOpen(value => !value)}><Icon name="calendar" size={16} />{crmOpen ? 'Cerrar seguimiento' : 'Seguimiento CRM'}</Button>}
           {isAdmin() && (
             <Button
               variant="secondary"
@@ -207,6 +212,7 @@ export default function ClientsPage() {
       </div>
 
       <Typography variant="body2" color="text.secondary" sx={{mb:2}}>{presentation.context}</Typography>
+      {crmOpen && scope && canReadCrm(user) && <div style={{ marginBottom: '32px' }}><Typography variant="subtitle1" sx={{ mb: 2 }}>Ámbito del seguimiento CRM</Typography><EnterpriseBranchWorkspace key={token + ':' + (scope.organizationId || 'unselected')} scope={scope} onNavigate={onNavigate}>{operationScope => <CrmWorkspace key={token + ':' + operationScope.organizationId + ':' + operationScope.branchId} scope={operationScope} />}</EnterpriseBranchWorkspace></div>}
 
       {/* Alertas del Sistema */}
       {successToast && (

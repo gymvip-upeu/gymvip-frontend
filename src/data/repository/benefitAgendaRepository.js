@@ -1,0 +1,4 @@
+import { assertRepository } from '../../domain/repository/contract.js';
+import { AGENDA_OPERATIONS } from '../../domain/repository/benefitAgendaRepository.js';
+import { mapAgendaPage, mapAgendaDetail, mapCandidates, mapAvailability } from '../mapper/benefitAgendaMapper.js';
+export function createBenefitAgendaRepository(remote) { assertRepository(remote, AGENDA_OPERATIONS, 'agendaRemote'); return Object.freeze({ list: async (scope, range, token, signal) => mapAgendaPage(await remote.list(scope, range, token, signal), range, scope), detail: async (scope, id, token, signal) => mapAgendaDetail(await remote.detail(scope, id, token, signal), id), candidates: async (...args) => mapCandidates(await remote.candidates(...args)), availability: async (command, token, signal) => mapAvailability(await remote.availability(command, token, signal), command), command: (...args) => remote.command(...args) }); }

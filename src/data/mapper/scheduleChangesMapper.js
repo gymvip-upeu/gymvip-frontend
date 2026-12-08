@@ -1,0 +1,4 @@
+export function mapScheduleHistory(v, scope, kind, id) {
+  if (v?.organizationId !== scope.organizationId || v.branchId !== scope.branchId || v.kind !== kind || v.resourceId !== id || !Number.isInteger(v.revision) || v.revision < 0 || typeof v.hasMore !== 'boolean' || !Array.isArray(v.items) || v.items.length > 100 || v.items.some(e => !Number.isInteger(e.revision) || e.revision < 1 || e.revision > v.revision || !(kind === 'CLASS' ? ['RESCHEDULE'] : ['EDIT', 'CANCEL']).includes(e.action) || typeof e.reason !== 'string' || e.reason.length < 8 || e.reason.length > 300 || !Number.isFinite(Date.parse(e.recordedAt))) || new Set(v.items.map(e => e.revision)).size !== v.items.length) throw new Error('No se pudo interpretar el historial de horario. Reintenta la consulta.');
+  return { ...v, items: v.items.map(e => ({ ...e })) };
+}

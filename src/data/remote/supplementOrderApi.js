@@ -47,8 +47,14 @@ export async function listAdminOrdersApi(statusOrParams = '', token = null, sign
   return response.json();
 }
 
-export async function getAdminOrderApi(orderId, token = null) {
-  const response = await httpClient(`/api/v1/admin/orders/${orderId}`, {}, token);
+function orderScopeQuery(scope) {
+  const params = new URLSearchParams();
+  for (const key of ['organizationId', 'branchId']) if (scope?.[key]) params.set(key, scope[key]);
+  return params.size ? `?${params}` : '';
+}
+
+export async function getAdminOrderApi(orderId, token = null, scope, signal) {
+  const response = await httpClient(`/api/v1/admin/orders/${orderId}${orderScopeQuery(scope)}`, { signal }, token);
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.message || 'Error al obtener el detalle del pedido.');
@@ -56,8 +62,8 @@ export async function getAdminOrderApi(orderId, token = null) {
   return response.json();
 }
 
-export async function getAdminOrderPaymentLinkApi(orderId, token = null) {
-  const response = await httpClient(`/api/v1/admin/orders/${orderId}/payment-link`, {}, token);
+export async function getAdminOrderPaymentLinkApi(orderId, token = null, scope, signal) {
+  const response = await httpClient(`/api/v1/admin/orders/${orderId}/payment-link${orderScopeQuery(scope)}`, { signal }, token);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const error = new Error(body.message || 'No se pudo consultar el enlace de pago.');
@@ -67,16 +73,24 @@ export async function getAdminOrderPaymentLinkApi(orderId, token = null) {
   return response.json();
 }
 
-export async function approveOrderPaymentApi(orderId, approvalData, token = null) {
-  const response = await httpClient(`/api/v1/admin/orders/${orderId}/approve-payment`, {
-    method: 'POST',
-    body: JSON.stringify(approvalData),
-  }, token);
+export async function approveOrderPaymentApi(orderId, approvalData, token = null, scope) {
+  let response;
+  try { response = await httpClient(`/api/v1/admin/orders/${encodeURIComponent(orderId)}/approve-payment${orderScopeQuery(scope)}`, { method: 'POST', body: JSON.stringify(approvalData) }, token); }
+  catch { throw Object.assign(new Error('No se confirmó la aprobación. Consulta el pedido o recupera la misma confirmación.'), { uncertain: true }); }
+  const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(err.message || 'Error al aprobar el pago del pedido.');
+    const message = response.status === 409 ? 'El pedido, referencia, caja o movimiento cambió. Actualiza y revisa el turno antes de repetir.'
+      : response.status === 400 ? 'Revisa el importe exacto y la evidencia del pago.'
+      : response.status === 401 ? 'Tu sesión venció. Vuelve a iniciar sesión.'
+      : response.status === 403 ? 'Tu cuenta no permite confirmar este pago en su ámbito.'
+      : 'No se pudo confirmar la aprobación. Conserva los mismos datos y consulta el pedido.';
+    throw Object.assign(new Error(message), { status: response.status, uncertain: ![400, 409].includes(response.status) });
   }
-  return response.json();
+  if (body?.id !== orderId || body.paymentStatus !== 'VERIFICADO' || body.financialReviewRequired === true
+      || !Number.isFinite(Number(body.verifiedAmountPen)) || Number(body.verifiedAmountPen) !== Number(approvalData.verifiedAmountPen)) {
+    throw Object.assign(new Error('La respuesta no confirmó este importe o requiere revisión. Consulta el pedido antes de repetirlo.'), { uncertain: true });
+  }
+  return body;
 }
 
 export async function rejectOrderPaymentApi(orderId, rejectionData, token = null) {

@@ -202,7 +202,7 @@ try {
       await select(page, 'Suplemento', 'STOCK-3333 · 7 unidades');
       await page.getByRole('button', { name: 'Cerrar panel', exact: true }).click();
       const stockHeld = arm('/api/v1/supplements/stock');
-      await page.getByRole('button', { name: 'Registrar entrada', exact: true }).click();
+      await page.getByRole('button', { name: 'Consultar stock', exact: true }).click();
       await stockHeld;
       const releaseOldStock = releaseHeld;
       await select(page, 'Empresa de trabajo', 'Empresa B QA');

@@ -1,0 +1,2 @@
+import { mapQuarantinePage, mapQuarantineDetail } from '../mapper/inventoryQuarantineMapper.js';
+export function createInventoryQuarantineRepository(remote) { return Object.freeze({ list: async (scope, query, token, signal) => mapQuarantinePage(await remote.list(scope, query, token, signal), query), detail: async (id, scope, token, signal) => mapQuarantineDetail(await remote.detail(id, scope, token, signal), id), review: (...args) => remote.review(...args) }); }

@@ -51,23 +51,43 @@ test('pedidos: recorre pago, preparación y entrega con el mismo pedido', async 
   const calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url, options });
-    return { ok: true, status: 200, json: async () => ({ id: 'order-1' }) };
+    return { ok: true, status: 200, json: async () => ({
+      id: 'order-1', paymentStatus: 'VERIFICADO', verifiedAmountPen: 12.50, financialReviewRequired: false,
+    }) };
   };
   try {
     await listAdminOrdersApi('PENDIENTE', 'token');
     await getAdminOrderApi('order-1', 'token');
-    await approveOrderPaymentApi('order-1', { reference: 'OP-123' }, 'token');
+    await approveOrderPaymentApi('order-1', { reference: 'OP-123', verifiedAmountPen: 12.50 }, 'token');
     await markOrderReadyForPickupApi('order-1', 'token');
     await inspectPickupTokenApi('ABC/123', 'token');
     await deliverOrderByTokenApi('ABC/123', { deliveredBy: 'Ana' }, 'token');
     assert.match(calls[0].url, /orders\?status=PENDIENTE$/);
     assert.match(calls[2].url, /orders\/order-1\/approve-payment$/);
-    assert.deepEqual(JSON.parse(calls[2].options.body), { reference: 'OP-123' });
+    assert.deepEqual(JSON.parse(calls[2].options.body), { reference: 'OP-123', verifiedAmountPen: 12.50 });
     assert.match(calls[3].url, /orders\/order-1\/ready-for-pickup$/);
     assert.match(calls[4].url, /pickup\/ABC%2F123$/);
     assert.match(calls[5].url, /pickup\/ABC%2F123\/deliver$/);
     assert.deepEqual(JSON.parse(calls[5].options.body), { deliveredBy: 'Ana' });
     assert.ok(calls.every(({ options }) => options.headers.Authorization === 'Bearer token'));
+  } finally { globalThis.fetch = original; }
+});
+
+test('pedidos: HTTP 200 sin confirmación del importe o con revisión sigue siendo incierto', async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  try {
+    for (const body of [
+      { id: 'order-1' },
+      { id: 'order-1', paymentStatus: 'PENDIENTE', verifiedAmountPen: 12.50 },
+      { id: 'order-1', paymentStatus: 'VERIFICADO', verifiedAmountPen: 11 },
+      { id: 'order-1', paymentStatus: 'VERIFICADO', verifiedAmountPen: 12.50, financialReviewRequired: true },
+    ]) {
+      globalThis.fetch = async () => { calls++; return { ok: true, status: 200, json: async () => body }; };
+      await assert.rejects(approveOrderPaymentApi('order-1', { reference: 'OP-123', verifiedAmountPen: 12.50 }, 'token'),
+        error => error.uncertain === true);
+    }
+    assert.equal(calls, 4, 'No debe reintentar automáticamente una aprobación incierta');
   } finally { globalThis.fetch = original; }
 });
 

@@ -1,4 +1,13 @@
 import { createUiPreferencesRepository } from '../data/local/uiPreferencesRepository.js';
+import * as membershipAccessRemote from '../data/remote/membershipAccessApi.js';
+import { createMembershipAccessRepository } from '../data/repository/membershipAccessRepository.js';
+import { createMembershipAccessUseCases } from '../domain/usecase/membershipAccessUseCases.js';
+import * as businessProfileRemote from '../data/remote/businessProfileApi.js';
+import { createBusinessProfileRepository } from '../data/repository/businessProfileRepository.js';
+import { createBusinessProfileUseCases } from '../domain/usecase/businessProfileUseCases.js';
+import * as trainingSpaceRemote from '../data/remote/trainingSpaceApi.js';
+import { createTrainingSpaceRepository } from '../data/repository/trainingSpaceRepository.js';
+import { createTrainingSpaceUseCases } from '../domain/usecase/trainingSpaceUseCases.js';
 import { createUiPreferencesUseCases } from '../domain/usecase/uiPreferencesUseCases.js';
 import { createSessionPersistence } from '../data/session/sessionPersistence.js';
 import { createTelemetryRepository } from '../data/repository/telemetryRepository.js';
@@ -108,6 +117,45 @@ import * as supportRemote from '../data/remote/supportApi.js';
 import { createSupportRepository } from '../data/repository/supportRepository.js';
 import { createSupportUseCases } from '../domain/usecase/supportUseCases.js';
 import { config } from '../data/config/environment.js';
+import * as orderReconciliationRemote from '../data/remote/orderReconciliationApi.js';
+import * as orderFinanceRemote from '../data/remote/orderFinanceApi.js';
+import * as orderReturnRemote from '../data/remote/orderReturnApi.js';
+import * as inventoryQuarantineRemote from '../data/remote/inventoryQuarantineApi.js';
+import { createInventoryQuarantineRepository } from '../data/repository/inventoryQuarantineRepository.js';
+import { createInventoryQuarantineUseCases } from '../domain/usecase/inventoryQuarantineUseCases.js';
+import { createOrderReturnRepository } from '../data/repository/orderReturnRepository.js';
+import { createOrderReturnUseCases } from '../domain/usecase/orderReturnUseCases.js';
+import { createOrderFinanceRepository } from '../data/repository/orderFinanceRepository.js';
+import { createOrderFinanceUseCases } from '../domain/usecase/orderFinanceUseCases.js';
+import { createOrderReconciliationRepository } from '../data/repository/orderReconciliationRepository.js';
+import { createOrderReconciliationUseCases } from '../domain/usecase/orderReconciliationUseCases.js';
+import * as cashRegisterRemote from '../data/remote/cashRegisterApi.js';
+import { createCashRegisterRepository } from '../data/repository/cashRegisterRepository.js';
+import { createCashRegisterUseCases } from '../domain/usecase/cashRegisterUseCases.js';
+import * as classReservationsRemote from '../data/remote/classReservationsApi.js';
+import { createClassReservationsRepository } from '../data/repository/classReservationsRepository.js';
+import { createClassReservationsUseCases } from '../domain/usecase/classReservationsUseCases.js';
+import * as operationsAnalyticsRemote from '../data/remote/operationsAnalyticsApi.js';
+import { createOperationsAnalyticsRepository } from '../data/repository/operationsAnalyticsRepository.js';
+import { createOperationsAnalyticsUseCases } from '../domain/usecase/operationsAnalyticsUseCases.js';
+import * as crmRemote from '../data/remote/crmApi.js';
+import * as campaignRemote from '../data/remote/crmCampaignApi.js';
+import * as scheduleRemote from '../data/remote/scheduleChangesApi.js';
+import { createScheduleChangesRepository } from '../data/repository/scheduleChangesRepository.js';
+import { createScheduleChangesUseCases } from '../domain/usecase/scheduleChangesUseCases.js';
+import * as agendaRemote from '../data/remote/benefitAgendaApi.js';
+import { createBenefitAgendaRepository } from '../data/repository/benefitAgendaRepository.js';
+import { createBenefitAgendaUseCases } from '../domain/usecase/benefitAgendaUseCases.js';
+import * as benefitRemote from '../data/remote/loyaltyBenefitsApi.js';
+import { createLoyaltyBenefitsRepository } from '../data/repository/loyaltyBenefitsRepository.js';
+import { createLoyaltyBenefitsUseCases } from '../domain/usecase/loyaltyBenefitsUseCases.js';
+import { createCrmCampaignRepository } from '../data/repository/crmCampaignRepository.js';
+import { createCrmCampaignUseCases } from '../domain/usecase/crmCampaignUseCases.js';
+import { createCrmRepository } from '../data/repository/crmRepository.js';
+import { createCrmUseCases } from '../domain/usecase/crmUseCases.js';
+import * as loyaltyRemote from '../data/remote/loyaltyApi.js';
+import { createLoyaltyRepository } from '../data/repository/loyaltyRepository.js';
+import { createLoyaltyUseCases } from '../domain/usecase/loyaltyUseCases.js';
 import * as telemetry from '../data/telemetry/sentry.js';
 import * as browserConsent from '../data/browser/browserConsent.js';
 import { createBellAudio } from '../data/browser/bellAudio.js';
@@ -122,6 +170,22 @@ import * as clientImport from '../data/remote/clientImportApi.js';
 export function createApplication(adapters = {}) {
  return Object.freeze({
   config,
+  crm: createCrmUseCases(createCrmRepository(adapters.crm || crmRemote)),
+  campaigns: createCrmCampaignUseCases(createCrmCampaignRepository(adapters.campaigns || campaignRemote)),
+  scheduleChanges: createScheduleChangesUseCases(createScheduleChangesRepository(adapters.scheduleChanges || scheduleRemote)),
+  benefitAgenda: createBenefitAgendaUseCases(createBenefitAgendaRepository(adapters.benefitAgenda || agendaRemote)),
+  benefits: createLoyaltyBenefitsUseCases(createLoyaltyBenefitsRepository(adapters.benefits || benefitRemote)),
+  loyalty: createLoyaltyUseCases(createLoyaltyRepository(adapters.loyalty || loyaltyRemote)),
+  operationsAnalytics: createOperationsAnalyticsUseCases(createOperationsAnalyticsRepository(adapters.operationsAnalytics || operationsAnalyticsRemote)),
+  orderReconciliation: createOrderReconciliationUseCases(createOrderReconciliationRepository(adapters.orderReconciliation || orderReconciliationRemote)),
+  orderFinance: createOrderFinanceUseCases(createOrderFinanceRepository(adapters.orderFinance || orderFinanceRemote)),
+  orderReturn: createOrderReturnUseCases(createOrderReturnRepository(adapters.orderReturn || orderReturnRemote)),
+  inventoryQuarantine: createInventoryQuarantineUseCases(createInventoryQuarantineRepository(adapters.inventoryQuarantine || inventoryQuarantineRemote)),
+  cashRegister: createCashRegisterUseCases(createCashRegisterRepository(adapters.cashRegister || cashRegisterRemote)),
+  classReservations: createClassReservationsUseCases(createClassReservationsRepository(adapters.classReservations || classReservationsRemote)),
+  membershipAccess: createMembershipAccessUseCases(createMembershipAccessRepository(adapters.membershipAccess || membershipAccessRemote)),
+  businessProfile: createBusinessProfileUseCases(createBusinessProfileRepository(adapters.businessProfile || businessProfileRemote)),
+  trainingSpace: createTrainingSpaceUseCases(createTrainingSpaceRepository(adapters.trainingSpace || trainingSpaceRemote)),
   uiPreferences: createUiPreferencesUseCases(adapters.uiPreferences || createUiPreferencesRepository()),
   operational: createOperationalUseCases(createOperationalRepository(adapters.operational || operationalRemote)),
   attendance: createAttendanceUseCases(createAttendanceRepository(adapters.attendance || attendanceRemote)),
