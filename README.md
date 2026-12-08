@@ -143,3 +143,104 @@ Las pruebas de interfaz a 390/1440 abarcan empresa/sede, errores, sesión reempl
 ## Paquete Azure sin recursos nuevos
 
 Además del despliegue Vercel, CI prepara un [artefacto verificable del portal](docs/azure-portal-artifact.md) para alojarlo en la aplicación Azure existente. Mantiene Clean Architecture y usa una compilación aislada, API del mismo origen, SHA fuente e inventario SHA-256. No carga `.env` privados ni publica automáticamente. El adaptador Spring y su comprobación real siguen pendientes; el paquete no equivale a un portal Azure desplegado.
+
+## Fases 1–2 · Corte local pendiente de validación
+
+Empresas y Sedes incorpora un editor de tipo de negocio y actividades: catálogo de seis tipos, empresa explícita, permisos corporativos, confirmación y revisión optimista. Los alias históricos conservan su correspondencia. Modelo y política viven en `domain`, contratos en `domain/repository`, adaptadores/mapas en `data`, composición en `di` y vistas MUI en `presentation`.
+
+Entrenamiento incorpora espacios por sede, con aforo, código generado, edición e inactivación. El formulario de clase permite elegir una sala, muestra confirmación y usa el control de aforo y superposición del backend. El listado muestra la sala asignada. Fallos de espacios no borran clases ni rutinas y los guardados inciertos requieren consultar el estado antes de repetirlos.
+
+Este incremento requiere V68/V69 y sus endpoints del backend. Las pruebas, builds y revisión final se dejan para el cierre por instrucción del propietario. Los cambios nuevos son NO VALIDADOS y no están publicados; el CI anterior no los certifica. No se habilitan cobros reales ni se altera infraestructura.
+
+Reservas y lista de espera añade un panel por empresa/sede con cupos confirmados, personas en espera, posición e historial de cancelaciones. Cancelar una clase futura requiere permiso, motivo y confirmación; una respuesta incierta obliga a consultar el estado. Modelo/puerto/casos de uso en domain, transporte/mapeo en data y composición en di. Requiere las extensiones V71 del backend y separa los errores de participantes, clases y rutinas. Este incremento local no está compilado, probado ni publicado todavía.
+
+## Fase 3 · Finanzas y POS en implementación
+
+La caja usa el contrato /api/v1/finance/cash-registers y V72. Distingue efectivo de medios electrónicos, capacidades autorizadas del servidor, fondo inicial de ventas y saldo histórico sin clasificar. Apertura/movimiento/cierre/corrección requieren revisión y confirmación; el contado no se completa con el esperado. Conserva intentos inciertos por cuenta/empresa/sede/API en la pestaña, sin credenciales. Detalle y exportación por rol, contraasientos manuales y asignación explícita de pedidos pendientes por gerente.
+
+El POS comprueba caja SANDBOX abierta antes de crear una venta nueva; crear pedido no confirma pago. Confirmación de efectivo, ingreso de caja, inventario, preparación y retiro conservan operaciones separadas y trazables. La conciliación de membresías permanece en su pestaña y sus errores no invalidan la caja. Se mantienen capas domain/data/di/presentation y tokens MUI existentes. Este incremento es código local NO VALIDADO: pruebas, builds, revisión visual, CI y publicación quedan para el cierre. Sin cobros reales ni emisión CPE acreditada por esta vista.
+
+El catálogo de planes incorpora modalidad individual, familiar, estudiantil o por sesiones y conserva duración, tarifa y condiciones históricas. El formulario MUI presenta límites y una confirmación antes de guardar. La actualización de condiciones exige la versión del plan, y la respuesta debe confirmar la modalidad solicitada: no se acepta una degradación silenciosa de un servidor antiguo.
+
+En Membresías y Cobros, la ficha seleccionada abre un panel independiente para acreditación estudiantil, períodos/saldo de sesiones y beneficiarios familiares. El buscador ofrece fichas activas de la misma sede, sin pedir UUID al operador. Los cambios requieren consentimiento o revisión de evidencia según el caso, confirmación, permisos y estado de servidor actualizado. Modelo/política/puerto/casos de uso permanecen en domain; transporte y mapeo en data; selección de adaptadores en di; vistas en presentation. Un fallo de ese panel no elimina el historial de cobros. Este código nuevo también está pendiente de la campaña final de validación.
+
+## Fase 3 · Conciliación app y POS en implementación
+
+Finanzas incorpora la pestaña Conciliación app y POS, con filtros aplicados, paginación, prueba del pago, entorno, estado, detalle y referencia enmascarada. El gerente autorizado puede vincular un ingreso manual existente sin aumentar el saldo otra vez; la confirmación conserva un intento incierto por cuenta/empresa/sede/API. Aprobar un pedido permite seleccionar ese movimiento desde el primer registro y exige importe verificado exacto. No simula pago de proveedor por evidencia o UNKNOWN.
+
+Modelo/puerto/casos de uso están en domain; adaptadores y mapeo en data; composición en di; vistas MUI en presentation. Requiere contratos/migraciones V73–V74 del backend y conserva caja y conciliación de membresías. Código local NO VALIDADO, sin pruebas, builds, render/detector, CI, commit o publicación de este corte; validación diferida al final. No activa cobros reales ni cambia infraestructura.
+
+## Fase 3 · Devoluciones y reportes app/POS en implementación
+
+Conciliación añade devoluciones con historial, importes disponibles, referencia enmascarada y capacidades del servidor. El gerente autorizado confirma una devolución manual ya entregada; puede seleccionar un egreso existente sin descontarlo de nuevo. No simula reembolso de pasarela ni repone inventario. La identidad y cuerpo de un intento incierto se conservan por cuenta/empresa/sede/API/pedido para recuperarlo sin duplicar registros.
+
+Finanzas añade Reporte app y POS: fechas Lima, origen/medio, cobros, devoluciones manuales/proveedor, revisión actual, advertencias de exclusión y CSV por permiso. Totales/CSV abarcan todo el período; detalle paginado25, sin sumar otra vez movimientos de caja. No anuncia el saldo como utilidad o neto bancario. Domain contiene modelos/puertos/casos de uso; data transporte/mapeo; di composición; presentation MUI. Requiere V75 del backend. Código local NO VALIDADO: pruebas, builds, render/detector, CI y publicación para el cierre; no activa cobros reales ni infraestructura nueva.
+
+## Fase 3 · Entrega e inventario tras devoluciones en implementación
+
+El detalle de devoluciones añade cierre operativo con decisiones autorizadas, unidades por producto/destino, límites, acta de recepción, inspección y confirmación. Conserva historial, referencia enmascarada y el mismo intento ante respuesta incierta. Ajuste parcial sin cancelar productos exige ticket nuevo; cancelación total anula entrega/ticket, recepción física distingue vendible/cuarentena/baja y una compensación sin productos no inventa stock.
+
+Se mantienen domain/data/di/presentation, MUI/tokens y exclusión de operaciones activas en el detalle. Conciliación añade REFUNDED y reconoce cierres resueltos sin borrar evidencia financiera; disputas independientes siguen visibles. Requiere V76 y sus endpoints del backend. Código local NO VALIDADO: pruebas, builds, render/detector, revisión final, CI y publicación al cierre. No activa cobros, servicios o una APK nueva.
+
+Regla adicional del cierre V76: la recepción física puede registrarse aunque el dinero devuelto todavía no cubra el valor de las unidades recibidas/clasificadas, calculado con el precio final pagado. Esa diferencia mantiene la retención financiera; no se entrega dinero automáticamente ni se liquida la deuda por reponer stock. Detalle añade physicalValuePen/uncoveredValuePen y la decisión conserva el valor físico de su snapshot. Una devolución financiera posterior y su decisión correspondiente pueden completar el cierre. Probar recepción con importe insuficiente, saldo pendiente visible, reembolso posterior y resolución sin reponer otra vez.
+
+## Fase 3 · Cuarentena y revisión en implementación
+
+Inventario y activos añade Cuarentena y revisión: listado filtrado/paginado, saldo por lote, detalle/historial y decisiones de liberación/baja/retención con confirmación. Usa capacidades del servidor y recupera el mismo intento incierto por cuenta/empresa/sede/API; carga y fallo del detalle se separan del listado. Mantener retenido no duplica cantidades, liberar exige aptitud para venta y no cambia pagos. La vista de devoluciones distingue destino actual e historial original.
+
+Domain contiene modelo/puerto/casos de uso; data transporte/mapeo/repositorio; di composición; presentation el panel MUI. Requiere V77 y API de inventario del backend. Código local NO VALIDADO en Desarrollo-de-gym-multiempresa; pruebas/build/render390/1440/CI y publicación al cierre. No habilita cobros reales ni servicios nuevos.
+
+## Fases 4 y 6 · Control y orientación por reglas (local)
+
+Reportes incorpora comparación de sedes, mapa horario y pendientes financieros/inventario con período aplicado y capacidades del servidor. Domain define modelos/puerto/casos de uso; data valida contrato/adapta HTTP; di compone; presentation conserva MUI/tokens y reportes existentes. Dinero SANDBOX separado de utilidad y liquidación; snapshot actual separado del período.
+
+Qué revisar primero deriva señales deterministas de los agregados autorizados y enlaza cash/inventory/clients solo con contexto/permisos. No es IA generativa, no envía notificaciones y no ejecuta cambios. La opción Todas las sedes conserva la selección. Render/390/1440, accesibilidad, pruebas/build/capas/CI y publicación pendientes al cierre. Código NO VALIDADO en Desarrollo-de-gym-multiempresa, sin dependencias o cobros nuevos.
+
+## CRM/fidelización · incremento local
+
+Directorio abre Seguimiento CRM por sede sin duplicar navegación. Domain modelos/puertos/casos de uso, data HTTP/mappers/repositorios, di composición, presentation MUI/tokens. Filtros aplicados/lista paginada, detalle/historial independientes, confirmación e intento recuperable. Traslado muestra histórico cancelable sin ficha nueva; propias/equipo según servidor.
+
+Fidelización sustituye formulario legacy por búsqueda de miembro/saldo/historial y consentimiento delegado o ajuste entero confirmado. SUPER consulta; capacidades autorizadas. Requiere API nueva/V79 y publicación coordinada backend/web por legacy409. Sin campañas/canje monetario/cargos automáticos. NO VALIDADO en Desarrollo-de-gym-multiempresa; pruebas/capas/build/render390/1440/CI/revisión/PR/publicación al cierre. Plan: ../documentos/GYM-VIP-V7/PLAN_CRM_FIDELIZACION_MOVIL.md.
+
+## Campañas CRM consentidas · código local
+
+Dentro de seguimiento CRM, lista y editor inline de campañas IN_APP por sede con audiencia agregada, confirmación de publicación/cancelación, historial y recuperación de intento incierto. Domain contiene modelo/puerto/casos de uso, data HTTP/mappers/repositorio, di composición y presentation MUI/tokens. Capacidades del backend; plataforma consulta, gerentes autorizados gestionan. Máximo250 destinatarios, caducidad Lima y sin contactos/entrega falsa. Fidelización de personal señala nivel histórico discordante con acumulado.
+
+Requiere V80/API y app coordinadas después de validar. NO VALIDADO: pruebas/capas/build/render390/1440/revisión/CI/PR/despliegue al final. No envíos externos, cargos o dependencias nuevas. Plan: ../documentos/GYM-VIP-V7/PLAN_CAMPANAS_PROGRESO.md.
+
+## Beneficios por sede · código local
+
+Fidelización añade catálogo y solicitudes con formularios de borrador, condiciones/coste/cupo/nivel/fecha, activar/inactivar e historial. Atención permite confirmar servicio realizado o cancelar y devolver puntos pendientes, según capacidad del servidor; SUPER/auditor consultan. Domain modelos/puertos/casos de uso, data HTTP/mappers/repositorio, di composición y presentation MUI/tokens. Resultado incierto recupera el mismo intento, sin repetir una operación por defecto.
+
+Requiere V81/API coordinadas con móvil. Sin ofertas inventadas, dinero o stock de productos. NO VALIDADO: pruebas/capas/build/render390/1440/revisión/CI/PR/publicación al cierre. Plan: ../documentos/GYM-VIP-V7/PLAN_BENEFICIOS_PERSONALIZACION.md.
+
+### Agenda de beneficios y avisos · local, NO VALIDADO
+
+Puerto/casos de uso en domain, remotos/mappers/repositorio en data, composición DI y presentación MUI en Fidelización/Agenda. Selección de responsable autorizado por sede, rango/página, detalle/historial independiente, programación/reprogramación/anulación con motivo y confirmación, intento conservado por cuenta/empresa/sede/origen. Entrenamiento consulta agenda por alcance; bandeja/campana reutiliza fuente interna del backend. No dinero o puntos por programar. No pruebas/build/render/CI/PR/despliegue nuevos; publicación coordinada con V82 tras campaña final. Plan central: documentos/GYM-VIP-V7/PLAN_AVISOS_AGENDA_BENEFICIOS.md. Rama Desarrollo-de-gym-multiempresa, cobros reales sin activar y sin recursos nuevos.
+
+### Consulta de disponibilidad integrada · local NO VALIDADO
+
+Agenda Clean amplía su puerto/casos de uso/mappers/remoto con disponibilidad por solicitud. Consultar y revisar horario muestra cobertura de turno/cruces sin agenda ajena antes del modal; cambios del borrador/contexto invalidan el resultado y el backend revalida al confirmar. Mensajes de conflicto por whitelist SCHEDULE_*, sin cuerpos técnicos. HR informa Lima/nocturnos, evita doble envío y reinicia por contexto; Clases informa turno requerido. Sin pruebas/build/render/CI/PR/publicación en este corte. Plan central documentos/GYM-VIP-V7/PLAN_INTEGRACION_HORARIOS.md; coordinar publicación con backend V83 tras campaña final.
+
+
+### Reprogramación y cambios de turnos · código local NO VALIDADO
+
+Clases añade Reprogramar e Historial; RRHH tabla de turnos con Editar/Cancelar/Historial según capacidad del servidor. Clean: domain/model+repository+usecase, data/remote+mapper+repository, di y presentation/components/scheduling con MUI. Fecha/hora Lima, restricciones, motivo y confirmación, historia independiente y recuperación exacta por cuenta/ámbito/origen/recurso. Cancelar clase comprueba que no haya reprogramación incierta. No se modifican citas o pagos; la API revalida cobertura y participantes. Requiere V84/API y publicación coordinada tras validar; pruebas/capas/build/render390/1440/revisión/CI/commit/PR/despliegue NO EJECUTADOS. Plan central documentos/GYM-VIP-V7/PLAN_CAMBIOS_HORARIOS.md; rama Desarrollo-de-gym-multiempresa, sin cobros reales/recursos nuevos.
+
+
+## Estado V7 · 08/12/2026
+
+React18/MUI9/Vite6 con capas domain/application/infrastructure/presentation y contratos de ámbito. Validador de caracteres compartido conserva restricciones; contrato de pago exige resultado cierto.352 pruebas:351 pasan y1 omitida condicional Windows; lint/build/arquitectura aprobados. QA sintética390/1440 no sustituye pruebas API reales ni revisión de toda pantalla.
+
+Trabajo en `Desarrollo-de-gym-multiempresa`; aceptación/publicación por incrementos y CI del SHA exacto. Sin cobros reales ni nuevos recursos cloud; piloto con límiteUS$25/mes. Véanse los documentos centralizados `../documentos/GYMVIP_V7_ESTADO_INICIAL.md` y `../documentos/GYM-VIP-V7/PLAN_VALIDACION_CIERRE_V7.md` para evidencias y pendientes. No se modificó main o develop en este corte.
+
+
+## V7 · validación local y publicación por PR
+
+La campaña completa del backend terminó el 08/12/2026 a las 17:05:36 (Lima): 1.235 pruebas, 0 fallos, 0 errores, 1 omisión de enlace simbólico Windows. PostgreSQL 18.7 temporal solo en loopback, esquema sintético recreado, Flyway hasta V85; apagado confirmado. No valida despliegue, pagos reales, emisión fiscal ni entrega FCM.
+
+Corregidos el conflicto entre cancelación Orders y retención de revisión, el contrato DTO de candidatos, permisos de escrituras operativas y fixtures de integración (actores explícitos, caja sandbox, turnos compatibles, preservación de recibos inmutables). UNKNOWN nunca se convierte en pago. Las revisiones independientes cubren áreas específicas; no equivalen a auditoría exhaustiva de todas las funciones acumuladas.
+
+Web: 356 casos, 355 aprobados y 1 omisión Windows, lint/build/arquitectura y 18 escenarios de permisos 390/1440 aprobados. Móvil: 255 pruebas en escritorio y en cada variante Android Debug/Release, sin fallos; no son 765 casos únicos. Comunicaciones: 13 pruebas simuladas aprobadas, sin envío real. La APK pública continúa siendo 1.1.18 build 20, anterior a estos cambios V7; no se publica una APK nueva en este corte.
+
+Los cambios se preparan en Desarrollo-de-gym-multiempresa hacia develop mediante PR borrador. No se fusiona ni despliega este incremento sin CI del HEAD exacto y autorización correspondiente. Cobros reales desactivados, sin recursos/SKU/escala nuevos; límite US$25/mes conservado sin certificación nueva del gasto real. Fases V7 abiertas según la matriz de aceptación, no se asigna porcentaje inventado.
