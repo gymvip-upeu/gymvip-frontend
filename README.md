@@ -244,3 +244,12 @@ Corregidos el conflicto entre cancelación Orders y retención de revisión, el 
 Web: 356 casos, 355 aprobados y 1 omisión Windows, lint/build/arquitectura y 18 escenarios de permisos 390/1440 aprobados. Móvil: 255 pruebas en escritorio y en cada variante Android Debug/Release, sin fallos; no son 765 casos únicos. Comunicaciones: 13 pruebas simuladas aprobadas, sin envío real. La APK pública continúa siendo 1.1.18 build 20, anterior a estos cambios V7; no se publica una APK nueva en este corte.
 
 Los cambios se preparan en Desarrollo-de-gym-multiempresa hacia develop mediante PR borrador. No se fusiona ni despliega este incremento sin CI del HEAD exacto y autorización correspondiente. Cobros reales desactivados, sin recursos/SKU/escala nuevos; límite US$25/mes conservado sin certificación nueva del gasto real. Fases V7 abiertas según la matriz de aceptación, no se asigna porcentaje inventado.
+
+
+### Despliegue V7 verificado · 08/12/2026
+
+Portal operativo en [Azure](https://gymvip-api-pilot.salmonwave-b60d55e2.westus.azurecontainerapps.io/login): backend fuente `1ce23ba`, portal fuente `a42fe5e`, revisión `gymvip-api-pilot--v4-1ce23ba6c346`. Se comprobaron disponibilidad PostgreSQL/servicio, login HTML, catálogo público y 14 comprobaciones CORS desde los orígenes Vercel; no equivalen a verificar todas las operaciones autenticadas ni entrega de proveedores.
+
+Se conservan 0–1 réplicas, 0,5 CPU/1 GiB, servicios existentes y presupuesto mensual US$25. Culqi real sigue desactivado; Mercado Pago y POS siguen en sandbox. No se creó infraestructura ni una APK nueva.
+
+Aceptación adicional de analítica: 58 pruebas nuevas, regresión completa 414 casos (413 aprobados, una omisión Windows, cero fallos). La suite comprueba contexto, períodos, coherencia de agregados, importes PEN y señales deterministas; no sustituye RBAC backend, E2E de cada gráfico ni abortos HTTP reales.
