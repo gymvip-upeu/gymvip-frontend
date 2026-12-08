@@ -3,13 +3,13 @@ import { useState, useEffect, useRef } from 'react';
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 
 
-import { hasPermission } from '../../../domain/policy/permissionsService.js';
+import { canOperateBusinessScope } from '../../../domain/policy/permissionsService.js';
 
 export default function StockEntriesPanel({ token, user, selectedId, initialBranchId, onStockChanged, scope = {}, onBranchChange }) {
   const { getBranchesApi } = useApplicationServices().staff;
   const { listBranchSupplementStockApi, receiveSupplementStockApi } = useApplicationServices().supplementStock;
 
-  const canReceive = hasPermission(user, 'supplements.stock.receive');
+  const canReceive = canOperateBusinessScope(user, 'supplements.stock.receive', scope);
   const [open, setOpen] = useState(true);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(scope.branchId || initialBranchId || '');
@@ -53,7 +53,7 @@ export default function StockEntriesPanel({ token, user, selectedId, initialBran
   const selected = items.find(({ supplementId }) => supplementId === itemId);
   async function submit(event) {
     event.preventDefault();
-    if (busy || loading || !selected || !reason.trim()) return;
+    if (!canReceive || busy || loading || !selected || !reason.trim()) return;
     const payload = { branchId, quantity: Number(quantity), reason: reason.trim() };
     const fingerprint = JSON.stringify([itemId, payload]);
     if (request.current?.fingerprint !== fingerprint) {

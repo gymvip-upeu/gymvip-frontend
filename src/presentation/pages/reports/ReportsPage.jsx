@@ -16,17 +16,20 @@ import { AnalyticsChartCard } from '../../components/common/AnalyticsChartCard.j
 import { Icon } from '../../components/common/Icons.jsx';
 import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
+import EnterpriseBranchWorkspace from '../../components/common/EnterpriseBranchWorkspace.jsx';
+import OperationsAnalyticsPanel from './OperationsAnalyticsPanel.jsx';
+import { hasPermission } from '../../../domain/policy/permissionsService.js';
 
 import { BarChart } from '@mui/x-charts/BarChart';
 import { PieChart } from '@mui/x-charts/PieChart';
 
-export default function ReportsPage() {
+export default function ReportsPage({ scope, onNavigate, onBranchChange }) {
   const { readLocalSetting, writeLocalSetting } = useApplicationServices().uiPreferences;
 
   const { fetchDashboardMetrics } = useApplicationServices().dashboard;
   const { getReportApi, exportReportApi } = useApplicationServices().reports;
 
-  const { token } = useAuth();
+  const { token, user } = useAuth();
 
   // Preset de fecha y rangos
   const [selectedPreset, setSelectedPreset] = useState('this_month');
@@ -240,6 +243,11 @@ export default function ReportsPage() {
 
   return (
     <div className="reports-page-luxury" style={{ maxWidth: '1240px', margin: '0 auto', paddingBottom: '40px' }}>
+      {scope && hasPermission(user, 'reports.read') && <div style={{ marginBottom: '32px' }}>
+        <EnterpriseBranchWorkspace key={token + ':' + (scope.organizationId || 'unselected')} scope={scope} onNavigate={onNavigate} onScopeChange={onBranchChange} allowAll>
+          {operationScope => <OperationsAnalyticsPanel key={token + ':' + operationScope.organizationId + ':' + operationScope.branchId} scope={operationScope} onNavigate={onNavigate} actionBranchId={scope.branchId} />}
+        </EnterpriseBranchWorkspace>
+      </div>}
       {/* Encabezado Principal */}
       <div
         style={{
@@ -271,7 +279,7 @@ export default function ReportsPage() {
             Reportes Personalizables y Métricas
           </h1>
           <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>
-            Constructor visual de análisis con agregación en tiempo real, filtros dinámicos y exportación certificada.
+            Consulta indicadores por período y exporta los reportes disponibles para tu cuenta.
           </p>
         </div>
 

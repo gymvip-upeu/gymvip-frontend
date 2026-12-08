@@ -13,6 +13,7 @@ import { Icon } from '../../components/common/Icons.jsx';
 import { LoadingState, EmptyState } from '../../components/feedback/LoadingState.jsx';
 import PlanModal from '../../components/modals/PlanModal.jsx';
 import PlanTransferPolicy from './PlanTransferPolicy.jsx';
+import { planAccessDescription } from '../../../domain/model/planAccessTerms.js';
 import { hasPermission, isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
 
 export default function PlansPage({ scope, onNavigate }) {
@@ -203,6 +204,7 @@ export default function PlansPage({ scope, onNavigate }) {
                   <tr key={p.id}>
                     <td>
                       <strong>{p.name}</strong>
+                      <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{planAccessDescription(p.accessTerms)}</div>
                       <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{p.description || '—'}</div>
                     </td>
                     <td><Badge variant="gold">v{p.version}</Badge></td>
@@ -265,6 +267,7 @@ export default function PlansPage({ scope, onNavigate }) {
                   <h3 style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0 8px 0', color: 'var(--color-text-primary)' }}>
                     {p.name}
                   </h3>
+                  <p style={{ color: 'var(--color-text-secondary)', fontSize: '13px', marginBottom: '12px' }}>{planAccessDescription(p.accessTerms)}</p>
 
                   <p style={{ color: 'var(--color-text-secondary)', fontSize: '13px', minHeight: '36px', lineHeight: 1.5 }}>
                     {p.description || 'Sin descripción adicional.'}
@@ -350,6 +353,7 @@ export default function PlansPage({ scope, onNavigate }) {
       {/* Modal Crear / Editar */}
       {isModalOpen && (
         <PlanModal
+          key={`${token}:${organizationId}:${editingPlan?.id || 'new'}`}
           organizationId={organizationId}
           plan={editingPlan}
           token={token}

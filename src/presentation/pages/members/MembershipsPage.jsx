@@ -15,7 +15,10 @@ import { Badge } from '../../components/common/Badge.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import MembershipCalendar from '../../components/common/MembershipCalendar.jsx';
 import MembershipTransfersPanel from './MembershipTransfersPanel.jsx';
-import { hasPermission, normalizeRoleCode } from '../../../domain/policy/permissionsService.js';
+import MembershipAccessPanel from './MembershipAccessPanel.jsx';
+import { canReadMembershipAccess } from '../../../domain/policy/membershipAccessPolicy.js';
+import { planAccessDescription } from '../../../domain/model/planAccessTerms.js';
+import { hasPermission, normalizeRoleCode, isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
 import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
 
 const dateLabel = (value) => {
@@ -47,6 +50,7 @@ export default function MembershipsPage({ onNavigate: _onNavigate, scope = {} })
   const { searchClientsApi } = useApplicationServices().client;
 
   const { token, user } = useAuth();
+  const organizationId = scope.organizationId || (isSuperAdminAccount(user) ? '' : user?.organizationId) || '';
   const storageKey = pendingStorageKey(user?.email || 'default');
   const [query, setQuery] = useState('');
   const [clients, setClients] = useState([]);
@@ -513,7 +517,7 @@ export default function MembershipsPage({ onNavigate: _onNavigate, scope = {} })
                       <option value="">Seleccione un plan del tarifario</option>
                       {plans.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} ({p.durationDays} días) · {formatCurrencyPen(p.pricePen)}
+                          {p.name} ({p.durationDays} días) · {formatCurrencyPen(p.pricePen)} · {planAccessDescription(p.accessTerms)}
                         </option>
                       ))}
                     </select>
@@ -680,6 +684,9 @@ export default function MembershipsPage({ onNavigate: _onNavigate, scope = {} })
       )}
 
       {/* Historial de Cobros y Periodos del Miembro */}
+      {client && canReadMembershipAccess(user) && <MembershipAccessPanel key={`${token}:${organizationId}:${scope.branchId}:${client.id}`}
+        client={client} organizationId={organizationId} branchId={scope.branchId || ''} token={token} user={user}
+        refreshKey={receipt?.periodId} onChanged={invalidate} />}
       {(client || receipt) && (
         <section className="card" style={{ padding: '24px' }}>
           <h2 style={{ fontSize: '18px', fontWeight: 700, margin: '0 0 14px 0' }}>

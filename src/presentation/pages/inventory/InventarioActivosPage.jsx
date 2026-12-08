@@ -4,7 +4,7 @@ import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 // EMP-06 & EMP-07
 // ==============================================================================
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
 import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
@@ -13,12 +13,17 @@ import { Badge } from '../../components/common/Badge.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import { VipTabBar } from '../../components/common/VipTabBar.jsx';
+import { hasPermission, isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
+import InventoryQuarantinePanel from './InventoryQuarantinePanel.jsx';
 
 export default function InventarioActivosPage({ scope }) {
   const { listBranchInventoryApi, listInventoryMovementsApi, listAssetsApi, adjustInventoryApi, createAssetApi, updateAssetStatusApi } = useApplicationServices().enterpriseOps;
 
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const branchId = scope?.branchId;
+  const organizationId = scope?.organizationId || (isSuperAdminAccount(user) ? '' : user?.organizationId) || '';
+  const canReadQuarantine = hasPermission(user, 'inventory.read');
+  const quarantineScope = useMemo(() => ({ organizationId, branchId: branchId || '' }), [organizationId, branchId]);
   const [tab, setTab] = useState('stock');
   const [stock, setStock] = useState([]);
   const [movements, setMovements] = useState([]);
@@ -30,6 +35,7 @@ export default function InventarioActivosPage({ scope }) {
   const [assetForm, setAssetForm] = useState({ assetCode: '', name: '', category: 'MUSCULACIÓN', brand: '', zoneLocation: 'Piso 1', notes: '' });
 
   const loadAll = useCallback(async () => {
+    if (tab === 'quarantine' || !branchId) return;
     setError('');
     try {
       const [inv, mov, eq] = await Promise.all([
@@ -43,7 +49,7 @@ export default function InventarioActivosPage({ scope }) {
     } catch (e) {
       setError(e.message);
     }
-  }, [token, branchId]);
+  }, [token, branchId, organizationId, tab]);
 
   useEffect(() => {
     loadAll();
@@ -98,16 +104,19 @@ export default function InventarioActivosPage({ scope }) {
         tabs={[
           { id: 'stock', label: 'Stock por Sede y Kardex', icon: 'package', count: stock.length },
           { id: 'assets', label: 'Activos y Máquinas', icon: 'tool', count: assets.length },
+          ...(canReadQuarantine ? [{ id: 'quarantine', label: 'Cuarentena y revisión', icon: 'package' }] : []),
         ]}
         activeTab={tab}
         onChange={setTab}
         ariaLabel="Submódulos de inventario"
       />
 
-      {error && <Alert variant="danger" message={error} onClose={() => setError('')} />}
-      {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
+      {tab !== 'quarantine' && error && <Alert variant="danger" message={error} onClose={() => setError('')} />}
+      {tab !== 'quarantine' && notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
 
-      {tab === 'stock' ? (
+      {tab === 'quarantine' ? !canReadQuarantine ? <Alert variant="info" message="Tu cuenta no permite consultar cuarentena." />
+        : !organizationId || !branchId ? <Alert variant="info" message="Selecciona una empresa y sede para consultar su cuarentena. Elegir un ámbito no concede nuevos permisos." />
+          : <InventoryQuarantinePanel key={`${token}:${organizationId}:${branchId}`} user={user} token={token} scope={quarantineScope} /> : tab === 'stock' ? (
         <>
           <form className="card" onSubmit={handleAdjust} style={{ padding: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', alignItems: 'end' }}>
             <div>

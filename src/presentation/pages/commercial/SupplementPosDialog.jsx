@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 import { createSupplementPosCommand, isUncertainPosFailure, supplementPosStorageKey, restoreSupplementPosCommand } from '../../../domain/usecase/supplementOrderUseCases.js';
 import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
+import { Icon } from '../../components/common/Icons.jsx';
 
 const memberLabel = row => row.fullName || [row.firstName, row.lastName].filter(Boolean).join(' ') || 'Socio registrado';
 const emptyPage = { rows: [], loading: true, error: '', hasNext: false };
@@ -57,7 +58,7 @@ function SearchResults({ kind, open, scope, token, disabled, selectedId, onSelec
 }
 
 function PosForm({ open, onClose, scope, token, storageKey, onCreated }) {
-  const { supplementOrder, uiPreferences } = useApplicationServices();
+  const { supplementOrder, uiPreferences, cashRegister } = useApplicationServices();
   const [restored] = useState(() => {
     try {
       if (!storageKey) throw new Error('Confirma tu cuenta, empresa y sede antes de registrar la venta.');
@@ -69,12 +70,22 @@ function PosForm({ open, onClose, scope, token, storageKey, onCreated }) {
   const [items, setItems] = useState(restored.command ? restored.command.payload.items.map((item, index) => ({ ...item, name: `Producto pendiente ${index + 1}` })) : []);
   const [notes, setNotes] = useState(restored.command?.payload.customerNotes || '');
   const [pending, setPending] = useState(restored.command);
+  const [cashGate, setCashGate] = useState({ loading: true, available: false, error: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(restored.error || (restored.command ? 'Hay una solicitud pendiente de confirmar. Recupera el mismo pedido antes de registrar otra venta.' : ''));
   const mounted = useRef(true);
   const dispatching = useRef(false);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const locked = busy || Boolean(pending) || Boolean(restored.error);
+  useEffect(() => {
+    if (!open || pending) return;
+    const controller = new AbortController();
+    setCashGate({ loading: true, available: false, error: '' });
+    cashRegister.list(scope, token, controller.signal)
+      .then(result => { if (!controller.signal.aborted) setCashGate({ loading: false, available: result.capabilities.canOperate && result.items.some(row => row.status === 'ABIERTA' && row.environment === 'SANDBOX'), error: result.capabilities.canOperate ? '' : 'Tu cuenta o el entorno no permite operar la caja de esta sede.' }); })
+      .catch(() => { if (!controller.signal.aborted) setCashGate({ loading: false, available: false, error: 'No pudimos consultar la caja. Actualiza antes de registrar otra venta.' }); });
+    return () => controller.abort();
+  }, [cashRegister, scope, token, open, pending]);
+  const locked = busy || Boolean(pending) || Boolean(restored.error) || cashGate.loading || !cashGate.available;
   function addProduct(product) {
     setItems(previous => {
       const existing = previous.find(item => item.supplementId === product.id);
@@ -85,6 +96,7 @@ function PosForm({ open, onClose, scope, token, storageKey, onCreated }) {
   }
   async function submit() {
     if (dispatching.current || !scope.branchId || restored.error) return;
+    if (!pending && (cashGate.loading || !cashGate.available)) { setError('Abre una caja de prueba en esta sede antes de crear otra venta.'); return; }
     let attempt = pending;
     try {
       if (!attempt) attempt = createSupplementPosCommand(scope, { clientId: member?.id, items, customerNotes: notes });
@@ -116,6 +128,8 @@ function PosForm({ open, onClose, scope, token, storageKey, onCreated }) {
     <DialogTitle id="supplement-pos-title">Venta de mostrador · prueba</DialogTitle>
     <DialogContent dividers>
       <Alert severity="info" sx={{ mb: 2 }}>Usa datos sintéticos. El pedido quedará pendiente de pago; el efectivo se confirma después en la bandeja.</Alert>
+      {!pending && cashGate.loading && <LinearProgress aria-label="Consultando caja de la sede" sx={{ mb: 2 }} />}
+      {!pending && !cashGate.loading && !cashGate.available && <Alert severity="warning" sx={{ mb: 2 }}>{cashGate.error || 'No hay una caja de prueba abierta. Abre el turno desde Caja y finanzas antes de registrar esta venta.'}</Alert>}
       {error && <Alert severity={pending ? 'warning' : 'error'} sx={{ mb: 2 }} role="alert">{error}</Alert>}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
         <SearchResults kind="members" open={open && !pending && !restored.error} scope={scope} token={token} disabled={locked} selectedId={member?.id} onSelect={setMember} />
@@ -128,7 +142,7 @@ function PosForm({ open, onClose, scope, token, storageKey, onCreated }) {
           <Typography sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{item.name}</Typography>
           <TextField label={`Cantidad de ${item.name}`} type="number" size="small" value={item.quantity} disabled={locked} sx={{ width: { xs: '100%', sm: 160 } }}
             slotProps={{ htmlInput: { min: 1, max: 20, step: 1 } }} onChange={event => setItems(previous => previous.map(row => row === item ? { ...row, quantity: event.target.value === '' ? '' : Number(event.target.value) } : row))} />
-          <Button color="error" disabled={locked} onClick={() => setItems(previous => previous.filter(row => row !== item))} aria-label={`Quitar ${item.name}`}>Quitar</Button>
+          <Button color="error" disabled={locked} onClick={() => setItems(previous => previous.filter(row => row !== item))} aria-label={`Quitar ${item.name}`} startIcon={<Icon name="x-circle" />}>Quitar</Button>
         </Stack>)}
       </Stack>}
       <TextField label="Notas del pedido (opcional)" value={notes} onChange={event => setNotes(event.target.value)} disabled={locked} multiline minRows={2} fullWidth slotProps={{ htmlInput: { maxLength: 500 } }} />
@@ -136,7 +150,7 @@ function PosForm({ open, onClose, scope, token, storageKey, onCreated }) {
     </DialogContent>
     <DialogActions sx={{ px: 3, py: 2, gap: 1, flexWrap: 'wrap' }}>
       <Button disabled={busy} onClick={onClose}>{pending ? 'Cerrar y conservar solicitud' : 'Cancelar'}</Button>
-      <Button variant="contained" disabled={busy || Boolean(restored.error) || (!pending && (!member || !items.length))} onClick={submit}>{busy ? 'Consultando…' : pending ? 'Recuperar el mismo pedido' : 'Crear pedido pendiente'}</Button>
+      <Button variant="contained" disabled={busy || Boolean(restored.error) || (!pending && (locked || !member || !items.length))} onClick={submit} startIcon={<Icon name={pending ? 'refresh' : 'plus'} />}>{busy ? 'Consultando…' : pending ? 'Recuperar el mismo pedido' : 'Crear pedido pendiente'}</Button>
     </DialogActions>
   </Dialog>;
 }

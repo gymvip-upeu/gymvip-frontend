@@ -1,0 +1,4 @@
+import { assertRepository } from '../../domain/repository/contract.js';
+import { BENEFIT_OPERATIONS } from '../../domain/repository/loyaltyBenefitsRepository.js';
+import { mapBenefitPage, mapBenefitDetail, mapBenefitQueue } from '../mapper/loyaltyBenefitsMapper.js';
+export function createLoyaltyBenefitsRepository(remote) { assertRepository(remote, BENEFIT_OPERATIONS, 'benefitRemote'); return Object.freeze({ list: async (scope, page, token, signal) => mapBenefitPage(await remote.list(scope, page, token, signal), page), detail: async (scope, id, token, signal) => mapBenefitDetail(await remote.detail(scope, id, token, signal), id), queue: async (scope, status, page, token, signal) => mapBenefitQueue(await remote.queue(scope, status, page, token, signal), page, status), command: (...args) => remote.command(...args) }); }

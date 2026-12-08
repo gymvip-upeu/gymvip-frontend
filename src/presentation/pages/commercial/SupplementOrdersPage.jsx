@@ -4,7 +4,7 @@ import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 // Tokenized Dark & Gold + Light Mode compatible; Escáner QR separado de colas
 // ==============================================================================
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
 import { Alert } from '../../components/common/Alert.jsx';
@@ -12,8 +12,9 @@ import { Button } from '../../components/common/Button.jsx';
 import { Icon } from '../../components/common/Icons.jsx';
 import { VipTabBar } from '../../components/common/VipTabBar.jsx';
 import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
-import { hasPermission, normalizeRoleCode } from '../../../domain/policy/permissionsService.js';
+import { canOperateBusinessScope, hasPermission, normalizeRoleCode } from '../../../domain/policy/permissionsService.js';
 import SupplementPosDialog from './SupplementPosDialog.jsx';
+import OrderPaymentApprovalForm from './OrderPaymentApprovalForm.jsx';
 
 const QUEUE_TABS = [
   { id: 'PENDIENTE_PAGO', label: 'Efectivo pendiente', icon: 'clock' },
@@ -24,18 +25,20 @@ const QUEUE_TABS = [
 ];
 
 export default function SupplementOrdersPage({ scope = {} }) {
-  const { listAdminOrdersApi, getAdminOrderApi, getAdminOrderPaymentLinkApi, approveOrderPaymentApi, rejectOrderPaymentApi, markOrderReadyForPickupApi, inspectPickupTokenApi, deliverOrderByTokenApi, cleanupExpiredReservationsApi } = useApplicationServices().supplementOrder;
+  const { listAdminOrdersApi, getAdminOrderApi, getAdminOrderPaymentLinkApi, rejectOrderPaymentApi, markOrderReadyForPickupApi, inspectPickupTokenApi, deliverOrderByTokenApi, cleanupExpiredReservationsApi } = useApplicationServices().supplementOrder;
 
-  const { token, user, isBusinessExecutive, isRecepcion } = useAuth();
+  const { token, user, isBusinessExecutive } = useAuth();
   const isExecutive = isBusinessExecutive();
   const posRoles = (user?.roles || []).map(normalizeRoleCode);
-  const canCreatePos = hasPermission(user, 'orders.dispatch') && hasPermission(user, 'payments.create') &&
+  const canCreatePos = hasPermission(user, 'orders.dispatch') && hasPermission(user, 'payments.read') && hasPermission(user, 'payments.create') &&
     posRoles.some(role => ['ADMIN', 'ADMIN_EMPRESA', 'GERENTE', 'GERENTE_GENERAL', 'GERENTE_SEDE', 'RECEPCION', 'CAJERO'].includes(role)) &&
     !posRoles.some(role => ['SUPER_ADMIN', 'SOPORTE_PLATAFORMA'].includes(role));
   const [posOpen, setPosOpen] = useState(false);
+  const canDispatch = canOperateBusinessScope(user, 'orders.dispatch', scope);
 
   const [activeTab, setActiveTab] = useState('PENDIENTE_PAGO');
-  const [scannerMode, setScannerMode] = useState(false);
+  const [scannerRequested, setScannerMode] = useState(false);
+  const scannerMode = scannerRequested && canDispatch;
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,9 +51,20 @@ export default function SupplementOrdersPage({ scope = {} }) {
   const [digitalLink, setDigitalLink] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const detailRequest = useRef(null);
+  const contextKey = `${token}:${scope.organizationId || ''}:${scope.branchId || ''}`;
+  const currentContext = useRef(contextKey);
+  currentContext.current = contextKey;
 
-  const [approveAmount, setApproveAmount] = useState('');
-  const [approveNotes, setApproveNotes] = useState('');
+  useEffect(() => {
+    detailRequest.current?.abort();
+    setSelectedOrder(null); setDigitalLink(null); setDetailLoading(false); setActionLoading(false);
+    setError(''); setNotice(''); setScannedTicket(null);
+    return () => detailRequest.current?.abort();
+  }, [contextKey]);
+
+
+
   const [rejectReason, setRejectReason] = useState('');
 
   const [inputToken, setInputToken] = useState('');
@@ -88,55 +102,32 @@ export default function SupplementOrdersPage({ scope = {} }) {
   }, [loadOrders]);
 
   const handleSelectOrder = async (orderId) => {
+    detailRequest.current?.abort();
+    const controller = new AbortController(); detailRequest.current = controller;
+    const requestedContext = contextKey;
+    const active = () => !controller.signal.aborted && currentContext.current === requestedContext;
     setDetailLoading(true);
     setError('');
     setDigitalLink(null);
     try {
-      const detail = await getAdminOrderApi(orderId, token);
+      const detail = await getAdminOrderApi(orderId, token, scope, controller.signal);
+      if (!active()) return;
       setSelectedOrder(detail);
-      setApproveAmount(detail.totalPen ? String(detail.totalPen) : '');
-      setApproveNotes('');
+
+
       setRejectReason('');
       if (detail.paymentMethod === 'TARJETA_PASARELA') {
         try {
-          setDigitalLink(await getAdminOrderPaymentLinkApi(orderId, token));
+          const link = await getAdminOrderPaymentLinkApi(orderId, token, scope, controller.signal);
+          if (active()) setDigitalLink(link);
         } catch {
-          setDigitalLink(null);
+          if (active()) setDigitalLink(null);
         }
       }
-    } catch (err) {
-      setError(err.message || 'Error al cargar el detalle del pedido.');
+    } catch {
+      if (active()) setError('No se pudo cargar el detalle del pedido. La bandeja sigue disponible.');
     } finally {
-      setDetailLoading(false);
-    }
-  };
-
-  const handleApprovePayment = async (e) => {
-    e.preventDefault();
-    if (!selectedOrder) return;
-    setActionLoading(true);
-    setError('');
-    try {
-      const cashCounter = selectedOrder.paymentMethod === 'EFECTIVO_MOSTRADOR';
-      await approveOrderPaymentApi(
-        selectedOrder.id,
-        {
-          verifiedAmountPen: parseFloat(approveAmount),
-          notes: approveNotes.trim() || (cashCounter ? 'Cobro en efectivo confirmado en caja.' : 'Pago verificado por administración.'),
-        },
-        token
-      );
-      setNotice(
-        cashCounter
-          ? `Cobro en efectivo confirmado para ${selectedOrder.orderNumber}.`
-          : `Pago aprobado para el pedido ${selectedOrder.orderNumber}. Pasa a preparación.`
-      );
-      setSelectedOrder(null);
-      setReloadKey((k) => k + 1);
-    } catch (err) {
-      setError(err.message || 'No se pudo aprobar el pago.');
-    } finally {
-      setActionLoading(false);
+      if (active()) setDetailLoading(false);
     }
   };
 
@@ -174,7 +165,7 @@ export default function SupplementOrdersPage({ scope = {} }) {
 
   const handleInspectToken = async (e) => {
     e.preventDefault();
-    if (!inputToken.trim()) return;
+    if (!canDispatch || !inputToken.trim()) return;
     setActionLoading(true);
     setPickupError('');
     setScannedTicket(null);
@@ -189,7 +180,7 @@ export default function SupplementOrdersPage({ scope = {} }) {
   };
 
   const handleConfirmDelivery = async () => {
-    if (!scannedTicket) return;
+    if (!canDispatch || !scannedTicket) return;
     if (scannedTicket.isConsumed) {
       setPickupError('Este ticket ya fue entregado y no puede confirmarse nuevamente.');
       return;
@@ -215,6 +206,7 @@ export default function SupplementOrdersPage({ scope = {} }) {
   };
 
   const handleCleanupExpired = async () => {
+    if (!canDispatch) return;
     setActionLoading(true);
     try {
       const res = await cleanupExpiredReservationsApi(token);
@@ -241,7 +233,7 @@ export default function SupplementOrdersPage({ scope = {} }) {
           {canCreatePos && <Button onClick={() => setPosOpen(true)} disabled={!scope.branchId || actionLoading}>
             <Icon name="plus" size={15} /><span>Venta de mostrador</span>
           </Button>}
-          <Button
+          {canDispatch && <Button
             variant={scannerMode ? 'primary' : 'secondary'}
             onClick={() => {
               setScannerMode((prev) => !prev);
@@ -254,11 +246,11 @@ export default function SupplementOrdersPage({ scope = {} }) {
           >
             <Icon name="check-circle" size={15} />
             <span>{scannerMode ? 'Volver a Bandejas' : 'Mostrador / Lector QR'}</span>
-          </Button>
-          <Button variant="secondary" onClick={handleCleanupExpired} disabled={actionLoading}>
+          </Button>}
+          {canDispatch && <Button variant="secondary" onClick={handleCleanupExpired} disabled={actionLoading}>
             <Icon name="clock" size={15} />
             <span>Liberar Expiradas</span>
-          </Button>
+          </Button>}
           <Button variant="secondary" onClick={() => setReloadKey((k) => k + 1)} disabled={loading}>
             <Icon name="refresh" size={15} />
             <span>Actualizar</span>
@@ -636,8 +628,8 @@ export default function SupplementOrdersPage({ scope = {} }) {
 
                   {((selectedOrder.orderStatus === 'PENDIENTE_PAGO' &&
                     selectedOrder.paymentMethod === 'EFECTIVO_MOSTRADOR' &&
-                    (isExecutive || isRecepcion())) ||
-                    (selectedOrder.orderStatus === 'PAGADO_POR_VERIFICAR' && isExecutive)) && (
+                    canCreatePos) ||
+                    (selectedOrder.orderStatus === 'PAGADO_POR_VERIFICAR' && isExecutive && canCreatePos)) && (
                     <div
                       style={{
                         background: 'var(--color-bg-elevated)',
@@ -647,41 +639,13 @@ export default function SupplementOrdersPage({ scope = {} }) {
                         marginBottom: '1rem',
                       }}
                     >
-                      <h4 style={{ color: 'var(--color-gold)', margin: '0 0 0.5rem 0' }}>
-                        {selectedOrder.paymentMethod === 'EFECTIVO_MOSTRADOR' ? 'Registrar cobro en efectivo' : 'Validación de comprobante'}
-                      </h4>
-                      <form onSubmit={handleApprovePayment}>
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          <label className="form-label" htmlFor="approve-amount">
-                            Monto Verificado en Caja (S/):
-                          </label>
-                          <input
-                            id="approve-amount"
-                            type="number"
-                            step="0.01"
-                            className="form-input"
-                            value={approveAmount}
-                            onChange={(e) => setApproveAmount(e.target.value)}
-                            required
-                          />
-                        </div>
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          <label className="form-label" htmlFor="approve-notes">
-                            Notas:
-                          </label>
-                          <input
-                            id="approve-notes"
-                            type="text"
-                            className="form-input"
-                            value={approveNotes}
-                            onChange={(e) => setApproveNotes(e.target.value)}
-                            placeholder="Ej: Confirmado en cuenta BCP"
-                          />
-                        </div>
-                        <Button type="submit" disabled={actionLoading}>
-                          {selectedOrder.paymentMethod === 'EFECTIVO_MOSTRADOR' ? 'Confirmar efectivo recibido' : 'Aprobar pago'}
-                        </Button>
-                      </form>
+                      <OrderPaymentApprovalForm key={`${token}:${scope.organizationId || ''}:${scope.branchId || ''}:${selectedOrder.id}`}
+                        order={selectedOrder} scope={scope} token={token} onBusyChange={setActionLoading}
+                        onApproved={confirmed => {
+                          setActionLoading(false);
+                          setNotice(`Confirmación recibida para ${confirmed.orderNumber}. Consulta su registro en Conciliación de pedidos.`);
+                          setSelectedOrder(null); setReloadKey(value => value + 1);
+                        }} />
 
                       {isExecutive && (
                         <div style={{ marginTop: '1rem', borderTop: '1px solid var(--color-border)', paddingTop: '0.75rem' }}>

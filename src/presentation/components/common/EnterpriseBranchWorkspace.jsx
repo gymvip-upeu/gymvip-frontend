@@ -20,7 +20,7 @@ export default function EnterpriseBranchWorkspace({ scope, onNavigate, children,
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const branches = filterOperationalBranches(rows, organizationId, corporate, preferredBranch);
-  const selectedId = selection?.context === context && branches.some(branch => String(branch.id) === selection.id)
+  const selectedId = selection?.context === context && (branches.some(branch => String(branch.id) === selection.id) || allowAll && corporate && selection.id === '')
     ? selection.id : initialOperationalBranch(branches, preferredBranch);
   const selected = branches.find(branch => String(branch.id) === selectedId);
 

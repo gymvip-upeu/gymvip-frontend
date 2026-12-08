@@ -4,22 +4,28 @@ import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 // ==============================================================================
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { MenuItem, TextField } from '@mui/material';
+import { Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 
 
+import BenefitAgendaWorkspace from '../loyalty/BenefitAgendaWorkspace.jsx';
 import ExerciseManagementPanel from './ExerciseManagementPanel.jsx';
+import TrainingSpacesPanel from './TrainingSpacesPanel.jsx';
+import ClassReservationsPanel from './ClassReservationsPanel.jsx';
+import { Icon } from '../../components/common/Icons.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
-import { hasPermission } from '../../../domain/policy/permissionsService.js';
+import { hasPermission, isSuperAdminAccount } from '../../../domain/policy/permissionsService.js';
 
 import { Alert } from '../../components/common/Alert.jsx';
 import { Badge } from '../../components/common/Badge.jsx';
 import { Button } from '../../components/common/Button.jsx';
 
 export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
-  const { listTrainingClassesApi, listTrainingRoutinesApi, listTrainingExercisesApi, listClassTrainersApi, listClassReservationsApi, createTrainingClassApi, createTrainingRoutineApi } = useApplicationServices().enterpriseOps;
+  const { listTrainingRoutinesApi, listTrainingExercisesApi, listClassTrainersApi, createTrainingClassApi, createTrainingRoutineApi } = useApplicationServices().enterpriseOps;
+  const reservations = useApplicationServices().classReservations;
   const { getBranchesApi } = useApplicationServices().staff;
 
   const { token, user } = useAuth();
+  const organizationId = scope?.organizationId || (isSuperAdminAccount(user) ? '' : user?.organizationId) || '';
   const canManageClasses = hasPermission(user, 'training.classes.manage');
   const canCreateRoutine = hasPermission(user, 'training.routines.create');
   const canReadRoster = hasPermission(user, 'training.classes.roster');
@@ -27,35 +33,42 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState('');
   const [trainers, setTrainers] = useState([]);
-  const [selectedClass, setSelectedClass] = useState(initialClassId ?? '');
-  const rosterHeading = useRef(null);
-  const [roster, setRoster] = useState({ loading: false, items: [], error: '' });
-  const [classesList, setClassesList] = useState([]);
+  const [spaces, setSpaces] = useState([]);
+  const [classesRefresh, setClassesRefresh] = useState(0);
   const [routines, setRoutines] = useState([]);
   const [exercises, setExercises] = useState([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [classForm, setClassForm] = useState({ title: '', category: 'FUNCIONAL', trainerAccountId: '', startsAt: `${new Date().toLocaleDateString("sv-SE", { timeZone: "America/Lima" })}T18:00`, durationMinutes: 60, capacity: 20 });
+  const [classProposal, setClassProposal] = useState(null);
+  const [publishingClass, setPublishingClass] = useState(false);
+  const [classResultUnknown, setClassResultUnknown] = useState(false);
+  const publishingGuard = useRef(false);
+  const [classForm, setClassForm] = useState({ title: '', category: 'FUNCIONAL', trainerAccountId: '', spaceId: '', startsAt: `${new Date().toLocaleDateString("sv-SE", { timeZone: "America/Lima" })}T18:00`, durationMinutes: 60, capacity: 20 });
   const [routineForm, setRoutineForm] = useState({ title: '', goal: 'Hipertrofia', level: 'INTERMEDIO', durationMinutes: 50, exerciseId: '', notes: '' });
+  const context = `${token}:${organizationId}:${scope?.branchId || ''}:${branchId}`;
+  const currentContext = useRef(context);
+  currentContext.current = context;
 
   const loadAll = useCallback(async () => {
+    const requestContext = currentContext.current;
     setError('');
-    try {
-      const [cls, rts, exs] = await Promise.all([
-        canReadRoster || canManageClasses ? listTrainingClassesApi(token) : [],
+      const [rts, exs] = await Promise.allSettled([
         canReadRoutines ? listTrainingRoutinesApi(token) : [],
         canCreateRoutine ? listTrainingExercisesApi(token) : [],
       ]);
-      setClassesList(Array.isArray(cls) ? cls : []);
-      setRoutines(Array.isArray(rts) ? rts : []);
-      setExercises(Array.isArray(exs) ? exs : []);
-    } catch (e) {
-      setError(e.message);
-    }
-  }, [token, canReadRoster, canManageClasses, canReadRoutines, canCreateRoutine]);
+      if (requestContext !== currentContext.current) return false;
+      if (rts.status === 'fulfilled') setRoutines(Array.isArray(rts.value) ? rts.value : []);
+      if (exs.status === 'fulfilled') setExercises(Array.isArray(exs.value) ? exs.value : []);
+      setClassesRefresh(value => value + 1);
+      const complete = rts.status === 'fulfilled' && exs.status === 'fulfilled';
+      if (!complete) setError('No pudimos actualizar una parte del entrenamiento. Las reservas se consultan por separado.');
+      return complete;
+  }, [token, organizationId, branchId, canReadRoutines, canCreateRoutine, listTrainingRoutinesApi, listTrainingExercisesApi]);
 
   useEffect(() => {
     let active = true;
+    setBranches([]); setBranchId(''); setSpaces([]); setTrainers([]); setRoutines([]); setExercises([]);
+    setClassProposal(null); setClassResultUnknown(false); setNotice('');
     getBranchesApi(token, scope).then((result) => {
       if (!active) return;
       const available = result.filter((branch) => branch.status === 'ACTIVO' && (!scope?.branchId || String(branch.id) === String(scope.branchId)));
@@ -75,39 +88,50 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
   }, [branchId, canManageClasses, token]);
 
   useEffect(() => {
-    if (!selectedClass || !canReadRoster) return;
-    rosterHeading.current?.focus();
-    let active = true;
-    setRoster({ loading: true, items: [], error: '' });
-    listClassReservationsApi(selectedClass, token).then((items) => {
-      if (active) setRoster({ loading: false, items, error: '' });
-    }).catch((err) => { if (active) setRoster({ loading: false, items: [], error: err.message }); });
-    return () => { active = false; };
-  }, [selectedClass, canReadRoster, token]);
-
-  useEffect(() => {
     loadAll();
   }, [loadAll]);
 
   const handleCreateClass = async (e) => {
     e.preventDefault();
+    if (publishingGuard.current || classResultUnknown) return;
     setError('');
     try {
-      await createTrainingClassApi({
+      const capacity = Number(classForm.capacity), duration = Number(classForm.durationMinutes);
+      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 1000 || !Number.isInteger(duration) || duration < 15 || duration > 480) {
+        throw new Error('Indica cupos enteros entre 1 y 1000 y una duración entre 15 y 480 minutos.');
+      }
+      const selectedSpace = spaces.find(space => space.id === classForm.spaceId);
+      if (classForm.spaceId && (!selectedSpace || capacity > selectedSpace.capacity)) throw new Error('Selecciona un espacio activo y ajusta el cupo a su aforo.');
+      setClassProposal({
         ...classForm,
+        spaceId: classForm.spaceId || null,
         branchId,
         trainerAccountId: classForm.trainerAccountId || null,
         startsAt: classForm.startsAt.length === 16 ? `${classForm.startsAt}:00` : classForm.startsAt,
-        durationMinutes: Math.max(15, Number(classForm.durationMinutes)),
-        capacity: Math.max(1, Number(classForm.capacity)),
-      }, token);
-      setNotice(`Clase grupal «${classForm.title}» publicada para reservas en app móvil.`);
-      setClassForm({ ...classForm, title: '' });
-      await loadAll();
+        durationMinutes: duration,
+        capacity,
+      });
     } catch (err) {
       setError(err.message);
     }
   };
+
+  async function publishClass() {
+    if (!classProposal || publishingGuard.current || classResultUnknown) return;
+    publishingGuard.current = true; setPublishingClass(true); setError('');
+    const requestContext = currentContext.current;
+    try {
+      const result = await createTrainingClassApi(classProposal, token);
+      if (requestContext !== currentContext.current) return;
+      if (!result?.id || result.status !== 'PROGRAMADA') throw new Error('No pudimos confirmar la publicación. Consulta el listado antes de repetirla.');
+      setNotice(`Clase grupal «${classProposal.title}» publicada para reservas en app móvil.`);
+      setClassForm(current => ({ ...current, title: '' })); setClassProposal(null);
+      setClassesRefresh(value => value + 1);
+      await loadAll();
+    } catch (failure) {
+      if (requestContext === currentContext.current) { setError(failure.message); setClassProposal(null); setClassResultUnknown(true); }
+    } finally { publishingGuard.current = false; setPublishingClass(false); }
+  }
 
   const handleCreateRoutine = async (e) => {
     e.preventDefault();
@@ -140,21 +164,30 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
       {notice && <Alert variant="success" message={notice} onClose={() => setNotice('')} />}
 
       {!scope?.branchId && branches.length > 0 && (
-        <TextField select size="small" label="Sede de trabajo" value={branchId}
+        <TextField select size="small" label="Sede de trabajo" value={branchId} disabled={publishingClass}
           onChange={(event) => {
             setTrainers([]);
-            setClassForm((current) => ({ ...current, trainerAccountId: '' }));
+            setSpaces([]);
+            setClassProposal(null); setClassResultUnknown(false);
+            setClassForm((current) => ({ ...current, trainerAccountId: '', spaceId: '' }));
             setBranchId(event.target.value);
           }}>
           {branches.map((branch) => <MenuItem key={branch.id} value={branch.id}>{branch.name}</MenuItem>)}
         </TextField>
       )}
       <ExerciseManagementPanel key={branchId} user={user} token={token} branchId={branchId} onPublished={loadAll} />
+      {canManageClasses && <TrainingSpacesPanel key={`${token}:${organizationId}:${branchId}`} organizationId={organizationId}
+        branchId={branchId} token={token} canManage={hasPermission(user, 'branches.manage')} onSpaces={setSpaces} />}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '18px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '24px' }}>
         {canManageClasses && (
           <form className="card" onSubmit={handleCreateClass} style={{ padding: '18px', display: 'grid', gap: '10px' }}>
             <h2 style={{ margin: 0, fontSize: '15px', color: 'var(--color-gold)' }}>Nueva Clase Grupal</h2>
+            {classResultUnknown && <Stack sx={{ gap: 1.5 }}><Alert variant="warning" message="Consulta las clases antes de repetir la publicación para evitar duplicados." />
+              <Button type="button" variant="secondary" onClick={async () => {
+                try { await reservations.list({ organizationId, branchId }, token); setClassesRefresh(value => value + 1); setClassResultUnknown(false); }
+                catch (failure) { setError(failure.message); }
+              }}><Icon name="refresh" size={16} />Consultar clases y habilitar formulario</Button></Stack>}
             <input className="form-input" placeholder="Nombre de clase (ej. HIIT VIP Evening) *" value={classForm.title} onChange={(e) => setClassForm({ ...classForm, title: e.target.value })} required />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
               <input className="form-input" placeholder="Categoría" value={classForm.category} onChange={(e) => setClassForm({ ...classForm, category: e.target.value })} />
@@ -164,12 +197,16 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
                 {trainers.map((trainer) => <MenuItem key={trainer.id} value={trainer.id}>{trainer.name}</MenuItem>)}
               </TextField>
             </div>
+            <TextField select label="Espacio de entrenamiento" size="small" value={classForm.spaceId}
+              onChange={event => setClassForm({ ...classForm, spaceId: event.target.value })} helperText="Opcional. El servidor comprueba sede, aforo y disponibilidad horaria.">
+              <MenuItem value="">Sin espacio asignado</MenuItem>{spaces.map(space => <MenuItem key={space.id} value={space.id}>{space.name} · Aforo {space.capacity}</MenuItem>)}
+            </TextField>
             <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 1fr', gap: '8px' }}>
               <input type="datetime-local" className="form-input" value={classForm.startsAt} onChange={(e) => setClassForm({ ...classForm, startsAt: e.target.value })} required />
-              <input type="number" min="15" className="form-input" placeholder="Min" value={classForm.durationMinutes} onChange={(e) => setClassForm({ ...classForm, durationMinutes: Math.max(15, Number(e.target.value) || 15) })} />
-              <input type="number" min="1" className="form-input" placeholder="Cupos" value={classForm.capacity} onChange={(e) => setClassForm({ ...classForm, capacity: Math.max(1, Number(e.target.value) || 1) })} />
+              <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} aria-label="Duración en minutos" className="form-input" placeholder="Min" value={classForm.durationMinutes} onChange={(e) => { if (/^\d{0,3}$/.test(e.target.value)) setClassForm({ ...classForm, durationMinutes: e.target.value }); }} required />
+              <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={4} aria-label="Cupo de participantes" className="form-input" placeholder="Cupos" value={classForm.capacity} onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) setClassForm({ ...classForm, capacity: e.target.value }); }} required />
             </div>
-            <Button type="submit" variant="primary" disabled={!branchId || !classForm.trainerAccountId}>Publicar clase</Button>
+            <Button type="submit" variant="primary" disabled={!branchId || !classForm.trainerAccountId || publishingClass || classResultUnknown}><Icon name="plus" size={16} />Publicar clase</Button>
           </form>
         )}
 
@@ -189,58 +226,14 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
               <option value="">Ejercicio inicial base (opcional)…</option>
               {exercises.map((ex) => <option key={ex.id} value={ex.id}>{ex.name} · {ex.muscleGroup}</option>)}
             </select>
-            <Button type="submit" variant="primary">Guardar Rutina</Button>
+            <Button type="submit" variant="primary"><Icon name="check-circle" size={16} />Guardar Rutina</Button>
           </form>
         )}
       </div>
 
-      <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-        <table className="data-table">
-          <thead>
-            <tr><th>Clase</th><th>Sede y horario (Lima)</th><th>Entrenador</th><th>Cupo</th><th>Estado</th>{canReadRoster && <th>Reservas</th>}</tr>
-          </thead>
-          <tbody>
-            {classesList.map((c) => (
-              <tr key={c.id}>
-                <td><strong>{c.title}</strong></td>
-                <td>{c.branchName}<br />{c.startsAt?.replace("T", " ").slice(0, 16)}</td>
-                <td>{c.trainerName}</td>
-                <td>{c.reservedCount ?? 0} / {c.capacity}</td>
-                <td><Badge variant="gold">{c.status}</Badge></td>
-                {canReadRoster && <td><Button variant="secondary" onClick={() => setSelectedClass(c.id)}>Ver reservas</Button></td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {canReadRoster && selectedClass && (
-        <div className="card" style={{ padding: '18px', overflowX: 'auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '10px' }}>
-            <h2 ref={rosterHeading} tabIndex={-1} style={{ margin: 0 }}>
-              Reservas · {classesList.find(({ id }) => id === selectedClass)?.title ?? 'Clase seleccionada'}
-            </h2>
-            <Button variant="secondary" onClick={() => setSelectedClass('')}>
-              Ver todas las clases
-            </Button>
-          </div>
-          {roster.error && <Alert variant="danger" message={roster.error} />}
-          {roster.loading && <p role="status">Consultando reservas…</p>}
-          {!roster.loading && !roster.error && roster.items.length === 0 && <p>Aún no hay reservas para esta clase.</p>}
-          {roster.items.length > 0 && <table className="data-table">
-            <thead><tr><th>Socio</th><th>Estado</th><th>Solicitud (Lima)</th><th>Cancelación (Lima)</th></tr></thead>
-            <tbody>{roster.items.map((reservation) => (
-              <tr key={reservation.id}>
-                <td>{reservation.memberName}</td>
-                <td>{reservation.status.replaceAll('_', ' ')}</td>
-                <td>{reservation.reservedAt?.replace('T', ' ').slice(0, 16)}</td>
-                <td>{reservation.cancelledAt?.replace('T', ' ').slice(0, 16) || '—'}</td>
-              </tr>
-            ))}</tbody>
-          </table>}
-        </div>
-      )}
-
+      {(canReadRoster || canManageClasses) && branchId && <ClassReservationsPanel
+        key={`${token}:${organizationId}:${branchId}`} token={token} organizationId={organizationId} branchId={branchId}
+        canReadRoster={canReadRoster} canManage={canManageClasses} refreshKey={classesRefresh} initialClassId={initialClassId} />}
       <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
         <table className="data-table">
           <thead>
@@ -259,6 +252,21 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
           </tbody>
         </table>
       </div>
+      {organizationId && branchId && hasPermission(user, 'training.classes.notifications') && <BenefitAgendaWorkspace scope={{ organizationId, branchId }} readOnly />}
+      <Dialog open={Boolean(classProposal)} onClose={() => { if (!publishingClass) setClassProposal(null); }} fullWidth maxWidth="sm" aria-labelledby="class-publication-title">
+        <DialogTitle id="class-publication-title">Confirmar publicación de clase</DialogTitle>
+        <DialogContent><Stack sx={{ gap: 2 }}>
+          <Typography fontWeight={600}>{classProposal?.title}</Typography>
+          <Typography>{branches.find(branch => branch.id === classProposal?.branchId)?.name || 'Sede seleccionada'} · {classProposal?.startsAt?.replace('T', ' ')} (Lima)</Typography>
+          <Typography>{classProposal?.durationMinutes} minutos · {classProposal?.capacity} participantes</Typography>
+          <Typography>Espacio: {spaces.find(space => space.id === classProposal?.spaceId)?.name || 'Sin espacio asignado'}</Typography>
+          <Typography variant="body2" color="text.secondary">La clase quedará disponible para reservas. El entrenador debe tener un turno de esta sede que cubra toda la clase. El servidor comprueba otras clases y citas de beneficios; si se elige una sala, también su aforo y horario.</Typography>
+        </Stack></DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1, flexWrap: 'wrap' }}>
+          <Button variant="secondary" disabled={publishingClass} onClick={() => setClassProposal(null)}>Cancelar</Button>
+          <Button variant="primary" disabled={publishingClass} onClick={publishClass}><Icon name="check-circle" size={16} />{publishingClass ? 'Publicando…' : 'Confirmar publicación'}</Button>
+        </DialogActions>
+      </Dialog>
     </section>
   );
 }

@@ -214,7 +214,7 @@ export function AppRoutes() {
               />
             )}
             {currentView === 'home' && (isSuperAdmin ? <PlatformDashboardPage scope={activeScope} company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} /> : <HomePage onNavigate={handleNavigate} />)}
-            {currentView === 'clients' && <ClientsPage />}
+            {currentView === 'clients' && <ClientsPage scope={activeScope} onNavigate={handleNavigate} />}
             {currentView === 'coverage' && <CoveragePage onNavigate={handleNavigate} />}
             {currentView === 'verification' && <VerificationPage onNavigate={handleNavigate} />}
             {currentView === 'attendance' && <AttendanceAgendaPage onNavigate={handleNavigate} />}
@@ -232,7 +232,7 @@ export function AppRoutes() {
             {currentView === 'purchasing' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <ComprasProveedoresPage scope={operationScope} />}</EnterpriseBranchWorkspace>}
             {currentView === 'cash' && <EnterpriseBranchWorkspace key={activeScope.organizationId || 'unselected'} scope={activeScope} onNavigate={handleNavigate}>{operationScope => <CajasFinanzasPage scope={operationScope} onNavigate={handleNavigate} />}</EnterpriseBranchWorkspace>}
             {currentView === 'classes' && <ClasesEntrenamientoPage key={reservationClassId ?? 'all-classes'} initialClassId={reservationClassId} scope={activeScope} />}
-            {currentView === 'loyalty' && <FidelizacionPage />}
+            {currentView === 'loyalty' && <FidelizacionPage scope={activeScope} onNavigate={handleNavigate} />}
             {currentView === 'integrations' && <TechnicalCenterPage key="integrations" />}
             {currentView === 'monitoring' && <TechnicalCenterPage key="monitoring" initialTab={1} />}
             {currentView === 'privacyRequests' && <PrivacyRequestsPage />}
@@ -242,7 +242,7 @@ export function AppRoutes() {
             {currentView === 'profile' && <ProfilePage />}
             {currentView === 'support' && <SupportPage />}
             {currentView === 'commercialChanges' && <CommercialChangesPage scope={activeScope} />}
-            {currentView === 'reports' && <ReportsPage />}
+            {currentView === 'reports' && <ReportsPage scope={activeScope} onNavigate={handleNavigate} onBranchChange={updateOperationalBranch} />}
             {currentView === 'incidents' && <IncidentsPage />}
             {currentView === 'dataImport' && <DataImportPage scope={activeScope} onNavigate={handleNavigate} />}
             {currentView === 'platformDashboard' && <PlatformDashboardPage scope={activeScope} company={company} onSelectCompany={(val) => { selectCompany(val); setBranchSelection(null); }} onBranchChange={updateOperationalBranch} onNavigate={handleNavigate} />}

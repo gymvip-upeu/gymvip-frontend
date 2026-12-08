@@ -16,6 +16,8 @@ import { LoadingState, EmptyState } from '../../components/feedback/LoadingState
 import PlatformCompaniesPanel from '../platform/PlatformCompaniesPanel.jsx';
 import BranchManagerDialog from './BranchManagerDialog.jsx';
 import BranchRegistrationForm from './BranchRegistrationForm.jsx';
+import BusinessProfileEditor from './BusinessProfileEditor.jsx';
+import { canReadBusinessProfile } from '../../../domain/policy/businessProfilePolicy.js';
 
 export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelector, onOpenCompany }) {
   const { listEnterpriseBranches, createEnterpriseBranch, updateEnterpriseBranch } = useApplicationServices().operational;
@@ -97,6 +99,7 @@ export default function EmpresasSedesPage({ scope = {}, onNavigate, contextSelec
     <section style={{ maxWidth: '1240px', margin: '0 auto', display: 'grid', gap: '20px' }}>
       {platform&&<Button variant="secondary" onClick={()=>onOpenCompany?.(null)}>Ver empresas y crear empresa</Button>}
       {contextSelector}
+      {canReadBusinessProfile(user) && <BusinessProfileEditor key={organizationId} organizationId={organizationId} token={token} user={user} />}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '14px', margin: 0 }}>
           {canManage ? 'Registra las sedes de tu empresa, elige tu sede principal y decide cuáles aparecen en la ficha pública.' : 'Consulta los datos de las sedes autorizadas para tu cuenta. Los cambios de estructura los gestiona el administrador de empresa.'}

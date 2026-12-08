@@ -108,6 +108,12 @@ export function hasPermission(user, permission) {
   return resolveEffectivePermissions(user).includes(permission);
 }
 
+export function canOperateBusinessScope(user, permission, scope) {
+  const platform = isSuperAdminAccount(user) || (user?.roles || [])
+    .some(role => normalizeRoleCode(role) === 'SOPORTE_PLATAFORMA');
+  return !platform && Boolean(scope?.organizationId && scope?.branchId) && hasPermission(user, permission);
+}
+
 export function hasAnyPermission(user, permissions = []) {
   if (!user || !permissions.length) return false;
   const effective = new Set(resolveEffectivePermissions(user));
