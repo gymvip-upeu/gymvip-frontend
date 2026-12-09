@@ -35,7 +35,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 process.env.QA_BASE_URL = base;
 process.env.QA_V6_WIDTHS = '390,1440';
 process.env.QA_EVIDENCE_DIR = resolve(output, 'workspaces');
-const allowed = new Set(['qa-v6-workspaces', 'qa-commercial-scope', 'qa-company-onboarding', 'qa-supplement-pos', 'qa-analytics-scope', 'qa-crm-scope', 'qa-crm-commands', 'role-guards']);
+const allowed = new Set(['qa-v6-workspaces', 'qa-commercial-scope', 'qa-company-onboarding', 'qa-supplement-pos', 'qa-analytics-scope', 'qa-crm-scope', 'qa-crm-commands', 'qa-campaign-capabilities', 'role-guards']);
 const scripts = selected.length ? selected : ['qa-v6-workspaces', 'qa-commercial-scope', 'qa-company-onboarding'];
 assert.ok(scripts.every(script => allowed.has(script)), 'Only reviewed synthetic QA scripts may execute');
 const results = [], snapshots = [], blocked = [];

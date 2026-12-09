@@ -74,7 +74,7 @@ jobs:
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-transfer-role-compat.mjs
 
       - name: Validar analítica y CRM por rol sin servicios externos
-        run: node scripts/qa-v7-operational.mjs qa-analytics-scope qa-crm-scope qa-crm-commands
+        run: node scripts/qa-v7-operational.mjs qa-analytics-scope qa-crm-scope qa-crm-commands qa-campaign-capabilities
 
       - name: Conservar evidencias de interfaz con datos simulados
         if: always()
@@ -94,6 +94,7 @@ jobs:
             node_modules/.cache/gymvip-qa/analytics/
             node_modules/.cache/gymvip-qa/crm/
             node_modules/.cache/gymvip-qa/crm-commands/
+            node_modules/.cache/gymvip-qa/campaign-capabilities/
             node_modules/.cache/gymvip-qa/v7-operational/
           if-no-files-found: ignore
 
