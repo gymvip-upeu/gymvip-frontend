@@ -253,3 +253,17 @@ Portal operativo en [Azure](https://gymvip-api-pilot.salmonwave-b60d55e2.westus.
 Se conservan 0–1 réplicas, 0,5 CPU/1 GiB, servicios existentes y presupuesto mensual US$25. Culqi real sigue desactivado; Mercado Pago y POS siguen en sandbox. No se creó infraestructura ni una APK nueva.
 
 Aceptación adicional de analítica: 58 pruebas nuevas, regresión completa 414 casos (413 aprobados, una omisión Windows, cero fallos). La suite comprueba contexto, períodos, coherencia de agregados, importes PEN y señales deterministas; no sustituye RBAC backend, E2E de cada gráfico ni abortos HTTP reales.
+
+
+### V7: Reportes para Auditoria
+
+La ruta dedicada de `AUDITOR_EMPRESA` y del alias `AUDITOR` conserva el contexto autorizado de empresa y sede al abrir la analitica de Reportes. Sigue siendo consulta: no agrega permisos ni acciones de operacion diaria. Se distinguen periodo escrito/aplicado, todas las sedes, vacio, rechazo, fallo e indicadores incoherentes; una respuesta tardia no sustituye la sede actual.
+
+Regresion reproducible con UI real y HTTP sintetico, sin servicios externos:
+
+```powershell
+# Despues de npm ci y npm run build; Chromium instalado por Playwright
+node scripts/qa-v7-operational.mjs qa-analytics-scope
+```
+
+Diez combinaciones (auditor canonico/alias, administrador, CONTADOR sin permiso y auditor con permiso revocado; 390/1440 px). El ultimo resultado y el CI del HEAD se registran en el PR y el ledger V7. CI ejecuta la misma campana y conserva capturas/recibos sinteticos. Suite web: 413 aprobadas, una omitida en Windows, cero fallos; build, lint y limites de arquitectura aprobados. Esta evidencia no certifica autorizacion backend, pagos reales, CPE ni latencia productiva. Despliegue de esta correccion sujeto al CI y al flujo de integracion; no es una APK nueva.
