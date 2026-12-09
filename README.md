@@ -292,3 +292,19 @@ El servidor de prueba simula commit e idempotencia: acredita el comportamiento d
 node --test tests/crmCommands.test.js
 node scripts/qa-v7-operational.mjs qa-analytics-scope qa-crm-scope qa-crm-commands
 ```
+
+
+### V7: capacidades vigentes de campañas
+
+Un borrador abierto respeta `canManage` vigente de la API: para crear se consulta la capacidad del listado y para otras operaciones, la del detalle. Al pasar a solo lectura se bloquean los campos y la preparación y confirmación de una operación nueva, con una explicación visible. El detalle sigue consultable; no se agregan roles ni permisos.
+
+Un intento incierto conserva su identidad y contenido. La recuperación explícita sigue validándose en el backend; un HTTP 403 conserva el pendiente, sin convertirlo en otra operación ni asumir éxito.
+
+Validación local: fallo de interfaz a 390 px reproducido antes de corregir. Cuatro casos a 390 y 1440 px cubren rechazo definitivo, resultado incierto, audiencia de 0/250/251 socios, cambios no guardados y confirmación cancelada sin POST. Los 24 contratos de campañas están aprobados. Suite completa: 483 casos, 482 aprobados, una omisión en Windows y cero fallos. Build, lint, arquitectura y verificación de artefactos aprobados. Las respuestas HTTP son simuladas: no acreditan consentimiento ni permisos en SQL o entregas reales.
+
+```powershell
+node --test tests/campaignContracts.test.js
+node scripts/qa-v7-operational.mjs qa-campaign-capabilities
+```
+
+Esta corrección se entrega por PR y todavía no está desplegada. Azure conserva el portal `a2fd663` y backend `97c8ae0`; los PR #36 y #49 ya están integrados y solo incorporaban QA y README. Sin servicios nuevos, cobros reales ni ampliación de escala; límite de US$25/mes.
