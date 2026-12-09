@@ -2,6 +2,9 @@ import { createUiPreferencesRepository } from '../data/local/uiPreferencesReposi
 import * as membershipAccessRemote from '../data/remote/membershipAccessApi.js';
 import { createMembershipAccessRepository } from '../data/repository/membershipAccessRepository.js';
 import { createMembershipAccessUseCases } from '../domain/usecase/membershipAccessUseCases.js';
+import * as corporateMembershipRemote from '../data/remote/corporateMembershipApi.js';
+import { createCorporateMembershipRepository } from '../data/repository/corporateMembershipRepository.js';
+import { createCorporateMembershipUseCases } from '../domain/usecase/corporateMembershipUseCases.js';
 import * as businessProfileRemote from '../data/remote/businessProfileApi.js';
 import { createBusinessProfileRepository } from '../data/repository/businessProfileRepository.js';
 import { createBusinessProfileUseCases } from '../domain/usecase/businessProfileUseCases.js';
@@ -184,6 +187,7 @@ export function createApplication(adapters = {}) {
   cashRegister: createCashRegisterUseCases(createCashRegisterRepository(adapters.cashRegister || cashRegisterRemote)),
   classReservations: createClassReservationsUseCases(createClassReservationsRepository(adapters.classReservations || classReservationsRemote)),
   membershipAccess: createMembershipAccessUseCases(createMembershipAccessRepository(adapters.membershipAccess || membershipAccessRemote)),
+  corporateMembership: createCorporateMembershipUseCases(createCorporateMembershipRepository(adapters.corporateMembership || corporateMembershipRemote)),
   businessProfile: createBusinessProfileUseCases(createBusinessProfileRepository(adapters.businessProfile || businessProfileRemote)),
   trainingSpace: createTrainingSpaceUseCases(createTrainingSpaceRepository(adapters.trainingSpace || trainingSpaceRemote)),
   uiPreferences: createUiPreferencesUseCases(adapters.uiPreferences || createUiPreferencesRepository()),

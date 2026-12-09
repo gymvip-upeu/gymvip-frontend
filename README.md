@@ -308,3 +308,6 @@ node scripts/qa-v7-operational.mjs qa-campaign-capabilities
 ```
 
 Esta corrección se entrega por PR y todavía no está desplegada. Azure conserva el portal `a2fd663` y backend `97c8ae0`; los PR #36 y #49 ya están integrados y solo incorporaban QA y README. Sin servicios nuevos, cobros reales ni ampliación de escala; límite de US$25/mes.
+
+## V7 · operación de convenios corporativos
+Membresías incorpora contrato/patrocinador, selección de período y nómina con consentimiento. Conserva Clean Architecture: modelo/puerto/casos de uso, repositorio, adaptador HTTP e inyección; React/MUI consume capacidades del servidor. Confirmación previa, recuperación del mismo intento tras respuesta incierta y aislamiento de sesión/empresa/período. Lectura fallida conserva la nómina y bloquea escrituras hasta actualizar. Pagador no obtiene cobertura automática; no muestra nómina al socio. QA de interfaz sintética10/10 en390/1440px, pruebas de dominio y transporte. Requiere backend V86 compatible; aún sin despliegue. `node scripts/qa-corporate-memberships.mjs` reproduce los casos locales sin proveedores. Documentación común en documentos/GYM-VIP-V7/PLAN_FASE_2_CORPORATIVOS_HTTP_QR.md. Sin pagos reales ni nuevos servicios.

@@ -26,3 +26,8 @@ export const verifyStudent = (client, scope, payload, token, signal) => post(cli
 export const revokeStudent = (client, scope, id, payload, token, signal) => post(client, scope, `/student/${encodeURIComponent(id)}/revoke`, payload, token, signal);
 export const assignFamily = (client, scope, period, payload, token, signal) => post(client, scope, `/periods/${encodeURIComponent(period)}/beneficiaries`, payload, token, signal);
 export const revokeFamily = (client, scope, period, beneficiary, payload, token, signal) => post(client, scope, `/periods/${encodeURIComponent(period)}/beneficiaries/${encodeURIComponent(beneficiary)}/revoke`, payload, token, signal);
+const corporateSuffix = period => `/periods/${encodeURIComponent(period)}/corporate`;
+export const readCorporate = (client, period, scope, token, signal) => request(url(client, scope, corporateSuffix(period)), { method: 'GET', signal }, token);
+export const createCorporate = (client, period, scope, payload, token, signal) => post(client, scope, corporateSuffix(period), payload, token, signal);
+export const nominateCorporate = (client, period, scope, payload, token, signal) => post(client, scope, corporateSuffix(period) + '/beneficiaries', payload, token, signal);
+export const revokeCorporate = (client, period, scope, beneficiary, payload, token, signal) => post(client, scope, corporateSuffix(period) + `/beneficiaries/${encodeURIComponent(beneficiary)}/revoke`, payload, token, signal);
