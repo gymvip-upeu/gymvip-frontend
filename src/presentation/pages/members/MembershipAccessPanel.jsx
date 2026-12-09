@@ -6,6 +6,7 @@ import { Icon } from '../../components/common/Icons.jsx';
 import { FAMILY_RELATIONSHIPS, familyAssignmentPayload, studentVerificationPayload } from '../../../domain/model/membershipAccess.js';
 import { canManageFamilyAccess, canVerifyStudentAccess } from '../../../domain/policy/membershipAccessPolicy.js';
 import { planAccessDescription } from '../../../domain/model/planAccessTerms.js';
+import CorporateMembershipPanel from './CorporateMembershipPanel.jsx';
 
 const dateLabel = value => value ? new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z')) : '—';
 const lastDay = value => new Date(Date.parse(value + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
@@ -159,6 +160,8 @@ export default function MembershipAccessPanel({ client, organizationId, branchId
         </>}
       </Stack>
     </>}
+    {data && <CorporateMembershipPanel client={client} periods={data.periods.filter(period => period.accessTerms.mode === 'CORPORATE')}
+      organizationId={organizationId} branchId={branchId} token={token} onChanged={onChanged} />}
   </Stack></CardContent>
     <Dialog open={Boolean(studentForm || proposal)} onClose={closeDialog} fullWidth maxWidth="sm" aria-labelledby="membership-access-dialog-title">
       <DialogTitle id="membership-access-dialog-title">{proposal?.kind === 'revokeStudent' ? 'Revocar acreditación estudiantil' : proposal?.kind === 'revokeFamily' ? 'Dar de baja al beneficiario' : proposal ? 'Confirmar cambio de acceso' : 'Acreditación estudiantil'}</DialogTitle>

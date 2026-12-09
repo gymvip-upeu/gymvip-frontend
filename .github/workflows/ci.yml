@@ -76,6 +76,9 @@ jobs:
       - name: Validar analítica y CRM por rol sin servicios externos
         run: node scripts/qa-v7-operational.mjs qa-analytics-scope qa-crm-scope qa-crm-commands qa-campaign-capabilities
 
+      - name: Validar contratos corporativos sin efectos externos
+        run: node scripts/qa-corporate-memberships.mjs
+
       - name: Conservar evidencias de interfaz con datos simulados
         if: always()
         uses: actions/upload-artifact@v4
@@ -96,6 +99,7 @@ jobs:
             node_modules/.cache/gymvip-qa/crm-commands/
             node_modules/.cache/gymvip-qa/campaign-capabilities/
             node_modules/.cache/gymvip-qa/v7-operational/
+            node_modules/.cache/gymvip-qa/corporate/
           if-no-files-found: ignore
 
       - name: Publicar Artefacto de Distribución Web

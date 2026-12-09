@@ -58,6 +58,7 @@ export default function PlanModal({ plan, token, organizationId, onClose, onSucc
         <Typography variant="body2" color="text.secondary">{proposal.accessTerms.mode === 'FAMILY' ? 'El precio corresponde al grupo. Los beneficiarios se registran después de contratar, con ficha propia y consentimiento. No se transfieren plazas a personas distintas durante el período.'
           : proposal.accessTerms.mode === 'STUDENT' ? 'Se exigirá acreditación estudiantil verificada antes de cobrar; debe cubrir todo el período.'
           : proposal.accessTerms.mode === 'SESSIONS' ? 'Se consume una sesión por asistencia diaria registrada. Reservar clase no consume. Las sesiones no utilizadas caducan al vencer el período.'
+          : proposal.accessTerms.mode === 'CORPORATE' ? 'El precio corresponde al contrato con pago centralizado. Cada beneficiario se nomina por período con consentimiento; el pagador no obtiene acceso automáticamente.'
           : 'El acceso corresponde a una sola persona durante la vigencia del período.'}</Typography>
         <Typography variant="body2" color="text.secondary">Crear o editar un plan no cobra dinero ni modifica compras anteriores.</Typography>
       </Stack> : <Stack component="form" id="plan-editor-form" onSubmit={review} sx={{ gap: 2.5 }}>
@@ -68,6 +69,8 @@ export default function PlanModal({ plan, token, organizationId, onClose, onSucc
         </TextField>
         {values.mode === 'FAMILY' && <TextField label="Máximo de personas incluido titular" required value={values.maxMembers} onChange={digits('maxMembers', 2)} disabled={disabled}
           slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]*', maxLength: 2 } }} helperText="De 2 a 20 personas distintas por período, todas de la misma sede." />}
+        {values.mode === 'CORPORATE' && <TextField label="Máximo de beneficiarios nominados" required value={values.maxMembers} onChange={digits('maxMembers', 3)} disabled={disabled}
+          slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]*', maxLength: 3 } }} helperText="De 1 a 200 personas por período y sede. El pagador necesita una nominación propia para acceder." />}
         {values.mode === 'SESSIONS' && <TextField label="Sesiones incluidas por período" required value={values.includedSessions} onChange={digits('includedSessions', 5)} disabled={disabled}
           slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]*', maxLength: 5 } }} helperText="De 1 a 10000 asistencias; una sesión por día registrado." />}
         {values.mode === 'STUDENT' && <Alert severity="info">La condición de estudiante se verifica en la ficha del socio. Consultar su DNI no acredita estudios.</Alert>}

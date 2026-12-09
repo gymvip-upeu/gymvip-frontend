@@ -1,14 +1,15 @@
 export const PLAN_ACCESS_MODES = Object.freeze([
   { value: 'INDIVIDUAL', label: 'Individual' }, { value: 'FAMILY', label: 'Familiar' },
   { value: 'STUDENT', label: 'Estudiantil' }, { value: 'SESSIONS', label: 'Por sesiones' },
+  { value: 'CORPORATE', label: 'Corporativo' },
 ]);
 
 export function planAccessTermsPayload(terms) {
   if (!terms || !PLAN_ACCESS_MODES.some(mode => mode.value === terms.mode)) throw new Error('Selecciona una modalidad de plan.');
   if (!/^\d+$/.test(String(terms.maxMembers))) throw new Error('El límite de personas debe ser entero.');
   const maxMembers = Number(terms.maxMembers);
-  if (!Number.isSafeInteger(maxMembers) || (terms.mode === 'FAMILY' ? maxMembers < 2 || maxMembers > 20 : maxMembers !== 1)) {
-    throw new Error('El plan familiar admite de 2 a 20 personas incluido el titular. Las otras modalidades son individuales.');
+  if (!Number.isSafeInteger(maxMembers) || (terms.mode === 'FAMILY' ? maxMembers < 2 || maxMembers > 20 : terms.mode === 'CORPORATE' ? maxMembers < 1 || maxMembers > 200 : maxMembers !== 1)) {
+    throw new Error('Revisa el límite: familiar de 2 a 20 personas; corporativo de 1 a 200 nominados; las otras modalidades son individuales.');
   }
   let includedSessions = null;
   if (terms.mode === 'SESSIONS') {
@@ -33,6 +34,7 @@ export function planAccessDescription(value) {
   try {
     const terms = readPlanAccessTerms(value);
     return terms.mode === 'FAMILY' ? `Familiar · hasta ${terms.maxMembers} personas, incluido titular`
+      : terms.mode === 'CORPORATE' ? `Corporativo · hasta ${terms.maxMembers} beneficiarios nominados; pago centralizado`
       : terms.mode === 'STUDENT' ? 'Estudiantil · acreditación verificada para todo el período'
       : terms.mode === 'SESSIONS' ? `${terms.includedSessions} sesiones por período · sin acumulación tras vencer`
       : 'Individual';
