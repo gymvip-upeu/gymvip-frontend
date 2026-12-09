@@ -248,7 +248,7 @@ Los cambios se preparan en Desarrollo-de-gym-multiempresa hacia develop mediante
 
 ### Despliegue V7 verificado · 08/12/2026
 
-Portal operativo en [Azure](https://gymvip-api-pilot.salmonwave-b60d55e2.westus.azurecontainerapps.io/login): backend fuente `1ce23ba`, portal fuente `a42fe5e`, revisión `gymvip-api-pilot--v4-1ce23ba6c346`. Se comprobaron disponibilidad PostgreSQL/servicio, login HTML, catálogo público y 14 comprobaciones CORS desde los orígenes Vercel; no equivalen a verificar todas las operaciones autenticadas ni entrega de proveedores.
+Portal operativo en [Azure](https://gymvip-api-pilot.salmonwave-b60d55e2.westus.azurecontainerapps.io/login): backend fuente `f41f744`, portal fuente `e14058f` (PR #34), revisión `gymvip-api-pilot--v4-f41f744c80b9`. Se comprobaron disponibilidad PostgreSQL/servicio, login HTML, catálogo público y 14 comprobaciones CORS desde los orígenes Vercel; no equivalen a verificar todas las operaciones autenticadas ni entrega de proveedores.
 
 Se conservan 0–1 réplicas, 0,5 CPU/1 GiB, servicios existentes y presupuesto mensual US$25. Culqi real sigue desactivado; Mercado Pago y POS siguen en sandbox. No se creó infraestructura ni una APK nueva.
 
@@ -266,4 +266,17 @@ Regresion reproducible con UI real y HTTP sintetico, sin servicios externos:
 node scripts/qa-v7-operational.mjs qa-analytics-scope
 ```
 
-Diez combinaciones (auditor canonico/alias, administrador, CONTADOR sin permiso y auditor con permiso revocado; 390/1440 px). El ultimo resultado y el CI del HEAD se registran en el PR y el ledger V7. CI ejecuta la misma campana y conserva capturas/recibos sinteticos. Suite web: 413 aprobadas, una omitida en Windows, cero fallos; build, lint y limites de arquitectura aprobados. Esta evidencia no certifica autorizacion backend, pagos reales, CPE ni latencia productiva. Despliegue de esta correccion sujeto al CI y al flujo de integracion; no es una APK nueva.
+Diez combinaciones (auditor canonico/alias, administrador, CONTADOR sin permiso y auditor con permiso revocado; 390/1440 px). El ultimo resultado y el CI del HEAD se registran en el PR y el ledger V7. CI ejecuta la misma campana y conserva capturas/recibos sinteticos. Suite web: 413 aprobadas, una omitida en Windows, cero fallos; build, lint y limites de arquitectura aprobados. Esta evidencia no certifica autorizacion backend, pagos reales, CPE ni latencia productiva. La correccion de Reportes del PR #34 ya esta integrada y publicada en Azure (portal e14058f), con CI 414/414 aprobado; no es una APK nueva.
+
+
+### V7: compatibilidad de roles CRM
+
+CRM y campañas reutilizan la normalizacion comun de roles: conservan los codigos canonicos y alias autorizados aunque lleguen con prefijo ROLE_ o espacios, sin crear roles nuevos. La exclusion de soporte de plataforma tambien se mantiene en cuentas mixtas y con prefijo. members.read y communications.read efectivos siguen siendo obligatorios segun la consulta; no se conceden escrituras por la interfaz.
+
+Validacion local:20 pruebas de politica (RED13fallos, GREEN20/20); regresion434 casos,433 aprobados/1omision Windows/0fallos. La UI de produccion con HTTP sintetico paso seis combinaciones390/1440: recepcion canonica/prefijada y soporte mixto, filtros, capacidades de solo lectura, detalle con error/reintento conservando listado y vacio frente a fallo. Build/lint/limites de capas aprobados. No certifica RBAC SQL, comandos CRM o entrega de campañas. Este incremento CRM se publica por un PR independiente y todavia no esta desplegado.
+
+```powershell
+node --test tests/crmPolicy.test.js
+# Despues del build y con Playwright instalado; sin proveedores externos
+node scripts/qa-v7-operational.mjs qa-analytics-scope qa-crm-scope
+```
