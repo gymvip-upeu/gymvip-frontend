@@ -166,7 +166,7 @@ export function AppRoutes() {
         <SentryErrorBoundary section="Auditoría">
           <Suspense fallback={<p>Cargando auditoría…</p>}>
             <OperationalRequestBoundary scope={activeScope}>
-              {currentView === 'forbidden' ? <Error403Page onGoHome={() => handleNavigate('profile')} /> : currentView === 'profile' ? <ProfilePage /> : currentView === 'incidents' ? <IncidentsPage /> : currentView === 'support' ? <SupportPage /> : <ReportsPage />}
+              {currentView === 'forbidden' ? <Error403Page onGoHome={() => handleNavigate('profile')} /> : currentView === 'profile' ? <ProfilePage /> : currentView === 'incidents' ? <IncidentsPage /> : currentView === 'support' ? <SupportPage /> : <ReportsPage scope={activeScope} onBranchChange={updateOperationalBranch} />}
             </OperationalRequestBoundary>
           </Suspense>
         </SentryErrorBoundary>
