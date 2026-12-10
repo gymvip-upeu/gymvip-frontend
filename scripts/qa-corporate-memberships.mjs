@@ -72,7 +72,10 @@ try{
           await panel.getByRole('button',{name:'Actualizar contrato',exact:true}).click();
           await panel.getByText('Consulta QA fallida.',{exact:false}).waitFor();
           assert.ok(await panel.getByText('Pagador QA',{exact:true}).isVisible());
-          assert.ok(await panel.getByRole('button',{name:'Retirar nominación',exact:true}).isDisabled());
+          const withdraw=panel.getByRole('button',{name:'Retirar nominación',exact:true});
+          await withdraw.and(page.locator(':disabled')).waitFor({state:'visible'});
+          assert.ok(await withdraw.isDisabled());
+          assert.equal(await page.evaluate(()=>window.corporateQA.writes.filter(row=>row.kind==='REVOKE').length),0);
           await page.evaluate(()=>window.corporateQA.failRead=false);
           await panel.getByRole('button',{name:'Actualizar contrato',exact:true}).click();
           await panel.getByRole('button',{name:'Retirar nominación',exact:true}).click();
