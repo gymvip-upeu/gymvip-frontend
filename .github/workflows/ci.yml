@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+      - Desarrollo-de-gym-multiempresa
       - ACOSTA-MEJORAS-Y-ACTUALIZACIONES
       - S2-REVISION-QA
       - 'feature/**'
@@ -44,6 +45,9 @@ jobs:
 
       - name: Ejecutar Pruebas Automatizadas de Sesión y Contratos
         run: npm test
+
+      - name: Verificar sintaxis del runner de aceptación HTTP real
+        run: node --check scripts/qa-authenticated-administration.mjs
 
       - name: Verificar límites de Clean Architecture en todo src
         run: npm run check:architecture
