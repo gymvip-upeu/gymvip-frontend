@@ -11,6 +11,7 @@ export const PATH_VIEW_MAP = {
   '/soporte': 'support',
   '/condiciones-comerciales': 'commercialChanges',
   '/': 'home',
+  '/login': 'home',
   '/modulos': 'modules',
   '/inicio': 'home',
   '/home': 'home',

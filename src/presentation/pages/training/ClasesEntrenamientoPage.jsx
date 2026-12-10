@@ -176,7 +176,7 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
         </TextField>
       )}
       <ExerciseManagementPanel key={branchId} user={user} token={token} branchId={branchId} onPublished={loadAll} />
-      {canManageClasses && <TrainingSpacesPanel key={`${token}:${organizationId}:${branchId}`} organizationId={organizationId}
+      {canManageClasses && <TrainingSpacesPanel key={`spaces:${token}:${organizationId}:${branchId}`} organizationId={organizationId}
         branchId={branchId} token={token} canManage={hasPermission(user, 'branches.manage')} onSpaces={setSpaces} />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '24px' }}>
@@ -232,7 +232,7 @@ export default function ClasesEntrenamientoPage({ initialClassId, scope }) {
       </div>
 
       {(canReadRoster || canManageClasses) && branchId && <ClassReservationsPanel
-        key={`${token}:${organizationId}:${branchId}`} token={token} organizationId={organizationId} branchId={branchId}
+        key={`reservations:${token}:${organizationId}:${branchId}`} token={token} organizationId={organizationId} branchId={branchId}
         canReadRoster={canReadRoster} canManage={canManageClasses} refreshKey={classesRefresh} initialClassId={initialClassId} />}
       <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
         <table className="data-table">
