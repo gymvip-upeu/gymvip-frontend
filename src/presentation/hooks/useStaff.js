@@ -21,6 +21,7 @@ export function useStaff(token, canManageStaff, scope = {}) {
   const [auditError, setAuditError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [accountsError, setAccountsError] = useState(null);
   const [successToast, setSuccessToast] = useState(null);
   const [actionSubmitting, setActionSubmitting] = useState(false);
 
@@ -28,9 +29,11 @@ export function useStaff(token, canManageStaff, scope = {}) {
     if (!canManageStaff) return;
     setLoading(true);
     setError(null);
+    setAccountsError(null);
     try {
       const [data, roles, perms, audit, delegable] = await Promise.all([
-        fetchStaffAccounts(token, { organizationId, branchId }),
+        fetchStaffAccounts(token, { organizationId, branchId })
+          .then(data => ({ data, error: null })).catch(reason => ({ data: [], error: reason.message || 'No se pudo consultar la nómina de personal.' })),
         listRolesCatalogApi(token).catch(() => []),
         listPermissionsCatalogApi(token).catch(() => []),
         getStaffAuditHistoryApi(token, null, { organizationId, branchId })
@@ -38,13 +41,14 @@ export function useStaff(token, canManageStaff, scope = {}) {
         listAssignableStaffRolesApi(token).catch(() => []),
       ]);
       setAssignableRoles(Array.isArray(delegable) ? delegable : []);
-      setAccounts(Array.isArray(data) ? data.filter(isStaffAccount) : []);
+      setAccountsError(data.error);
+      if (!data.error) setAccounts(Array.isArray(data.data) ? data.data.filter(isStaffAccount) : []);
       setRolesCatalog(Array.isArray(roles) ? roles : []);
       setPermissionsCatalog(Array.isArray(perms) ? perms : []);
       setAuditEvents(Array.isArray(audit.data) ? audit.data : []);
       setAuditError(audit.error);
     } catch (err) {
-      setError(err.message);
+      setAccountsError(err.message || 'No se pudo consultar la nómina de personal.');
     } finally {
       setLoading(false);
     }
@@ -117,6 +121,7 @@ export function useStaff(token, canManageStaff, scope = {}) {
     auditError,
     loading,
     error,
+    accountsError,
     setError,
     successToast,
     setSuccessToast,

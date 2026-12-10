@@ -67,6 +67,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
     auditError,
     loading,
     error,
+    accountsError,
     setError,
     successToast,
     setSuccessToast,
@@ -220,7 +221,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
       <div style={{ marginBottom: '20px' }}>
         <VipTabBar
           tabs={[
-            { id: 'directory', label: `Nómina de Personal (${loading ? '…' : error ? 'no disponible' : filteredAccounts.length})`, icon: 'users' },
+            { id: 'directory', label: `Nómina de Personal (${loading ? '…' : accountsError ? 'no disponible' : filteredAccounts.length})`, icon: 'users' },
             { id: 'rbac', label: 'Roles y Permisos RBAC', icon: 'shield-check', badge: String(rolesCatalog.length || STAFF_ROLES.length) },
             { id: 'audit', label: `Historial de Cambios (${auditError ? 'no disponible' : auditEvents.length})`, icon: 'activity' },
           ]}
@@ -230,9 +231,20 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
         />
       </div>
 
-      {sectionTab === 'audit' && auditError && <Alert variant="danger" message={auditError} />}
+      {sectionTab === 'audit' && auditError && <MuiAlert severity="error" sx={{ mb: 2 }}>
+        <Stack sx={{ gap: 1.5, alignItems: 'flex-start' }}>
+          <Typography variant="body2">{auditError}</Typography>
+          <Button variant="secondary" onClick={loadAccounts} disabled={loading}><Icon name="refresh" size={16} />Reintentar historial</Button>
+        </Stack>
+      </MuiAlert>}
       {successToast && <Alert variant="success" message={successToast} onClose={() => setSuccessToast(null)} />}
       {error && <Alert variant="danger" message={error} onClose={() => setError(null)} />}
+      {sectionTab === 'directory' && accountsError && <MuiAlert severity="error" sx={{ mb: 2 }}>
+        <Stack sx={{ gap: 1.5, alignItems: 'flex-start' }}>
+          <Typography variant="body2">{accountsError}</Typography>
+          <Button variant="secondary" onClick={loadAccounts} disabled={loading}><Icon name="refresh" size={16} />Reintentar nómina</Button>
+        </Stack>
+      </MuiAlert>}
 
       {sectionTab === 'directory' && (
         <>
@@ -275,7 +287,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
             {loading ? (
               <LoadingState message="Consultando nómina de colaboradores…" />
-            ) : pagedAccounts.length === 0 ? (
+            ) : accountsError && pagedAccounts.length === 0 ? null : pagedAccounts.length === 0 ? (
               <EmptyState title="Sin resultados" subtitle="No hay colaboradores que coincidan con los filtros actuales." />
             ) : (
               <div style={{ overflowX: 'auto' }} tabIndex={platform?0:undefined} role={platform?'region':undefined} aria-label={platform?'Directorio de personal y acciones':undefined}>
@@ -490,7 +502,7 @@ export default function StaffPage({ scope, onNavigate, contextSelector }) {
 
       {sectionTab === 'audit' && (
         <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-          {auditEvents.length === 0 ? (
+          {loading ? <LoadingState message="Consultando historial de cambios…" /> : auditError && auditEvents.length === 0 ? null : auditEvents.length === 0 ? (
             <EmptyState title="Sin eventos recientes" subtitle="Los cambios en cuentas, roles y MFA aparecerán aquí." />
           ) : (
             <div style={{ overflowX: 'auto' }}>

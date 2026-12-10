@@ -74,6 +74,7 @@ jobs:
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-company-onboarding.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-enterprise-codes.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-staff-organization-state.mjs
+          QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-staff-load-failures.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-supplement-pos.mjs
           QA_BASE_URL=http://127.0.0.1:5175 node scripts/qa-transfer-role-compat.mjs
 
@@ -96,6 +97,7 @@ jobs:
             node_modules/.cache/gymvip-qa/commercial-scope/
             node_modules/.cache/gymvip-qa/enterprise/
             node_modules/.cache/gymvip-qa/staff-organization-state/
+            node_modules/.cache/gymvip-qa/staff-load-failures/
             node_modules/.cache/gymvip-qa/pos/
             node_modules/.cache/gymvip-qa/transfer-role-compat/
             node_modules/.cache/gymvip-qa/analytics/
