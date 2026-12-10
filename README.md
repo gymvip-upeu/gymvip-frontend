@@ -351,4 +351,6 @@ La capa de datos valida los campos requeridos de detalle, lista de sede y alerta
 
 Pruebas: `node --test tests/stockResponseContracts.test.js tests/ordersAndStockApi.test.js` y `node scripts/qa-catalog-stock.mjs` después del build saneado. El escenario de snapshot inválido comprueba también que el formulario de entradas no reciba cantidades inválidas. Este refuerzo es posterior a PR42 y se entrega por un nuevo PR; no se incluye en la publicación5946829. Registro central: `documentos/GYM-VIP-V7/PLAN_CONTRATO_LECTURA_STOCK.md`.
 
+El runner `node scripts/qa-corporate-memberships.mjs` espera de forma acotada el estado deshabilitado de Retirar nominación tras un error de consulta, conserva la aserción de bloqueo y verifica cero retiradas registradas antes de recuperar la lectura. Usa contratos y escrituras sintéticos; no sustituye autorización del backend ni una prueba de intento de acción real.
+
 `node scripts/qa-catalog-stock.mjs` usa el build saneado local o `QA_BASE_URL` HTTP loopback, con sesiones/HTTP sintéticos y otros orígenes bloqueados. Comprueba cantidades, cero, fallo parcial, snapshot inválido, permisos y respuesta tardía al cambiar de sede a390/1440. No realiza compras ni modifica Azure. CI conserva evidencias en `node_modules/.cache/gymvip-qa/catalog-stock/`. Registro central: `documentos/GYM-VIP-V7/PLAN_STOCK_CATALOGO_POR_SEDE.md`.
