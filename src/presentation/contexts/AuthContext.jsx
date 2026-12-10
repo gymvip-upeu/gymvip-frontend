@@ -5,7 +5,7 @@ import { isAdminUser, isGerenteUser, isRecepcionUser, isAuditorUser, isBusinessE
 
 import { SESSION_KEY } from '../../domain/model/session.js';
 
-import { mergeOwnProfile } from '../../domain/policy/ownProfileSession.js';
+import { mergeOwnProfile, mergeAuthenticatedIdentity } from '../../domain/policy/ownProfileSession.js';
 
 const AuthContext = createContext(null);
 const USER_ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
@@ -69,12 +69,18 @@ export function AuthProvider({ children }) {
     saveCurrentSession(merged);
     setSession(current => current?.token === token ? mergeOwnProfile(current, token, profile) || current : current);
   }, []);
+  const updateAuthenticatedIdentity = useCallback((profile, token) => {
+    const merged = mergeAuthenticatedIdentity(readCurrentSession(), token, profile);
+    if (!merged) return;
+    saveCurrentSession(merged);
+    setSession(current => mergeAuthenticatedIdentity(current, token, profile) || current);
+  }, []);
   useEffect(() => {
     if (!activeToken) return undefined;
     let active = true;
-    getCurrentUserApi(activeToken).then(profile => { if (active) updateOwnProfile(profile, activeToken); }).catch(() => {});
+    getCurrentUserApi(activeToken).then(profile => { if (active) updateAuthenticatedIdentity(profile, activeToken); }).catch(() => {});
     return () => { active = false; };
-  }, [activeToken, updateOwnProfile]);
+  }, [activeToken, updateAuthenticatedIdentity]);
 
   useEffect(() => {
     if (!activeToken) return undefined;

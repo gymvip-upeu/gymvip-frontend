@@ -9,7 +9,7 @@ export function resolveNavigationDecision(user, modulePlan, pathname) {
   if (requested.blocked || !requested.allowed) return { view: requested.view, replace: !requested.blocked };
 
   const path = pathname.toLowerCase().replace(/\/$/, '') || '/';
-  if (path !== '/' && path !== '/home' && (path !== '/inicio' || modulePlan.entryView !== 'modules')) {
+  if (path !== '/' && path !== '/home' && path !== '/login' && (path !== '/inicio' || modulePlan.entryView !== 'modules')) {
     return { view: requested.view, replace: false };
   }
   const target = modulePlan.entryView ?? (modulePlan.autoEnter

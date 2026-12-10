@@ -112,7 +112,7 @@ export function AppRoutes() {
     }
     if (isSuperAdmin) return {};
     return {
-      organizationId: user?.organizationId || '',
+      organizationId: user?.organizationId || operationalBranch?.organizationId || '',
       organizationName: user?.organizationName || '',
       branchId: operationalBranch?.id || user?.branchId || user?.primaryBranchId || '',
       branchName: operationalBranch?.name || user?.branchName || '',
