@@ -1,6 +1,6 @@
 import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 import React, { useEffect, useState } from 'react';
-import { MenuItem, TextField } from '@mui/material';
+import { Alert as MuiAlert, MenuItem, TextField } from '@mui/material';
 
 import StockEntriesPanel from './StockEntriesPanel.jsx';
 import { hasPermission } from '../../../domain/policy/permissionsService.js';
@@ -19,11 +19,13 @@ import { formatCurrencyPen } from '../../../shared/utils/formatters.js';
 export default function SupplementsPage({ scope = {}, onBranchChange }) {
   const { getBranchesApi } = useApplicationServices().staff;
   const { listSupplements, listCatalogProducts, getSupplement } = useApplicationServices().catalog;
+  const { listBranchSupplementStockApi } = useApplicationServices().supplementStock;
 
   const { token, user, isBusinessExecutive } = useAuth();
   const isAdmin = isBusinessExecutive;
   const canSeeCatalog = isAdmin() || user?.roles?.includes('RECEPCION');
   const [branches, setBranches] = useState([]);
+  const [branchesOwner, setBranchesOwner] = useState('');
   const [branchId, setBranchId] = useState(scope.branchId || '');
   const [draft, setDraft] = useState({ query: '', category: '', availability: '', published: '' });
   const [filters, setFilters] = useState(draft);
@@ -39,6 +41,12 @@ export default function SupplementsPage({ scope = {}, onBranchChange }) {
   const [detail, setDetail] = useState(null);
   const [stateItem, setStateItem] = useState(null);
   const [selectedPhoto, setSelectedPhoto] = useState(0);
+  const branchContext = JSON.stringify([token, scope.organizationId || '']);
+  const stockContext = JSON.stringify([branchContext, branchId]);
+  const canReadStock = hasPermission(user, 'supplements.stock.read');
+  const [stock, setStock] = useState(null);
+  const stockReady = canReadStock && stock?.context === stockContext;
+  const catalogBranchName = branchesOwner === branchContext ? branches.find(branch => branch.id === branchId)?.name || 'Sede no identificada' : 'Sede no identificada';
 
   useEffect(() => {
     if (!canSeeCatalog) return;
@@ -47,10 +55,29 @@ export default function SupplementsPage({ scope = {}, onBranchChange }) {
       if (!active) return;
       const options = result.filter((branch) => branch.status === 'ACTIVO');
       setBranches(options);
+      setBranchesOwner(branchContext);
       setBranchId(scope.branchId ? options.some(({ id }) => id === scope.branchId) ? scope.branchId : '' : options[0]?.id ?? '');
     }).catch(() => { if (active) setError('No se pudieron cargar las sedes.'); });
     return () => { active = false; };
   }, [token, canSeeCatalog, scope.organizationId, scope.branchId]);
+
+  useEffect(() => {
+    if (!canSeeCatalog || !canReadStock || view.kind !== 'list' || !branchId || branchesOwner !== branchContext) return;
+    let active = true;
+    setStock({ context: stockContext, loading: true });
+    listBranchSupplementStockApi(branchId, token).then(rows => {
+      if (!active) return;
+      const quantities = new Map();
+      if (!Array.isArray(rows)) throw new Error('Invalid stock snapshot');
+      for (const row of rows) {
+        if (!row || typeof row.supplementId !== 'string' || !row.supplementId || quantities.has(row.supplementId)
+            || !Number.isSafeInteger(row.currentStock) || row.currentStock < 0) throw new Error('Invalid stock snapshot');
+        quantities.set(row.supplementId, row.currentStock);
+      }
+      setStock({ context: stockContext, quantities, loading: false });
+    }).catch(() => { if (active) setStock({ context: stockContext, error: true, loading: false }); });
+    return () => { active = false; };
+  }, [canSeeCatalog, canReadStock, view.kind, branchId, token, branchesOwner, branchContext, stockContext, reload, listBranchSupplementStockApi]);
 
   useEffect(() => {
     if (view.kind !== 'list' || !canSeeCatalog) return;
@@ -113,13 +140,17 @@ export default function SupplementsPage({ scope = {}, onBranchChange }) {
 
   return (
     <section className="catalog-page">
-      {hasPermission(user, 'supplements.stock.read') && <StockEntriesPanel token={token} user={user} scope={scope} onBranchChange={onBranchChange} selectedId={detail?.id} initialBranchId={branchId} onStockChanged={() => setReload((value) => value + 1)} />}
+      {hasPermission(user, 'supplements.stock.read') && <StockEntriesPanel token={token} user={user} scope={scope} onBranchChange={onBranchChange} selectedId={detail?.id} initialBranchId={branchId} refreshKey={reload} onStockChanged={() => setReload((value) => value + 1)} />}
       {view.kind === 'list' && branches.length > 0 && (
         <TextField select size="small" label="Sede del catálogo" value={branchId}
           onChange={(event) => { setBranchId(event.target.value); setPage(0); onBranchChange?.(branches.find(({ id }) => id === event.target.value)); }}>
           {branches.map((branch) => <MenuItem key={branch.id} value={branch.id}>{branch.name}</MenuItem>)}
         </TextField>
       )}
+      {view.kind === 'list' && stockReady && stock.error && <MuiAlert severity="warning"
+        action={<Button variant="secondary" onClick={() => setReload(value => value + 1)}>Reintentar cantidades</Button>}>
+        No pudimos consultar las cantidades de esta sede. El catálogo sigue disponible.
+      </MuiAlert>}
       {view.kind === 'detail'  || view.kind === 'edit' ? (
         <>
           <button className="catalog-back" onClick={back}>← Volver al catálogo</button>
@@ -304,7 +335,7 @@ export default function SupplementsPage({ scope = {}, onBranchChange }) {
                     <th>Marca</th>
                     <th>Categoría</th>
                     <th>Precio</th>
-                    <th>Stock</th>
+                    <th>Stock actual</th>
                     <th>Sede</th>
                     <th>Publicación</th>
                     <th>Estado</th>
@@ -317,7 +348,7 @@ export default function SupplementsPage({ scope = {}, onBranchChange }) {
                     const offer = store?.offer;
                     const currentPrice = offer?.pricePen ?? item.pricePen;
                     const sku = item.barcode || item.sku || `SUP-${String(item.id || '').slice(0, 6).toUpperCase()}`;
-                    const stockVal = store?.availableStock ?? item.stockAvailable ?? '—';
+                    const stockVal = stockReady && stock.loading ? 'Consultando…' : stockReady ? stock.quantities?.get(item.id) ?? '—' : '—';
                     return (
                       <tr key={item.id}>
                         <td style={{ width: '64px' }}>
@@ -334,7 +365,7 @@ export default function SupplementsPage({ scope = {}, onBranchChange }) {
                         <td>{categoryLabel(item.category)}</td>
                         <td style={{ fontWeight: 700, color: 'var(--color-gold)' }}>{formatCurrencyPen(currentPrice)}</td>
                         <td>{stockVal}</td>
-                        <td style={{ fontSize: '12px' }}>{item.branchName || 'Sede Central'}</td>
+                        <td style={{ fontSize: '12px' }}>{catalogBranchName}</td>
                         <td>
                           <Badge variant={item.published ? 'success' : 'neutral'}>
                             {item.published ? 'Visible' : 'Oculto'}

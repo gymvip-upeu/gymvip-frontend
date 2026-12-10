@@ -5,7 +5,7 @@ import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typograph
 
 import { canOperateBusinessScope } from '../../../domain/policy/permissionsService.js';
 
-export default function StockEntriesPanel({ token, user, selectedId, initialBranchId, onStockChanged, scope = {}, onBranchChange }) {
+export default function StockEntriesPanel({ token, user, selectedId, initialBranchId, onStockChanged, scope = {}, onBranchChange, refreshKey = 0 }) {
   const { getBranchesApi } = useApplicationServices().staff;
   const { listBranchSupplementStockApi, receiveSupplementStockApi } = useApplicationServices().supplementStock;
 
@@ -20,6 +20,8 @@ export default function StockEntriesPanel({ token, user, selectedId, initialBran
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [stockLoadError, setStockLoadError] = useState('');
+  const [stockRevision, setStockRevision] = useState(0);
   const request = useRef(null);
 
   useEffect(() => {
@@ -39,16 +41,18 @@ export default function StockEntriesPanel({ token, user, selectedId, initialBran
     if (!open || !branchId) return;
     let active = true;
     setLoading(true);
+    setStockLoadError('');
+    setItems([]);
     listBranchSupplementStockApi(branchId, token).then((response) => {
       if (!active) return;
       setItems(response);
       setItemId((current) => response.some(({ supplementId }) => supplementId === selectedId) ? selectedId
         : response.some(({ supplementId }) => supplementId === current) ? current : '');
-    }).catch((error) => {
-      if (active) setMessage({ severity: 'error', text: error.message });
+    }).catch(() => {
+      if (active) setStockLoadError('No pudimos consultar el stock de esta sede. Reintenta la consulta.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [branchId, open, selectedId, token]);
+  }, [branchId, open, selectedId, token, refreshKey, stockRevision]);
 
   const selected = items.find(({ supplementId }) => supplementId === itemId);
   async function submit(event) {
@@ -90,13 +94,14 @@ export default function StockEntriesPanel({ token, user, selectedId, initialBran
           {open && (
             <Stack component="form" spacing={2} onSubmit={submit}>
               {message && <Alert severity={message.severity}>{message.text}</Alert>}
+              {stockLoadError && <Alert severity="error" action={<Button onClick={() => setStockRevision(value => value + 1)}>Reintentar stock</Button>}>{stockLoadError}</Alert>}
               <TextField select label="Sede" value={branchId} disabled={busy || branches.length === 0}
                 onChange={(event) => { setItems([]); setItemId(''); setMessage(null); setBranchId(event.target.value); onBranchChange?.(branches.find(({ id }) => id === event.target.value)); }}>
                 {branches.map((branch) => <MenuItem key={branch.id} value={branch.id}>{branch.name}</MenuItem>)}
               </TextField>
               {branches.length === 0 && <Typography color="text.secondary">No hay sedes habilitadas para esta cuenta.</Typography>}
               {loading && <Typography role="status">Consultando stock…</Typography>}
-              {branchId && !loading && items.length === 0 && <Typography color="text.secondary">Esta sede todavía no tiene suplementos.</Typography>}
+              {branchId && !loading && !stockLoadError && items.length === 0 && <Typography color="text.secondary">Esta sede todavía no tiene suplementos.</Typography>}
               {items.length > 0 && <TextField select label="Suplemento" value={itemId} disabled={busy || loading}
                 onChange={(event) => { setItemId(event.target.value); setMessage(null); }}>
                 <MenuItem value="">Seleccionar suplemento</MenuItem>
