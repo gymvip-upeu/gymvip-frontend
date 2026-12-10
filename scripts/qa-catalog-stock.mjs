@@ -74,6 +74,10 @@ try {
     assert.equal(await page.getByText('Esta sede todavía no tiene suplementos.',{exact:true}).count(),0,'A stock query failure must not become an empty inventory');
     assert.equal(await quantity.innerText(),'—');assert.equal(await row.getByRole('cell').nth(5).innerText(),'S/ 14.00');
     assert.equal(await page.getByRole('button',{name:'Reintentar cantidades',exact:true}).count(),1);
+    if(scenario==='corrupt'){
+     await page.getByText('No pudimos consultar el stock de esta sede. Reintenta la consulta.',{exact:true}).waitFor();
+     assert.equal(await page.getByRole('combobox',{name:'Suplemento',exact:true}).count(),0,'Invalid quantities must not enter the stock form');
+    }
     if(scenario==='failure'){
      unavailable=false;await page.getByRole('button',{name:'Reintentar cantidades',exact:true}).click();
      await quantity.getByText('31',{exact:true}).waitFor();

@@ -343,6 +343,14 @@ Reproducción UI: primero `node scripts/build-azure-portal.mjs`, después `node 
 
 La tabla consulta `currentStock` en la lectura autorizada de existencias por sede, únicamente con `supplements.stock.read`. Conserva cero como cantidad válida y distingue carga/error/ausencia de datos; un fallo no elimina productos ni precios. El snapshot está ligado a la cuenta, empresa y sede; un cambio descarta respuestas anteriores. La columna Sede muestra la sede consultada, sin asumir Sede Central. El panel de entradas separa el error de consulta del inventario vacío y admite reintento; reconsultar cantidades también actualiza el panel. El servidor sigue validando precio, stock y reservas al comprar.
 
-Este incremento de stock es posterior a PR41 y todavía no forma parte de la publicación Azure9e1facb.
+El ajuste de cantidades se integró por PR42 y se publicó en Azure como frontend5946829, conservando el mismo código productivo de API. Los64archivos, rutas, salud y CORS se contrastaron contra el artefacto aprobado. La aceptación autenticada posterior permanece pendiente porque el navegador local no está disponible en este chat.
+
+### Contrato de lectura de existencias
+
+La capa de datos valida los campos requeridos de detalle, lista de sede y alertas antes de entregarlos a la interfaz: identidad y nombre presentes, cantidad entera segura no negativa y lista sin identidades repetidas. El detalle debe corresponder al producto solicitado. Cero sigue siendo válido; texto numérico, datos truncados o cantidades inválidas producen error recuperable. Se conservan los demás campos recibidos; no cambian permisos, movimientos, pagos ni cálculo de stock.
+
+Pruebas: `node --test tests/stockResponseContracts.test.js tests/ordersAndStockApi.test.js` y `node scripts/qa-catalog-stock.mjs` después del build saneado. El escenario de snapshot inválido comprueba también que el formulario de entradas no reciba cantidades inválidas. Este refuerzo es posterior a PR42 y se entrega por un nuevo PR; no se incluye en la publicación5946829. Registro central: `documentos/GYM-VIP-V7/PLAN_CONTRATO_LECTURA_STOCK.md`.
+
+El runner `node scripts/qa-corporate-memberships.mjs` espera de forma acotada el estado deshabilitado de Retirar nominación tras un error de consulta, conserva la aserción de bloqueo y verifica cero retiradas registradas antes de recuperar la lectura. Usa contratos y escrituras sintéticos; no sustituye autorización del backend ni una prueba de intento de acción real.
 
 `node scripts/qa-catalog-stock.mjs` usa el build saneado local o `QA_BASE_URL` HTTP loopback, con sesiones/HTTP sintéticos y otros orígenes bloqueados. Comprueba cantidades, cero, fallo parcial, snapshot inválido, permisos y respuesta tardía al cambiar de sede a390/1440. No realiza compras ni modifica Azure. CI conserva evidencias en `node_modules/.cache/gymvip-qa/catalog-stock/`. Registro central: `documentos/GYM-VIP-V7/PLAN_STOCK_CATALOGO_POR_SEDE.md`.
