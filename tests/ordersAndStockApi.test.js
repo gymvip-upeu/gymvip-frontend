@@ -110,7 +110,9 @@ test('stock: consulta disponibilidad, registra movimiento y recupera kardex y al
   const calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url, options });
-    return { ok: true, status: 200, json: async () => ({ stock: 8 }) };
+    const summary = { supplementId: 'supp-1', name: 'Proteína QA', currentStock: 8 };
+    const path = new URL(url, 'http://localhost').pathname;
+    return { ok: true, status: 200, json: async () => path.endsWith('/stock') ? summary : path.endsWith('/alerts') ? [summary] : { stock: 8 } };
   };
   try {
     await getSupplementStockApi('supp-1', 'token');

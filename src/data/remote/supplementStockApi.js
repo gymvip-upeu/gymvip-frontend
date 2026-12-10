@@ -3,6 +3,7 @@
 // ==============================================================================
 
 import { httpClient } from './httpClient.js';
+import { stockSummaryFromDto, stockSummariesFromDto } from '../mapper/stockSummaryMapper.js';
 
 export async function getSupplementStockApi(supplementId, token = null) {
   const response = await httpClient(`/api/v1/supplements/${supplementId}/stock`, {}, token);
@@ -10,7 +11,7 @@ export async function getSupplementStockApi(supplementId, token = null) {
     const errJson = await response.json().catch(() => ({}));
     throw new Error(errJson.message || 'Error al obtener stock del suplemento.');
   }
-  return response.json();
+  return stockSummaryFromDto(await response.json().catch(() => null), supplementId);
 }
 
 export async function recordStockMovementApi(supplementId, movementData, token = null) {
@@ -40,14 +41,14 @@ export async function getStockAlertsApi(token = null) {
     const errJson = await response.json().catch(() => ({}));
     throw new Error(errJson.message || 'Error al consultar alertas de stock.');
   }
-  return response.json();
+  return stockSummariesFromDto(await response.json().catch(() => null));
 }
 
 export async function listBranchSupplementStockApi(branchId, token) {
   const res = await httpClient('/api/v1/supplements/stock?' + new URLSearchParams({ branchId }), {}, token);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.message || 'No se pudo consultar el stock de la sede.');
-  return body;
+  return stockSummariesFromDto(body);
 }
 
 export async function receiveSupplementStockApi(supplementId, payload, token) {
