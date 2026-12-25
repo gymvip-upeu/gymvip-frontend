@@ -1,4 +1,4 @@
-import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
+﻿import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 // ==============================================================================
 // GYM VIP — Pantalla: ReportsPage (Constructor de Reportes Dinámicos y Métricas)
 // Análisis configurable con selección de indicadores, períodos, gráficos MUI X-Charts,
@@ -7,6 +7,7 @@ import { useApplicationServices } from '../../contexts/ApplicationContext.jsx';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { getScopedStorageKey } from '../../../domain/policy/storageScope.js';
 import { REPORT_METRICS } from '../../../domain/model/reports.js';
 import { REPORT_TEMPLATES } from '../../../domain/model/reports.js';
 import { DATE_PRESETS } from '../../../domain/model/reports.js';
@@ -56,15 +57,26 @@ export default function ReportsPage({ scope, onNavigate, onBranchChange }) {
   const [exportingFormat, setExportingFormat] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
 
-  // Reportes guardados / favoritos en localStorage
-  const [savedReports, setSavedReports] = useState(() => {
-    try {
-      const saved = readLocalSetting('gymvip_custom_reports');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
+  // Reportes guardados / favoritos aislados por usuario, empresa y sede
+  const reportsStorageKey = useMemo(
+    () => getScopedStorageKey('gymvip_custom_reports', user),
+    [user],
+  );
+  const [savedReports, setSavedReports] = useState([]);
+
+  useEffect(() => {
+    if (!reportsStorageKey) {
+      setSavedReports([]);
+      return;
     }
-  });
+    try {
+      const saved = readLocalSetting(reportsStorageKey);
+      const parsed = saved ? JSON.parse(saved) : [];
+      setSavedReports(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setSavedReports([]);
+    }
+  }, [reportsStorageKey, readLocalSetting]);
   const [customReportName, setCustomReportName] = useState('');
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [overviewMetrics, setOverviewMetrics] = useState(null);
@@ -175,9 +187,11 @@ export default function ReportsPage({ scope, onNavigate, onBranchChange }) {
     };
     const updated = [newReport, ...savedReports.slice(0, 9)];
     setSavedReports(updated);
-    try {
-      writeLocalSetting('gymvip_custom_reports', JSON.stringify(updated));
-    } catch {}
+    if (reportsStorageKey) {
+      try {
+        writeLocalSetting(reportsStorageKey, JSON.stringify(updated));
+      } catch {}
+    }
     setCustomReportName('');
     setShowSaveModal(false);
     setFeedbackMsg('Reporte personalizado guardado en favoritos');
@@ -199,9 +213,11 @@ export default function ReportsPage({ scope, onNavigate, onBranchChange }) {
   const handleDeleteSavedReport = (id) => {
     const updated = savedReports.filter((r) => r.id !== id);
     setSavedReports(updated);
-    try {
-      writeLocalSetting('gymvip_custom_reports', JSON.stringify(updated));
-    } catch {}
+    if (reportsStorageKey) {
+      try {
+        writeLocalSetting(reportsStorageKey, JSON.stringify(updated));
+      } catch {}
+    }
   };
 
   // Preparación de datos para gráficos
