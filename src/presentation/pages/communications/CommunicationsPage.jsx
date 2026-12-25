@@ -7,6 +7,7 @@ import {
   WhatsAppDialog, WhatsAppDispatchDetail, WhatsAppTemplateEditor,
 } from '../../components/common/WhatsAppDialogs.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { buildTemplateScope } from '../../hooks/useTemplatePreviews.js';
 import { EXPIRY_TYPE, MESSAGE_TYPES, filterDispatches, makeDemoDispatches } from '../../../domain/model/communications.js';
 import chevron from '../../assets/icons/whatsapp-chevron.svg';
 import editIcon from '../../assets/icons/whatsapp-edit.svg';
@@ -63,6 +64,8 @@ export default function CommunicationsPage() {
   const { readWhatsAppDispatches } = useApplicationServices().comms;
 
   const { token, user, isBusinessExecutive } = useAuth();
+  const templateScope = React.useMemo(() => buildTemplateScope(user), [user]);
+  const templateScopeKey = templateScope ? `${templateScope.userId}:${templateScope.email}:${templateScope.organizationId}:${templateScope.branchId}` : '';
   const admin = isBusinessExecutive();
   const [type, setType] = useState(MESSAGE_TYPES[0]);
   const [history, setHistory] = useState(initialHistory);
@@ -75,8 +78,14 @@ export default function CommunicationsPage() {
   const [accountFeedback, setAccountFeedback] = useState(false);
   const [demo, setDemo] = useState(null);
   const [drafts, setDrafts] = useState(() => {
-    try { return readTemplateDrafts(); } catch { return {}; }
+    if (!templateScope) return {};
+    try { return readTemplateDrafts(templateScope); } catch { return {}; }
   });
+
+  useEffect(() => {
+    if (!templateScope) { setDrafts({}); return; }
+    try { setDrafts(readTemplateDrafts(templateScope)); } catch { setDrafts({}); }
+  }, [templateScopeKey, readTemplateDrafts]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -128,7 +137,8 @@ export default function CommunicationsPage() {
   }
 
   function saveDraft(messageType, text) {
-    setDrafts(saveTemplateDraft(messageType, text));
+    if (!templateScope) { setFeedback('Inicia sesión en una empresa y sede para guardar borradores.'); close(); return; }
+    setDrafts(saveTemplateDraft(messageType, text, templateScope));
     setFeedback('Borrador local guardado. Pendiente de aprobación.');
     close();
   }
